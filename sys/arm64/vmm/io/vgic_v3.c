@@ -2113,7 +2113,6 @@ struct vgic_v3_softc {
 	device_t	gic_dev;
 	struct  resource	*maint_irq;
 	void	*maint_cookie;
-	int	maint_rid;
 };
 
 static int
@@ -2148,8 +2147,7 @@ vgic_v3_release_maint_irq(struct vgic_v3_softc *sc)
 	}
 
 	if (sc->maint_irq != NULL) {
-		error = bus_release_resource(sc->gic_dev, SYS_RES_IRQ,
-		    sc->maint_rid, sc->maint_irq);
+		error = bus_release_resource(sc->gic_dev, sc->maint_irq);
 		if (error != 0)
 			return (error);
 
@@ -2173,10 +2171,9 @@ vgic_v3_attach(device_t dev)
 
 	sc = device_get_softc(dev);
 	sc->gic_dev = device_get_parent(dev);
-	sc->maint_rid = 0;
 
-	sc->maint_irq = bus_alloc_resource_any(sc->gic_dev, SYS_RES_IRQ,
-	    &sc->maint_rid, RF_ACTIVE);
+	sc->maint_irq = bus_alloc_resource_any(sc->gic_dev, SYS_RES_IRQ, 0,
+	    RF_ACTIVE);
 	if (sc->maint_irq == NULL) {
 		error = ENXIO;
 		goto fail;
