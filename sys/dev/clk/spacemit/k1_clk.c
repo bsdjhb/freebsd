@@ -119,7 +119,7 @@ k1_clk_attach(device_t dev)
 		if (error != 0) {
 			device_printf(dev, "Failed to register clock '%s'\n",
 			    sc->clks[i].clkdef.name);
-			bus_free_resource(dev, SYS_RES_MEMORY, sc->res);
+			bus_release_resource(dev, sc->res);
 			return (error);
 		}
 	}
@@ -127,7 +127,7 @@ k1_clk_attach(device_t dev)
 	error = clkdom_finit(sc->clkdom);
 	if (error != 0) {
 		device_printf(dev, "clkdom_finit() returned %d\n", error);
-		bus_free_resource(dev, SYS_RES_MEMORY, sc->res);
+		bus_release_resource(dev, sc->res);
 		return (error);
 	}
 
