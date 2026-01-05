@@ -147,8 +147,7 @@ fail:
 		if (sc->irq[i].ih != NULL)
 			bus_teardown_intr(dev, sc->irq[i].res, sc->irq[i].ih);
 		if (sc->irq[i].res != NULL)
-			bus_release_resource(dev, SYS_RES_IRQ, i,
-			    sc->irq[i].res);
+			bus_release_resource(dev, sc->irq[i].res);
 	}
 	return(err);
 }
