@@ -489,7 +489,7 @@ gicv5_irs_attach(device_t dev, struct gicv5_irs *irs, u_int idx)
 	mtx_init(&irs->vm_lock, "GICv5 IRS VM lock", NULL, MTX_DEF);
 
 	irs->irs_cfg = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-	    &irs->irs_cfg_rid, RF_ACTIVE);
+	    irs->irs_cfg_rid, RF_ACTIVE);
 	if (irs->irs_cfg == NULL)
 		panic("%s: Unable to allocate memory resource",
 		    device_get_nameunit(dev));

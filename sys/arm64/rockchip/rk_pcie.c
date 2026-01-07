@@ -1191,7 +1191,7 @@ rk_pcie_attach(device_t dev)
 		rv = ENXIO;
 		goto out;
 	}
-	sc->axi_mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	sc->axi_mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, rid,
 	    RF_ACTIVE | RF_UNMAPPED);
 	if (sc->axi_mem_res == NULL) {
 		device_printf(dev, "Cannot allocate 'axi-base' (rid: %d)\n",
@@ -1201,8 +1201,7 @@ rk_pcie_attach(device_t dev)
 	}
 	resource_init_map_request(&req);
 	req.memattr = VM_MEMATTR_DEVICE_NP;
-	rv = bus_map_resource(dev, SYS_RES_MEMORY, sc->axi_mem_res, &req,
-	    &map);
+	rv = bus_map_resource(dev, sc->axi_mem_res, &req, &map);
 	if (rv != 0) {
 		device_printf(dev, "Cannot map 'axi-base' (rid: %d)\n",
 		    rid);
@@ -1216,7 +1215,7 @@ rk_pcie_attach(device_t dev)
 		rv = ENXIO;
 		goto out;
 	}
-	sc->apb_mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	sc->apb_mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, rid,
 	    RF_ACTIVE);
 	if (sc->apb_mem_res == NULL) {
 		device_printf(dev, "Cannot allocate 'apb-base' (rid: %d)\n",
@@ -1232,7 +1231,7 @@ rk_pcie_attach(device_t dev)
 		rv = ENXIO;
 		goto out;
 	}
-	sc->client_irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->client_irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, rid,
 	    RF_ACTIVE | RF_SHAREABLE);
 	if (sc->client_irq_res == NULL) {
 		device_printf(dev, "Cannot allocate 'client' IRQ resource\n");
@@ -1247,7 +1246,7 @@ rk_pcie_attach(device_t dev)
 		rv = ENXIO;
 		goto out;
 	}
-	sc->legacy_irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->legacy_irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, rid,
 	    RF_ACTIVE | RF_SHAREABLE);
 	if (sc->legacy_irq_res == NULL) {
 		device_printf(dev, "Cannot allocate 'legacy' IRQ resource\n");
@@ -1262,7 +1261,7 @@ rk_pcie_attach(device_t dev)
 		rv = ENXIO;
 		goto out;
 	}
-	sc->sys_irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->sys_irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, rid,
 	    RF_ACTIVE | RF_SHAREABLE);
 	if (sc->sys_irq_res == NULL) {
 		device_printf(dev, "Cannot allocate 'sys' IRQ resource\n");

@@ -86,7 +86,6 @@ struct gicv5_iwb_irqsrc {
 	struct resource		*gi_res; /* Parent MSI interrupt resource */
 	void			*gi_cookie;
 	struct gicv5_iwb_softc	*gi_sc;
-	int			gi_rid;
 };
 
 struct gicv5_iwb_softc {
@@ -95,7 +94,6 @@ struct gicv5_iwb_softc {
 	struct resource		*sc_mem;
 	struct intr_pic		*sc_pic;
 	struct gicv5_iwb_irqsrc	*sc_irqs;
-	int			sc_mem_rid;
 	u_int			sc_nirq;
 };
 
@@ -184,17 +182,15 @@ gicv5_iwb_attach(device_t dev)
 
 	mtx_init(&sc->sc_mtx, "GICv5 IWB lock", NULL, MTX_SPIN);
 
-	sc->sc_mem_rid = 0;
-	sc->sc_mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-	    &sc->sc_mem_rid, RF_ACTIVE);
+	sc->sc_mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
+	    RF_ACTIVE);
 	if (sc->sc_mem == NULL)
 		return (ENXIO);
 
 	cr0 = bus_read_4(sc->sc_mem, IWB_CR0);
 	if ((cr0 & CR0_IWBEN) == 0) {
 		device_printf(dev, "IWB not enabled in firmware: %x\n", cr0);
-		bus_release_resource(dev, SYS_RES_MEMORY, sc->sc_mem_rid,
-		    sc->sc_mem);
+		bus_release_resource(dev, sc->sc_mem);
 		return (ENXIO);
 	}
 
@@ -214,8 +210,7 @@ gicv5_iwb_attach(device_t dev)
 	error = PCI_ALLOC_MSI(device_get_parent(dev), dev, &count);
 	if (error != 0) {
 		device_printf(dev, "Unable to allocate MSI interrupts\n");
-		bus_release_resource(dev, SYS_RES_MEMORY, sc->sc_mem_rid,
-		    sc->sc_mem);
+		bus_release_resource(dev, sc->sc_mem);
 		return (error);
 	}
 
@@ -226,9 +221,8 @@ gicv5_iwb_attach(device_t dev)
 		sc->sc_irqs[i].gi_irq = i;
 		sc->sc_irqs[i].gi_sc = sc;
 
-		sc->sc_irqs[i].gi_rid = i + 1;
 		sc->sc_irqs[i].gi_res = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-		    &sc->sc_irqs[i].gi_rid, RF_ACTIVE);
+		    i + 1, RF_ACTIVE);
 		if (sc->sc_irqs[i].gi_res == NULL) {
 			device_printf(dev,
 			    "Unable to allocate MSI for wire %d\n", i);
@@ -258,8 +252,7 @@ gicv5_iwb_attach(device_t dev)
 exit_isrc:
 	bus_teardown_intr(dev, sc->sc_irqs[i].gi_res, sc->sc_irqs[i].gi_cookie);
 exit_setup_intr:
-	bus_release_resource(dev, SYS_RES_IRQ,
-	    sc->sc_irqs[i].gi_rid, sc->sc_irqs[i].gi_res);
+	bus_release_resource(dev, sc->sc_irqs[i].gi_res);
 exit:
 	sc->sc_irqs[i].gi_res = NULL;
 
@@ -270,8 +263,7 @@ exit:
 		if (sc->sc_irqs[j].gi_cookie != NULL)
 			bus_teardown_intr(dev, sc->sc_irqs[j].gi_res,
 			    sc->sc_irqs[j].gi_cookie);
-		bus_release_resource(dev, SYS_RES_IRQ,
-		    sc->sc_irqs[j].gi_rid, sc->sc_irqs[j].gi_res);
+		bus_release_resource(dev, sc->sc_irqs[j].gi_res);
 	}
 
 	/* TODO: Implement in buses this could attach to */

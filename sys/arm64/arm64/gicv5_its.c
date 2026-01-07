@@ -700,7 +700,7 @@ gicv5_its_attach(device_t dev)
 	struct gicv5_its_softc *sc;
 	uint32_t cfgr, idr;
 	u_int devid_bits, l2sz, lpi_start, nlpis;
-	int error, rid;
+	int error;
 	bool two_levels;
 
 	sc = device_get_softc(dev);
@@ -708,8 +708,7 @@ gicv5_its_attach(device_t dev)
 	lpi_start = gicv5_get_lpi_start(dev);
 	nlpis = gicv3_get_nirqs(dev);
 
-	rid = 0;
-	sc->its_cfg = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	sc->its_cfg = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 	    RF_ACTIVE);
 	if (sc->its_cfg == NULL) {
 		device_printf(dev, "Unable to map config frame\n");
@@ -838,7 +837,7 @@ exit:
 	if (sc->its_dl.its_dev_irq_alloc != NULL)
 		vmem_destroy(sc->its_dl.its_dev_irq_alloc);
 	mtx_destroy(&sc->its_dl.its_dev_lock);
-	bus_release_resource(dev, SYS_RES_MEMORY, rid, sc->its_cfg);
+	bus_release_resource(dev, sc->its_cfg);
 	return (error);
 }
 
