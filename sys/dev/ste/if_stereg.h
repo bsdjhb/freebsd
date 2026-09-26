@@ -568,8 +568,6 @@ struct ste_chain_data {
 struct ste_softc {
 	if_t			ste_ifp;
 	struct resource		*ste_res;
-	int			ste_res_id;
-	int			ste_res_type;
 	struct resource		*ste_irq;
 	void			*ste_intrhand;
 	struct ste_type		*ste_info;

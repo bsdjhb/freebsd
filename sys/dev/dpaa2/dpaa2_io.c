@@ -180,8 +180,8 @@ dpaa2_io_detach(device_t dev)
 		if (sc->res[MEM_RID(i)] == NULL) {
 			continue;
 		}
-		error = bus_unmap_resource(sc->dev, SYS_RES_MEMORY,
-		    sc->res[MEM_RID(i)], &sc->map[MEM_RID(i)]);
+		error = bus_unmap_resource(sc->dev, sc->res[MEM_RID(i)],
+		    &sc->map[MEM_RID(i)]);
 		if (error && bootverbose) {
 			device_printf(dev, "%s: failed to unmap memory "
 			    "resource: rid=%d, error=%d\n", __func__, MEM_RID(i),
@@ -295,8 +295,8 @@ dpaa2_io_attach(device_t dev)
 
 		resource_init_map_request(&req);
 		req.memattr = map_args[i].memattr;
-		error = bus_map_resource(sc->dev, SYS_RES_MEMORY,
-		    sc->res[MEM_RID(i)], &req, &sc->map[MEM_RID(i)]);
+		error = bus_map_resource(sc->dev, sc->res[MEM_RID(i)], &req,
+		    &sc->map[MEM_RID(i)]);
 		if (error) {
 			device_printf(dev, "%s: failed to map %s: error=%d\n",
 			    __func__, map_args[i].label, error);
@@ -483,7 +483,7 @@ dpaa2_io_setup_irqs(device_t dev)
 		return (error);
 	}
 	if ((sc->irq_resource = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-	    &sc->irq_rid[0], RF_ACTIVE | RF_SHAREABLE)) == NULL) {
+	    sc->irq_rid[0], RF_ACTIVE | RF_SHAREABLE)) == NULL) {
 		device_printf(dev, "%s: failed to allocate IRQ resource\n",
 		    __func__);
 		return (ENXIO);
@@ -527,8 +527,7 @@ dpaa2_io_release_irqs(device_t dev)
 	if (sc->intr != NULL)
 		bus_teardown_intr(dev, sc->irq_resource, &sc->intr);
 	if (sc->irq_resource != NULL)
-		bus_release_resource(dev, SYS_RES_IRQ, sc->irq_rid[0],
-		    sc->irq_resource);
+		bus_release_resource(dev, sc->irq_resource);
 
 	(void)dpaa2_io_release_msi(device_get_softc(dev));
 

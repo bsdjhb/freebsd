@@ -273,7 +273,7 @@ vscphy_attach(device_t dev)
 {
 	struct vscphy_softc *vsc;
 	uint32_t value;
-	int rid, error;
+	int error;
 
 	vsc = device_get_softc(dev);
 	vsc->dev = dev;
@@ -285,8 +285,7 @@ vscphy_attach(device_t dev)
 	mii_phy_dev_attach(dev, MIIF_NOMANPAUSE, &vscphy_funcs, 1);
 	mii_phy_setmedia(&vsc->mii_sc);
 
-	rid = 0;
-	vsc->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	vsc->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_ACTIVE | RF_SHAREABLE);
 	if (vsc->irq_res == NULL)
 		goto no_irq;
@@ -294,7 +293,7 @@ vscphy_attach(device_t dev)
 	error = bus_setup_intr(dev, vsc->irq_res, INTR_TYPE_NET | INTR_MPSAFE,
 	    NULL, vscphy_intr, vsc, &vsc->irq_cookie);
 	if (error != 0) {
-		bus_release_resource(dev, SYS_RES_IRQ, 0, vsc->irq_res);
+		bus_release_resource(dev, vsc->irq_res);
 		vsc->irq_res = NULL;
 		goto no_irq;
 	}
@@ -320,7 +319,7 @@ vscphy_detach(device_t dev)
 	vsc = device_get_softc(dev);
 
 	bus_teardown_intr(dev, vsc->irq_res, vsc->irq_cookie);
-	bus_release_resource(dev, SYS_RES_IRQ, 0, vsc->irq_res);
+	bus_release_resource(dev, vsc->irq_res);
 
 	return (mii_phy_detach(dev));
 }

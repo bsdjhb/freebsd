@@ -52,7 +52,6 @@ struct pps_softc {
 	gpio_pin_t	 gpin;
 	void            *ihandler;
 	struct resource *ires;
-	int		 irid;
 	struct cdev     *pps_cdev;
 	struct pps_state pps_state;
 	struct mtx       pps_mtx;
@@ -158,7 +157,7 @@ gpiopps_detach(device_t dev)
 	if (sc->ihandler != NULL)
 		bus_teardown_intr(dev, sc->ires, sc->ihandler);
 	if (sc->ires != NULL)
-		bus_release_resource(dev, SYS_RES_IRQ, sc->irid, sc->ires);
+		bus_release_resource(dev, sc->ires);
 	if (sc->gpin != NULL)
 		gpio_pin_release(sc->gpin);
 	return (0);
@@ -218,8 +217,8 @@ gpiopps_fdt_attach(device_t dev)
 	 * Transform our 'gpios' property into an interrupt resource and set up
 	 * the interrupt.
 	 */
-	if ((sc->ires = gpio_alloc_intr_resource(dev, sc->irid, RF_ACTIVE,
-	    sc->gpin, edge)) == NULL) {
+	if ((sc->ires = gpio_alloc_intr_resource(dev, 0, RF_ACTIVE, sc->gpin,
+	    edge)) == NULL) {
 		device_printf(dev, "Cannot allocate an IRQ for the GPIO\n");
 		gpiopps_detach(dev);
 		return (err);

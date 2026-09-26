@@ -115,7 +115,7 @@ mvs_ch_attach(device_t dev)
 	struct mvs_controller *ctlr = device_get_softc(device_get_parent(dev));
 	struct mvs_channel *ch = device_get_softc(dev);
 	struct cam_devq *devq;
-	int rid, error, i, sata_rev = 0;
+	int error, i, sata_rev = 0;
 
 	ch->dev = dev;
 	ch->unit = (intptr_t)device_get_ivars(dev);
@@ -142,17 +142,15 @@ mvs_ch_attach(device_t dev)
 		}
 		ch->user[i].caps |= CTS_SATA_CAPS_H_AN;
 	}
-	rid = ch->unit;
 	if (!(ch->r_mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-	    &rid, RF_ACTIVE)))
+	    ch->unit, RF_ACTIVE)))
 		return (ENXIO);
 	mvs_dmainit(dev);
 	mvs_slotsalloc(dev);
 	mvs_ch_init(dev);
 	mtx_lock(&ch->mtx);
-	rid = ATA_IRQ_RID;
 	if (!(ch->r_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-	    &rid, RF_SHAREABLE | RF_ACTIVE))) {
+	    ATA_IRQ_RID, RF_SHAREABLE | RF_ACTIVE))) {
 		device_printf(dev, "Unable to map interrupt\n");
 		error = ENXIO;
 		goto err0;
@@ -205,9 +203,9 @@ err3:
 err2:
 	cam_sim_free(ch->sim, /*free_devq*/TRUE);
 err1:
-	bus_release_resource(dev, SYS_RES_IRQ, ATA_IRQ_RID, ch->r_irq);
+	bus_release_resource(dev, ch->r_irq);
 err0:
-	bus_release_resource(dev, SYS_RES_MEMORY, ch->unit, ch->r_mem);
+	bus_release_resource(dev, ch->r_mem);
 	mtx_unlock(&ch->mtx);
 	mtx_destroy(&ch->mtx);
 	return (error);
@@ -234,13 +232,13 @@ mvs_ch_detach(device_t dev)
 		callout_drain(&ch->pm_timer);
 	callout_drain(&ch->reset_timer);
 	bus_teardown_intr(dev, ch->r_irq, ch->ih);
-	bus_release_resource(dev, SYS_RES_IRQ, ATA_IRQ_RID, ch->r_irq);
+	bus_release_resource(dev, ch->r_irq);
 
 	mvs_ch_deinit(dev);
 	mvs_slotsfree(dev);
 	mvs_dmafini(dev);
 
-	bus_release_resource(dev, SYS_RES_MEMORY, ch->unit, ch->r_mem);
+	bus_release_resource(dev, ch->r_mem);
 	mtx_destroy(&ch->mtx);
 	return (0);
 }

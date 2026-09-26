@@ -41,7 +41,6 @@ struct vmd_irq_user {
 
 struct vmd_irq {
 	struct resource			*vi_res;
-	int				vi_rid;
 	int				vi_irq;
 	void				*vi_handle;
 	int				vi_nusers;
@@ -51,7 +50,6 @@ struct vmd_softc {
 	struct pcib_softc		psc;
 
 #define VMD_MAX_BAR		3
-	int				vmd_regs_rid[VMD_MAX_BAR];
 	struct resource			*vmd_regs_res[VMD_MAX_BAR];
 	struct vmd_irq			*vmd_irq;
 	LIST_HEAD(,vmd_irq_user)	vmd_users;

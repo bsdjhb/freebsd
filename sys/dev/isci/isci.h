@@ -141,7 +141,6 @@ struct ISCI_INTERRUPT_INFO
 	SCIC_CONTROLLER_HANDLER_METHODS_T 	*handlers;
 	void					*interrupt_target_handle;
 	struct resource				*res;
-	int					rid;
 	void					*tag;
 
 };
@@ -226,7 +225,6 @@ struct ISCI_PCI_BAR {
 
 	bus_space_tag_t		bus_tag;
 	bus_space_handle_t	bus_handle;
-	int			resource_id;
 	struct resource		*resource;
 
 };

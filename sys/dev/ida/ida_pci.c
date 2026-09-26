@@ -244,13 +244,12 @@ ida_pci_attach(device_t dev)
 	mtx_init(&ida->lock, "ida", NULL, MTX_DEF);
 	callout_init_mtx(&ida->ch, &ida->lock, 0);
 
-	ida->regs_res_type = SYS_RES_MEMORY;
-	ida->regs_res_id = IDA_PCI_MEMADDR;
+	rid = IDA_PCI_MEMADDR;
 	if (id == IDA_DEVICEID_DEC_SMART)
-		ida->regs_res_id = PCIR_BAR(0);
+		rid = PCIR_BAR(0);
 
-	ida->regs = bus_alloc_resource_any(dev, ida->regs_res_type,
-	    &ida->regs_res_id, RF_ACTIVE);
+	ida->regs = bus_alloc_resource_any(dev, SYS_RES_MEMORY, rid,
+	    RF_ACTIVE);
 	if (ida->regs == NULL) {
 		device_printf(dev, "can't allocate memory resources\n");
 		return (ENOMEM);
@@ -277,9 +276,7 @@ ida_pci_attach(device_t dev)
 		return (ENOMEM);
 	}
 
-	rid = 0;
-	ida->irq_res_type = SYS_RES_IRQ;
-	ida->irq = bus_alloc_resource_any(dev, ida->irq_res_type, &rid,
+	ida->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_ACTIVE | RF_SHAREABLE);
 	if (ida->irq == NULL) {
 	        ida_free(ida);

@@ -111,7 +111,6 @@ static int nfsmb_debug = 0;
 #define	SMB_PRTCL_PEC		0x80
 
 struct nfsmb_softc {
-	int rid;
 	struct resource *res;
 	device_t smbus;
 	device_t subdev;
@@ -179,15 +178,12 @@ nfsmbsub_attach(device_t dev)
 
 	parent = device_get_parent(dev);
 
-	nfsmbsub_sc->rid = NF2PCI_SMBASE_2;
-
 	nfsmbsub_sc->res = bus_alloc_resource_any(parent, SYS_RES_IOPORT,
-	    &nfsmbsub_sc->rid, RF_ACTIVE);
+	    NF2PCI_SMBASE_2, RF_ACTIVE);
 	if (nfsmbsub_sc->res == NULL) {
 		/* Older incarnations of the device used non-standard BARs. */
-		nfsmbsub_sc->rid = 0x54;
 		nfsmbsub_sc->res = bus_alloc_resource_any(parent,
-		    SYS_RES_IOPORT, &nfsmbsub_sc->rid, RF_ACTIVE);
+		    SYS_RES_IOPORT, 0x54, RF_ACTIVE);
 		if (nfsmbsub_sc->res == NULL) {
 			device_printf(dev, "could not map i/o space\n");
 			return (ENXIO);
@@ -213,16 +209,13 @@ nfsmb_attach(device_t dev)
 	struct nfsmb_softc *nfsmb_sc = device_get_softc(dev);
 
 	/* Allocate I/O space */
-	nfsmb_sc->rid = NF2PCI_SMBASE_1;
-
 	nfsmb_sc->res = bus_alloc_resource_any(dev, SYS_RES_IOPORT,
-		&nfsmb_sc->rid, RF_ACTIVE);
+	    NF2PCI_SMBASE_1, RF_ACTIVE);
 
 	if (nfsmb_sc->res == NULL) {
 		/* Older incarnations of the device used non-standard BARs. */
-		nfsmb_sc->rid = 0x50;
 		nfsmb_sc->res = bus_alloc_resource_any(dev,
-		    SYS_RES_IOPORT, &nfsmb_sc->rid, RF_ACTIVE);
+		    SYS_RES_IOPORT, 0x50, RF_ACTIVE);
 		if (nfsmb_sc->res == NULL) {
 			device_printf(dev, "could not map i/o space\n");
 			return (ENXIO);
@@ -284,8 +277,7 @@ nfsmbsub_detach(device_t dev)
 		return (error);
 	mtx_destroy(&nfsmbsub_sc->lock);
 	if (nfsmbsub_sc->res) {
-		bus_release_resource(parent, SYS_RES_IOPORT, nfsmbsub_sc->rid,
-		    nfsmbsub_sc->res);
+		bus_release_resource(parent, nfsmbsub_sc->res);
 		nfsmbsub_sc->res = NULL;
 	}
 	return (0);
@@ -303,8 +295,7 @@ nfsmb_detach(device_t dev)
 
 	mtx_destroy(&nfsmb_sc->lock);
 	if (nfsmb_sc->res) {
-		bus_release_resource(dev, SYS_RES_IOPORT, nfsmb_sc->rid,
-		    nfsmb_sc->res);
+		bus_release_resource(dev, nfsmb_sc->res);
 		nfsmb_sc->res = NULL;
 	}
 

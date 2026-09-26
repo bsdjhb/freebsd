@@ -44,7 +44,6 @@ struct itwd_softc {
 	eventhandler_tag	wd_ev;
 	void			*intr_handle;
 	struct resource		*intr_res;
-	int			intr_rid;
 };
 
 static void
@@ -158,11 +157,10 @@ itwd_attach(device_t dev)
 	 * interrupt.
 	 */
 	if (irq != 0 && !nmi) {
-		sc->intr_rid = 0;
-		bus_set_resource(dev, SYS_RES_IRQ, sc->intr_rid, irq, 1);
+		bus_set_resource(dev, SYS_RES_IRQ, 0, irq, 1);
 
-		sc->intr_res = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-		    &sc->intr_rid, RF_ACTIVE);
+		sc->intr_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
+		    RF_ACTIVE);
 		if (sc->intr_res == NULL) {
 			device_printf(dev, "unable to map interrupt\n");
 			return (ENXIO);
@@ -171,8 +169,7 @@ itwd_attach(device_t dev)
 		    INTR_TYPE_MISC | INTR_MPSAFE, NULL, itwd_intr, dev,
 		    &sc->intr_handle);
 		if (error != 0) {
-			bus_release_resource(dev, SYS_RES_IRQ,
-			    sc->intr_rid, sc->intr_res);
+			bus_release_resource(dev, sc->intr_res);
 			device_printf(dev, "Unable to setup irq: error %d\n",
 			    error);
 			return (ENXIO);
@@ -205,8 +202,7 @@ itwd_detach(device_t dev)
 	if (sc->intr_handle)
 		bus_teardown_intr(dev, sc->intr_res, sc->intr_handle);
 	if (sc->intr_res)
-		bus_release_resource(dev, SYS_RES_IRQ, sc->intr_rid,
-		    sc->intr_res);
+		bus_release_resource(dev, sc->intr_res);
 	return (0);
 }
 

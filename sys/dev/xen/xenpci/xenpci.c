@@ -87,8 +87,7 @@ xenpci_deallocate_resources(device_t dev)
 	struct xenpci_softc *scp = device_get_softc(dev);
 
 	if (scp->res_irq != 0) {
-		bus_release_resource(dev, SYS_RES_IRQ,
-			scp->rid_irq, scp->res_irq);
+		bus_release_resource(dev, scp->res_irq);
 		scp->res_irq = 0;
 	}
 
@@ -103,8 +102,8 @@ xenpci_allocate_resources(device_t dev)
 {
 	struct xenpci_softc *scp = device_get_softc(dev);
 
-	scp->res_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-			&scp->rid_irq, RF_SHAREABLE|RF_ACTIVE);
+	scp->res_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
+	    RF_SHAREABLE | RF_ACTIVE);
 	if (scp->res_irq == NULL) {
 		printf("xenpci Could not allocate irq.\n");
 		goto errexit;

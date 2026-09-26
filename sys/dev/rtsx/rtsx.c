@@ -79,7 +79,6 @@ struct rtsx_softc {
 	device_t	rtsx_mmc_dev;		/* device of mmc bus */
 	uint32_t	rtsx_intr_enabled;	/* enabled interrupts */
 	uint32_t 	rtsx_intr_status;	/* soft interrupt status */
-	int		rtsx_irq_res_id;	/* bus IRQ resource id */
 	struct resource *rtsx_irq_res;		/* bus IRQ resource */
 	void		*rtsx_irq_cookie;	/* bus IRQ resource cookie */
 	struct callout	rtsx_timeout_callout;	/* callout for timeout */
@@ -94,7 +93,6 @@ struct rtsx_softc {
 			rtsx_card_insert_task;	/* card insert delayed task */
 	struct task	rtsx_card_remove_task;	/* card remove task */
 
-	int		rtsx_mem_res_id;	/* bus memory resource id */
 	struct resource *rtsx_mem_res;		/* bus memory resource */
 	bus_space_tag_t	   rtsx_mem_btag;	/* host register set tag */
 	bus_space_handle_t rtsx_mem_bhandle;	/* host register set handle */
@@ -3603,7 +3601,7 @@ rtsx_attach(device_t dev)
 	char			*maker;
 	char			*family;
 	char			*product;
-	int			i;
+	int			i, rid;
 
 	vendor_id = pci_get_vendor(dev);
 	device_id = pci_get_device(dev);
@@ -3663,13 +3661,13 @@ rtsx_attach(device_t dev)
 		device_printf(dev, "We are running with inversion: %d\n", sc->rtsx_inversion);
 
 	/* Allocate IRQ. */
-	sc->rtsx_irq_res_id = 0;
+	rid = 0;
 	if (pci_alloc_msi(dev, &msi_count) == 0)
-		sc->rtsx_irq_res_id = 1;
-	sc->rtsx_irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, &sc->rtsx_irq_res_id,
-						  RF_ACTIVE | (sc->rtsx_irq_res_id != 0 ? 0 : RF_SHAREABLE));
+		rid = 1;
+	sc->rtsx_irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, rid,
+						  RF_ACTIVE | (rid != 0 ? 0 : RF_SHAREABLE));
 	if (sc->rtsx_irq_res == NULL) {
-		device_printf(dev, "Can't allocate IRQ resources for %d\n", sc->rtsx_irq_res_id);
+		device_printf(dev, "Can't allocate IRQ resources for %d\n", rid);
 		pci_release_msi(dev);
 		return (ENXIO);
 	}
@@ -3678,18 +3676,14 @@ rtsx_attach(device_t dev)
 
 	/* Allocate memory resource. */
 	if (sc->rtsx_device_id == RTSX_RTS525A)
-		sc->rtsx_mem_res_id = PCIR_BAR(1);
+		rid = PCIR_BAR(1);
 	else
-		sc->rtsx_mem_res_id = PCIR_BAR(0);
-	sc->rtsx_mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &sc->rtsx_mem_res_id, RF_ACTIVE);
+		rid = PCIR_BAR(0);
+	sc->rtsx_mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, rid, RF_ACTIVE);
 	if (sc->rtsx_mem_res == NULL) {
-		device_printf(dev, "Can't allocate memory resource for %d\n", sc->rtsx_mem_res_id);
+		device_printf(dev, "Can't allocate memory resource for %d\n", rid);
 		goto destroy_rtsx_irq_res;
 	}
-
-	if (bootverbose)
-		device_printf(dev, "rtsx_irq_res_id: %d, rtsx_mem_res_id: %d\n",
-			      sc->rtsx_irq_res_id, sc->rtsx_mem_res_id);
 
 	sc->rtsx_mem_btag = rman_get_bustag(sc->rtsx_mem_res);
 	sc->rtsx_mem_bhandle = rman_get_bushandle(sc->rtsx_mem_res);
@@ -3760,13 +3754,11 @@ rtsx_attach(device_t dev)
  destroy_rtsx_irq:
 	bus_teardown_intr(dev, sc->rtsx_irq_res, sc->rtsx_irq_cookie);
  destroy_rtsx_mem_res:
-	bus_release_resource(dev, SYS_RES_MEMORY, sc->rtsx_mem_res_id,
-			     sc->rtsx_mem_res);
+	bus_release_resource(dev, sc->rtsx_mem_res);
 	rtsx_dma_free(sc);
  destroy_rtsx_irq_res:
 	callout_drain(&sc->rtsx_timeout_callout);
-	bus_release_resource(dev, SYS_RES_IRQ, sc->rtsx_irq_res_id,
-			     sc->rtsx_irq_res);
+	bus_release_resource(dev, sc->rtsx_irq_res);
 	pci_release_msi(dev);
 	RTSX_LOCK_DESTROY(sc);
 
@@ -3799,14 +3791,12 @@ rtsx_detach(device_t dev)
 	/* Teardown the state in our softc created in our attach routine. */
 	rtsx_dma_free(sc);
 	if (sc->rtsx_mem_res != NULL)
-		bus_release_resource(dev, SYS_RES_MEMORY, sc->rtsx_mem_res_id,
-				     sc->rtsx_mem_res);
+		bus_release_resource(dev, sc->rtsx_mem_res);
 	if (sc->rtsx_irq_cookie != NULL)
 		bus_teardown_intr(dev, sc->rtsx_irq_res, sc->rtsx_irq_cookie);
 	if (sc->rtsx_irq_res != NULL) {
 		callout_drain(&sc->rtsx_timeout_callout);
-		bus_release_resource(dev, SYS_RES_IRQ, sc->rtsx_irq_res_id,
-				     sc->rtsx_irq_res);
+		bus_release_resource(dev, sc->rtsx_irq_res);
 		pci_release_msi(dev);
 	}
 	RTSX_LOCK_DESTROY(sc);

@@ -72,7 +72,6 @@
 
 struct pchtherm_softc
 {
-	int tbarrid;
 	struct resource *tbar;
 	int enable;
 	int ctten;
@@ -154,9 +153,8 @@ static int pchtherm_attach(device_t dev)
 	int flag;
 	int temp;
 
-	sc->tbarrid = PCIR_BAR(0);
-	sc->tbar = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-					  &sc->tbarrid, RF_ACTIVE|RF_SHAREABLE);
+	sc->tbar = bus_alloc_resource_any(dev, SYS_RES_MEMORY, PCIR_BAR(0),
+					  RF_ACTIVE|RF_SHAREABLE);
 	if (sc->tbar == NULL) {
 		return (ENOMEM);
 	}
@@ -302,7 +300,7 @@ static int pchtherm_attach(device_t dev)
 static int pchtherm_detach(device_t dev)
 {
 	struct pchtherm_softc *sc =  device_get_softc(dev);
-	bus_release_resource(dev, SYS_RES_MEMORY, sc->tbarrid, sc->tbar);
+	bus_release_resource(dev, sc->tbar);
 
 	return 0;
 }

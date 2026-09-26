@@ -609,8 +609,7 @@ rtwn_pci_attach(device_t dev)
 	/* Enable bus-mastering. */
 	pci_enable_busmaster(dev);
 
-	rid = PCIR_BAR(2);
-	pc->mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	pc->mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY, PCIR_BAR(2),
 	    RF_ACTIVE);
 	if (pc->mem == NULL) {
 		device_printf(dev, "can't map mem space\n");
@@ -625,7 +624,7 @@ rtwn_pci_attach(device_t dev)
 		rid = 1;
 	else
 		rid = 0;
-	pc->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid, RF_ACTIVE |
+	pc->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, rid, RF_ACTIVE |
 	    (rid != 0 ? 0 : RF_SHAREABLE));
 	if (pc->irq == NULL) {
 		device_printf(dev, "can't map interrupt\n");
@@ -701,8 +700,7 @@ rtwn_pci_detach(device_t dev)
 	/* Uninstall interrupt handler. */
 	if (pc->irq != NULL) {
 		bus_teardown_intr(dev, pc->irq, pc->pc_ih);
-		bus_release_resource(dev, SYS_RES_IRQ, rman_get_rid(pc->irq),
-		    pc->irq);
+		bus_release_resource(dev, pc->irq);
 		pci_release_msi(dev);
 	}
 
@@ -712,8 +710,7 @@ rtwn_pci_detach(device_t dev)
 	rtwn_pci_free_rx_list(sc);
 
 	if (pc->mem != NULL)
-		bus_release_resource(dev, SYS_RES_MEMORY,
-		    rman_get_rid(pc->mem), pc->mem);
+		bus_release_resource(dev, pc->mem);
 
 	rtwn_detach_private(sc);
 	mtx_destroy(&sc->sc_mtx);

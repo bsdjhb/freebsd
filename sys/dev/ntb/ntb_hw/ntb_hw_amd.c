@@ -839,7 +839,7 @@ amd_ntb_setup_isr(struct amd_ntb_softc *ntb, uint16_t num_vectors, bool msi,
     bool intx)
 {
 	uint16_t i;
-	int flags = 0, rc = 0;
+	int flags = 0, rc = 0, rid;
 
 	flags |= RF_ACTIVE;
 	if (intx)
@@ -848,12 +848,12 @@ amd_ntb_setup_isr(struct amd_ntb_softc *ntb, uint16_t num_vectors, bool msi,
 	for (i = 0; i < num_vectors; i++) {
 		/* RID should be 0 for intx */
 		if (intx)
-			ntb->int_info[i].rid = i;
+			rid = 0;
 		else
-			ntb->int_info[i].rid = i + 1;
+			rid = i + 1;
 
 		ntb->int_info[i].res = bus_alloc_resource_any(ntb->device,
-		    SYS_RES_IRQ, &ntb->int_info[i].rid, flags);
+		    SYS_RES_IRQ, rid, flags);
 		if (ntb->int_info[i].res == NULL) {
 			amd_ntb_printf(0, "bus_alloc_resource IRQ failed\n");
 			return (ENOMEM);
@@ -1008,8 +1008,7 @@ amd_ntb_deinit_isr(struct amd_ntb_softc *ntb)
 			    current_int->tag);
 
 		if (current_int->res != NULL)
-			bus_release_resource(ntb->device, SYS_RES_IRQ,
-			    rman_get_rid(current_int->res), current_int->res);
+			bus_release_resource(ntb->device, current_int->res);
 	}
 
 	amd_ntb_free_msix_vec(ntb);
@@ -1086,11 +1085,11 @@ amd_ntb_init(struct amd_ntb_softc *ntb)
 }
 
 static void
-print_map_success(struct amd_ntb_softc *ntb, struct amd_ntb_pci_bar_info *bar,
+print_map_success(struct amd_ntb_softc *ntb, struct amd_ntb_pci_bar_info *bar, int idx,
     const char *kind)
 {
 	amd_ntb_printf(0, "Mapped BAR%d v:[%p-%p] p:[0x%jx-0x%jx] (0x%jx bytes) (%s)\n",
-	    PCI_RID2BAR(bar->pci_resource_id), bar->vbase,
+	    idx, bar->vbase,
 	    (char *)bar->vbase + bar->size - 1, (uintmax_t)bar->pbase,
 	    (uintmax_t)(bar->pbase + bar->size - 1), (uintmax_t)bar->size, kind);
 }
@@ -1107,15 +1106,15 @@ save_bar_parameters(struct amd_ntb_pci_bar_info *bar)
 }
 
 static int
-map_bar(struct amd_ntb_softc *ntb, struct amd_ntb_pci_bar_info *bar)
+map_bar(struct amd_ntb_softc *ntb, struct amd_ntb_pci_bar_info *bar, int idx)
 {
 	bar->pci_resource = bus_alloc_resource_any(ntb->device, SYS_RES_MEMORY,
-	    &bar->pci_resource_id, RF_ACTIVE);
+	    PCIR_BAR(idx), RF_ACTIVE);
 	if (bar->pci_resource == NULL)
 		return (ENXIO);
 
 	save_bar_parameters(bar);
-	print_map_success(ntb, bar, "mmr");
+	print_map_success(ntb, bar, idx, "mmr");
 
 	return (0);
 }
@@ -1126,30 +1125,26 @@ amd_ntb_map_pci_bars(struct amd_ntb_softc *ntb)
 	int rc = 0;
 
 	/* NTB Config/Control registers - BAR 0 */
-	ntb->bar_info[NTB_CONFIG_BAR].pci_resource_id = PCIR_BAR(0);
-	rc = map_bar(ntb, &ntb->bar_info[NTB_CONFIG_BAR]);
+	rc = map_bar(ntb, &ntb->bar_info[NTB_CONFIG_BAR], 0);
 	if (rc != 0)
 		goto out;
 
 	/* Memory Window 0 BAR - BAR 1 */
-	ntb->bar_info[NTB_BAR_1].pci_resource_id = PCIR_BAR(1);
-	rc = map_bar(ntb, &ntb->bar_info[NTB_BAR_1]);
+	rc = map_bar(ntb, &ntb->bar_info[NTB_BAR_1], 1);
 	if (rc != 0)
 		goto out;
 	ntb->bar_info[NTB_BAR_1].xlat_off = AMD_BAR1XLAT_OFFSET;
 	ntb->bar_info[NTB_BAR_1].limit_off = AMD_BAR1LMT_OFFSET;
 
 	/* Memory Window 1 BAR - BAR 2&3 */
-	ntb->bar_info[NTB_BAR_2].pci_resource_id = PCIR_BAR(2);
-	rc = map_bar(ntb, &ntb->bar_info[NTB_BAR_2]);
+	rc = map_bar(ntb, &ntb->bar_info[NTB_BAR_2], 2);
 	if (rc != 0)
 		goto out;
 	ntb->bar_info[NTB_BAR_2].xlat_off = AMD_BAR23XLAT_OFFSET;
 	ntb->bar_info[NTB_BAR_2].limit_off = AMD_BAR23LMT_OFFSET;
 
 	/* Memory Window 2 BAR - BAR 4&5 */
-	ntb->bar_info[NTB_BAR_3].pci_resource_id = PCIR_BAR(4);
-	rc = map_bar(ntb, &ntb->bar_info[NTB_BAR_3]);
+	rc = map_bar(ntb, &ntb->bar_info[NTB_BAR_3], 4);
 	if (rc != 0)
 		goto out;
 	ntb->bar_info[NTB_BAR_3].xlat_off = AMD_BAR45XLAT_OFFSET;
@@ -1171,8 +1166,8 @@ amd_ntb_unmap_pci_bars(struct amd_ntb_softc *ntb)
 	for (i = 0; i < NTB_MAX_BARS; i++) {
 		bar_info = &ntb->bar_info[i];
 		if (bar_info->pci_resource != NULL)
-			bus_release_resource(ntb->device, SYS_RES_MEMORY,
-			    bar_info->pci_resource_id, bar_info->pci_resource);
+			bus_release_resource(ntb->device,
+			    bar_info->pci_resource);
 	}
 }
 

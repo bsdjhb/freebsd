@@ -376,9 +376,8 @@ qat_attach(device_t dev)
 		if (val == 0 || !PCI_BAR_MEM(val))
 			continue;
 
-		sc->sc_rid[i] = PCIR_BAR(bar);
 		sc->sc_res[i] = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-		    &sc->sc_rid[i], RF_ACTIVE);
+		    PCIR_BAR(bar), RF_ACTIVE);
 		if (sc->sc_res[i] == NULL) {
 			device_printf(dev, "couldn't map BAR %d\n", bar);
 			goto fail;
@@ -529,8 +528,7 @@ qat_detach(device_t dev)
 				(void)bus_teardown_intr(dev, qb->qb_ih,
 				    qb->qb_ih_cookie);
 			if (qb->qb_ih != NULL)
-				(void)bus_release_resource(dev, SYS_RES_IRQ,
-				    i + 1, qb->qb_ih);
+				(void)bus_release_resource(dev, qb->qb_ih);
 		}
 	}
 	if (sc->sc_ih_cookie != NULL) {
@@ -538,8 +536,7 @@ qat_detach(device_t dev)
 		sc->sc_ih_cookie = NULL;
 	}
 	if (sc->sc_ih != NULL) {
-		(void)bus_release_resource(dev, SYS_RES_IRQ,
-		    sc->sc_hw.qhw_num_banks + 1, sc->sc_ih);
+		(void)bus_release_resource(dev, sc->sc_ih);
 		sc->sc_ih = NULL;
 	}
 	pci_release_msi(dev);
@@ -548,8 +545,7 @@ qat_detach(device_t dev)
 
 	for (bar = 0; bar < MAX_BARS; bar++) {
 		if (sc->sc_res[bar] != NULL) {
-			(void)bus_release_resource(dev, SYS_RES_MEMORY,
-			    sc->sc_rid[bar], sc->sc_res[bar]);
+			(void)bus_release_resource(dev, sc->sc_res[bar]);
 			sc->sc_res[bar] = NULL;
 		}
 	}
@@ -648,15 +644,14 @@ static int
 qat_setup_msix_intr(struct qat_softc *sc)
 {
 	device_t dev;
-	int error, i, rid;
+	int error, i;
 
 	dev = sc->sc_dev;
 
 	for (i = 1; i <= sc->sc_hw.qhw_num_banks; i++) {
 		struct qat_bank *qb = &sc->sc_etr_banks[i - 1];
 
-		rid = i;
-		qb->qb_ih = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+		qb->qb_ih = bus_alloc_resource_any(dev, SYS_RES_IRQ, i,
 		    RF_ACTIVE);
 		if (qb->qb_ih == NULL) {
 			device_printf(dev,
@@ -675,8 +670,7 @@ qat_setup_msix_intr(struct qat_softc *sc)
 			device_printf(dev, "failed to bind intr %d\n", i);
 	}
 
-	rid = i;
-	sc->sc_ih = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->sc_ih = bus_alloc_resource_any(dev, SYS_RES_IRQ, i,
 	    RF_ACTIVE);
 	if (sc->sc_ih == NULL)
 		return ENXIO;

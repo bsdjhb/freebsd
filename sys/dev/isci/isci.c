@@ -135,10 +135,8 @@ isci_allocate_pci_memory(struct isci_softc *isci)
 	{
 		struct ISCI_PCI_BAR *pci_bar = &isci->pci_bar[i];
 
-		pci_bar->resource_id = PCIR_BAR(i*2);
 		pci_bar->resource = bus_alloc_resource_any(isci->device,
-		    SYS_RES_MEMORY, &pci_bar->resource_id,
-		    RF_ACTIVE);
+		    SYS_RES_MEMORY, PCIR_BAR(i*2), RF_ACTIVE);
 
 		if(pci_bar->resource == NULL)
 			isci_log_message(0, "ISCI",
@@ -250,8 +248,7 @@ isci_detach(device_t device)
 		struct ISCI_PCI_BAR *pci_bar = &isci->pci_bar[i];
 
 		if (pci_bar->resource != NULL)
-			bus_release_resource(device, SYS_RES_MEMORY,
-			    pci_bar->resource_id, pci_bar->resource);
+			bus_release_resource(device, pci_bar->resource);
 	}
 
 	for (i = 0; i < isci->num_interrupts; i++)
@@ -265,9 +262,7 @@ isci_detach(device_t device)
 			    interrupt_info->tag);
 
 		if(interrupt_info->res != NULL)
-			bus_release_resource(device, SYS_RES_IRQ,
-			    rman_get_rid(interrupt_info->res),
-			    interrupt_info->res);
+			bus_release_resource(device, interrupt_info->res);
 
 	}
 	pci_release_msi(device);

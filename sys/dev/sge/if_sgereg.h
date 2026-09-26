@@ -338,8 +338,6 @@ struct sge_type {
 struct sge_softc {
 	if_t			sge_ifp;	/* interface info */
 	struct resource		*sge_res;
-	int			sge_res_id;
-	int			sge_res_type;
 	struct resource		*sge_irq;
 	void			*sge_intrhand;
 	device_t		sge_dev;

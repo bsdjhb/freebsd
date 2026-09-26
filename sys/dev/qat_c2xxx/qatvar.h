@@ -777,7 +777,6 @@ struct qat_softc {
 	device_t sc_dev;
 
 	struct resource *sc_res[MAX_BARS];
-	int sc_rid[MAX_BARS];
 	bus_space_tag_t sc_csrt[MAX_BARS];
 	bus_space_handle_t sc_csrh[MAX_BARS];
 

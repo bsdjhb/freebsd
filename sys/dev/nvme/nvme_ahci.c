@@ -67,10 +67,8 @@ nvme_ahci_attach(device_t dev)
 	int ret;
 
 	/* Map MMIO registers */
-	ctrlr->resource_id = 0;
-
-	ctrlr->resource = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-	    &ctrlr->resource_id, RF_ACTIVE);
+	ctrlr->resource = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
+	    RF_ACTIVE);
 
 	if(ctrlr->resource == NULL) {
 		nvme_printf(ctrlr, "unable to allocate mem resource\n");
@@ -79,9 +77,8 @@ nvme_ahci_attach(device_t dev)
 	}
 
 	/* Allocate and setup IRQ */
-	ctrlr->rid = 0;
-	ctrlr->res = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-	    &ctrlr->rid, RF_SHAREABLE | RF_ACTIVE);
+	ctrlr->res = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
+	    RF_SHAREABLE | RF_ACTIVE);
 	if (ctrlr->res == NULL) {
 		nvme_printf(ctrlr, "unable to allocate shared interrupt\n");
 		ret = ENOMEM;
@@ -109,12 +106,10 @@ nvme_ahci_attach(device_t dev)
 	return (nvme_attach(dev));	/* Note: failure frees resources */
 bad:
 	if (ctrlr->resource != NULL) {
-		bus_release_resource(dev, SYS_RES_MEMORY,
-		    ctrlr->resource_id, ctrlr->resource);
+		bus_release_resource(dev, ctrlr->resource);
 	}
 	if (ctrlr->res)
-		bus_release_resource(ctrlr->dev, SYS_RES_IRQ,
-		    rman_get_rid(ctrlr->res), ctrlr->res);
+		bus_release_resource(ctrlr->dev, ctrlr->res);
 	return (ret);
 }
 

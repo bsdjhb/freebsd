@@ -237,9 +237,8 @@ tws_attach(device_t dev)
 #endif
 
     /* allocate MMIO register space */ 
-    sc->reg_res_id = TWS_PCI_BAR1; /* BAR1 offset */
     if ((sc->reg_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-                                &(sc->reg_res_id), RF_ACTIVE))
+                                TWS_PCI_BAR1, RF_ACTIVE))
                                 == NULL) {
         tws_log(sc, ALLOC_MEMORY_RES);
         goto attach_fail_1;
@@ -249,9 +248,8 @@ tws_attach(device_t dev)
 
 #ifndef TWS_PULL_MODE_ENABLE
     /* Allocate bus space for inbound mfa */ 
-    sc->mfa_res_id = TWS_PCI_BAR2; /* BAR2 offset */
     if ((sc->mfa_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-                          &(sc->mfa_res_id), RF_ACTIVE))
+                          TWS_PCI_BAR2, RF_ACTIVE))
                                 == NULL) {
         tws_log(sc, ALLOC_MEMORY_RES);
         goto attach_fail_2;
@@ -313,8 +311,7 @@ attach_fail_4:
 attach_fail_3:
     for (i = 0; i < sc->irqs; i++) {
         if ( sc->irq_res[i] ){
-            if (bus_release_resource(sc->tws_dev,
-                 SYS_RES_IRQ, sc->irq_res_id[i], sc->irq_res[i]))
+            if (bus_release_resource(sc->tws_dev, sc->irq_res[i]))
                 TWS_TRACE(sc, "bus irq res", 0, 0);
         }
     }
@@ -322,14 +319,12 @@ attach_fail_3:
 attach_fail_2: 
 #endif
     if ( sc->mfa_res ){
-        if (bus_release_resource(sc->tws_dev,
-                 SYS_RES_MEMORY, sc->mfa_res_id, sc->mfa_res))
-            TWS_TRACE(sc, "bus release ", 0, sc->mfa_res_id);
+        if (bus_release_resource(sc->tws_dev, sc->mfa_res))
+            TWS_TRACE(sc, "bus release ", 0, 0);
     }
     if ( sc->reg_res ){
-        if (bus_release_resource(sc->tws_dev,
-                 SYS_RES_MEMORY, sc->reg_res_id, sc->reg_res))
-            TWS_TRACE(sc, "bus release2 ", 0, sc->reg_res_id);
+        if (bus_release_resource(sc->tws_dev, sc->reg_res))
+            TWS_TRACE(sc, "bus release2 ", 0, 0);
     }
 attach_fail_1:
     mtx_destroy(&sc->q_lock);
@@ -371,10 +366,9 @@ tws_detach(device_t dev)
     /* Release irq resource */
     for (i = 0; i < sc->irqs; i++) {
         if ( sc->irq_res[i] ){
-            if (bus_release_resource(sc->tws_dev,
-                     SYS_RES_IRQ, sc->irq_res_id[i], sc->irq_res[i]))
+            if (bus_release_resource(sc->tws_dev, sc->irq_res[i]))
                 TWS_TRACE(sc, "bus release irq resource", 
-                                       i, sc->irq_res_id[i]);
+                                       i, 0);
         }
     }
     if ( sc->intr_type == TWS_MSI ) {
@@ -392,14 +386,12 @@ tws_detach(device_t dev)
 
     /* Release memory resource */
     if ( sc->mfa_res ){
-        if (bus_release_resource(sc->tws_dev,
-                 SYS_RES_MEMORY, sc->mfa_res_id, sc->mfa_res))
-            TWS_TRACE(sc, "bus release mem resource", 0, sc->mfa_res_id);
+        if (bus_release_resource(sc->tws_dev, sc->mfa_res))
+            TWS_TRACE(sc, "bus release mem resource", 0, 0);
     }
     if ( sc->reg_res ){
-        if (bus_release_resource(sc->tws_dev,
-                 SYS_RES_MEMORY, sc->reg_res_id, sc->reg_res))
-            TWS_TRACE(sc, "bus release mem resource", 0, sc->reg_res_id);
+        if (bus_release_resource(sc->tws_dev, sc->reg_res))
+            TWS_TRACE(sc, "bus release mem resource", 0, 0);
     }
 
     for (i = 0; i < tws_queue_depth; i++) {
@@ -470,9 +462,8 @@ tws_setup_irq(struct tws_softc *sc)
     switch(sc->intr_type) {
         case TWS_INTx :
             sc->irqs = 1;
-            sc->irq_res_id[0] = 0;
             sc->irq_res[0] = bus_alloc_resource_any(sc->tws_dev, SYS_RES_IRQ,
-                            &sc->irq_res_id[0], RF_SHAREABLE | RF_ACTIVE);
+                            0, RF_SHAREABLE | RF_ACTIVE);
             if ( ! sc->irq_res[0] )
                 return(FAILURE);
             if ( tws_setup_intr(sc, sc->irqs) == FAILURE )
@@ -481,14 +472,13 @@ tws_setup_irq(struct tws_softc *sc)
             break;
         case TWS_MSI :
             sc->irqs = 1;
-            sc->irq_res_id[0] = 1;
             messages = 1;
             if (pci_alloc_msi(sc->tws_dev, &messages) != 0 ) {
                 TWS_TRACE(sc, "pci alloc msi fail", 0, messages);
                 return(FAILURE);
             }
             sc->irq_res[0] = bus_alloc_resource_any(sc->tws_dev, SYS_RES_IRQ,
-                              &sc->irq_res_id[0], RF_SHAREABLE | RF_ACTIVE);
+                              1, RF_SHAREABLE | RF_ACTIVE);
               
             if ( !sc->irq_res[0]  )
                 return(FAILURE);

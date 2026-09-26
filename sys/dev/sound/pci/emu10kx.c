@@ -3147,8 +3147,8 @@ emu_pci_attach(device_t dev)
 
 	pci_enable_busmaster(dev);
 
-	i = PCIR_BAR(0);
-	sc->reg = bus_alloc_resource_any(dev, SYS_RES_IOPORT, &i, RF_ACTIVE);
+	sc->reg = bus_alloc_resource_any(dev, SYS_RES_IOPORT, PCIR_BAR(0),
+	    RF_ACTIVE);
 	if (sc->reg == NULL) {
 		device_printf(dev, "unable to map register space\n");
 		goto bad;
@@ -3159,8 +3159,8 @@ emu_pci_attach(device_t dev)
 	for (i = 0; i < EMU_MAX_IRQ_CONSUMERS; i++)
 		sc->timer[i] = 0;	/* disable it */
 
-	i = 0;
-	sc->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &i, RF_ACTIVE | RF_SHAREABLE);
+	sc->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0, RF_ACTIVE |
+	    RF_SHAREABLE);
 	if ((sc->irq == NULL) || bus_setup_intr(dev, sc->irq, INTR_MPSAFE | INTR_TYPE_AV,
 	    NULL,
 	    emu_intr, sc, &sc->ih)) {
@@ -3298,11 +3298,11 @@ bad:
 	if (sc->rm != NULL)
 		emu_rm_uninit(sc);
 	if (sc->reg)
-		bus_release_resource(dev, SYS_RES_IOPORT, PCIR_BAR(0), sc->reg);
+		bus_release_resource(dev, sc->reg);
 	if (sc->ih)
 		bus_teardown_intr(dev, sc->irq, sc->ih);
 	if (sc->irq)
-		bus_release_resource(dev, SYS_RES_IRQ, 0, sc->irq);
+		bus_release_resource(dev, sc->irq);
 	mtx_destroy(&sc->rw);
 	mtx_destroy(&sc->lock);
 	return (error);
@@ -3342,9 +3342,9 @@ emu_pci_detach(device_t dev)
 		bus_dma_tag_destroy(sc->mem.dmat);
 
 	if (sc->reg)
-		bus_release_resource(dev, SYS_RES_IOPORT, PCIR_BAR(0), sc->reg);
+		bus_release_resource(dev, sc->reg);
 	bus_teardown_intr(dev, sc->irq, sc->ih);
-	bus_release_resource(dev, SYS_RES_IRQ, 0, sc->irq);
+	bus_release_resource(dev, sc->irq);
 	mtx_destroy(&sc->rw);
 	mtx_destroy(&sc->lock);
 

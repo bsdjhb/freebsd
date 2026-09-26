@@ -96,7 +96,6 @@ struct tr_info {
 	bus_dma_tag_t parent_dmat;
 
 	struct resource *reg, *irq;
-	int regtype, regid, irqid;
 	void *ih;
 
 	struct mtx lock;
@@ -855,9 +854,7 @@ tr_pci_attach(device_t dev)
 
 	pci_enable_busmaster(dev);
 
-	tr->regid = PCIR_BAR(0);
-	tr->regtype = SYS_RES_IOPORT;
-	tr->reg = bus_alloc_resource_any(dev, tr->regtype, &tr->regid,
+	tr->reg = bus_alloc_resource_any(dev, SYS_RES_IOPORT, PCIR_BAR(0),
 		RF_ACTIVE);
 	if (tr->reg) {
 		tr->st = rman_get_bustag(tr->reg);
@@ -878,8 +875,7 @@ tr_pci_attach(device_t dev)
 	pcm_init(dev, tr);
 	if (mixer_init(dev, ac97_getmixerclass(), codec) == -1) goto bad;
 
-	tr->irqid = 0;
-	tr->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &tr->irqid,
+	tr->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 				 RF_ACTIVE | RF_SHAREABLE);
 	if (!tr->irq || snd_setup_intr(dev, tr->irq, 0, tr_intr, tr, &tr->ih)) {
 		device_printf(dev, "unable to map interrupt\n");
@@ -934,9 +930,9 @@ tr_pci_attach(device_t dev)
 
 bad:
 	if (codec) ac97_destroy(codec);
-	if (tr->reg) bus_release_resource(dev, tr->regtype, tr->regid, tr->reg);
+	if (tr->reg) bus_release_resource(dev, tr->reg);
 	if (tr->ih) bus_teardown_intr(dev, tr->irq, tr->ih);
-	if (tr->irq) bus_release_resource(dev, SYS_RES_IRQ, tr->irqid, tr->irq);
+	if (tr->irq) bus_release_resource(dev, tr->irq);
 	if (tr->parent_dmat) bus_dma_tag_destroy(tr->parent_dmat);
 	mtx_destroy(&tr->lock);
 	free(tr, M_DEVBUF);
@@ -954,9 +950,9 @@ tr_pci_detach(device_t dev)
 		return r;
 
 	tr = pcm_getdevinfo(dev);
-	bus_release_resource(dev, tr->regtype, tr->regid, tr->reg);
+	bus_release_resource(dev, tr->reg);
 	bus_teardown_intr(dev, tr->irq, tr->ih);
-	bus_release_resource(dev, SYS_RES_IRQ, tr->irqid, tr->irq);
+	bus_release_resource(dev, tr->irq);
 	bus_dma_tag_destroy(tr->parent_dmat);
 	mtx_destroy(&tr->lock);
 	free(tr, M_DEVBUF);

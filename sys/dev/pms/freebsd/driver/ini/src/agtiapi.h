@@ -262,7 +262,6 @@ struct agtiapi_softc {
   struct resource    *resirq;
   void               *intr_cookie;
 
-  int                 rscID[MAX_MSIX_NUM_VECTOR];
   struct resource    *irq[MAX_MSIX_NUM_VECTOR];
   void               *intrcookie[MAX_MSIX_NUM_VECTOR];
 

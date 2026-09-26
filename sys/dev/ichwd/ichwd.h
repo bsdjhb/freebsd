@@ -49,16 +49,12 @@ struct ichwd_softc {
 	unsigned int		 timeout;
 
 	int			 smi_enabled;
-	int			 smi_rid;
 	struct resource		*smi_res;
 
-	int			 tco_rid;
 	struct resource		*tco_res;
 
-	int			 gcs_rid;
 	struct resource		*gcs_res;
 
-	int			 gc_rid;
 	struct resource		*gc_res;
 
 	eventhandler_tag	 ev_tag;

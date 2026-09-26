@@ -114,8 +114,6 @@ struct mlx_softc
     device_t		mlx_dev;
     struct cdev *mlx_dev_t;
     struct resource	*mlx_mem;	/* mailbox interface window */
-    int			mlx_mem_rid;
-    int			mlx_mem_type;
     bus_dma_tag_t	mlx_parent_dmat;/* parent DMA tag */
     bus_dma_tag_t	mlx_buffer_dmat;/* data buffer DMA tag */
     struct resource	*mlx_irq;	/* interrupt */

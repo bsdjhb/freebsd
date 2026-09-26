@@ -448,7 +448,7 @@ lge_attach(device_t dev)
 	u_char			eaddr[ETHER_ADDR_LEN];
 	struct lge_softc	*sc;
 	if_t			ifp = NULL;
-	int			error = 0, rid;
+	int			error = 0;
 
 	sc = device_get_softc(dev);
 	sc->lge_dev = dev;
@@ -462,8 +462,7 @@ lge_attach(device_t dev)
 	 */
 	pci_enable_busmaster(dev);
 
-	rid = LGE_RID;
-	sc->lge_res = bus_alloc_resource_any(dev, LGE_RES, &rid, RF_ACTIVE);
+	sc->lge_res = bus_alloc_resource_any(dev, LGE_RES, LGE_RID, RF_ACTIVE);
 
 	if (sc->lge_res == NULL) {
 		device_printf(dev, "couldn't map ports/memory\n");
@@ -475,8 +474,7 @@ lge_attach(device_t dev)
 	sc->lge_bhandle = rman_get_bushandle(sc->lge_res);
 
 	/* Allocate interrupt */
-	rid = 0;
-	sc->lge_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->lge_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_SHAREABLE | RF_ACTIVE);
 
 	if (sc->lge_irq == NULL) {
@@ -559,9 +557,9 @@ fail:
 	if (ifp)
 		if_free(ifp);
 	if (sc->lge_irq)
-		bus_release_resource(dev, SYS_RES_IRQ, 0, sc->lge_irq);
+		bus_release_resource(dev, sc->lge_irq);
 	if (sc->lge_res)
-		bus_release_resource(dev, LGE_RES, LGE_RID, sc->lge_res);
+		bus_release_resource(dev, sc->lge_res);
 	mtx_destroy(&sc->lge_mtx);
 	return(error);
 }
@@ -585,8 +583,8 @@ lge_detach(device_t dev)
 	bus_generic_detach(dev);
 
 	bus_teardown_intr(dev, sc->lge_irq, sc->lge_intrhand);
-	bus_release_resource(dev, SYS_RES_IRQ, 0, sc->lge_irq);
-	bus_release_resource(dev, LGE_RES, LGE_RID, sc->lge_res);
+	bus_release_resource(dev, sc->lge_irq);
+	bus_release_resource(dev, sc->lge_res);
 
 	free(sc->lge_ldata, M_DEVBUF);
 	if_free(ifp);

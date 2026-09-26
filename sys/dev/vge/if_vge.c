@@ -1009,8 +1009,7 @@ vge_attach(device_t dev)
 	 */
 	pci_enable_busmaster(dev);
 
-	rid = PCIR_BAR(1);
-	sc->vge_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	sc->vge_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, PCIR_BAR(1),
 	    RF_ACTIVE);
 
 	if (sc->vge_res == NULL) {
@@ -1042,7 +1041,7 @@ vge_attach(device_t dev)
 	}
 
 	/* Allocate interrupt */
-	sc->vge_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->vge_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, rid,
 	    ((sc->vge_flags & VGE_FLAG_MSI) ? 0 : RF_SHAREABLE) | RF_ACTIVE);
 	if (sc->vge_irq == NULL) {
 		device_printf(dev, "couldn't map interrupt\n");
@@ -1180,13 +1179,11 @@ vge_detach(device_t dev)
 	if (sc->vge_intrhand)
 		bus_teardown_intr(dev, sc->vge_irq, sc->vge_intrhand);
 	if (sc->vge_irq)
-		bus_release_resource(dev, SYS_RES_IRQ,
-		    sc->vge_flags & VGE_FLAG_MSI ? 1 : 0, sc->vge_irq);
+		bus_release_resource(dev, sc->vge_irq);
 	if (sc->vge_flags & VGE_FLAG_MSI)
 		pci_release_msi(dev);
 	if (sc->vge_res)
-		bus_release_resource(dev, SYS_RES_MEMORY,
-		    PCIR_BAR(1), sc->vge_res);
+		bus_release_resource(dev, sc->vge_res);
 	if (ifp)
 		if_free(ifp);
 

@@ -329,7 +329,6 @@ struct mpr_queue {
 	int				chain_alloc_fail;
 	struct resource			*irq;
 	void				*intrhand;
-	int				irq_rid;
 };
 
 struct mpr_softc {
@@ -392,7 +391,6 @@ struct mpr_softc {
 	struct resource			*mpr_regs_resource;
 	bus_space_handle_t		mpr_bhandle;
 	bus_space_tag_t			mpr_btag;
-	int				mpr_regs_rid;
 
 	bus_dma_tag_t			mpr_parent_dmat;
 	bus_dma_tag_t			buffer_dmat;

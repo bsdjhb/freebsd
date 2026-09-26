@@ -691,19 +691,19 @@ csa_allocres(struct csa_info *csa, device_t dev)
 	resp = &csa->res;
 	if (resp->io == NULL) {
 		resp->io = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-			&resp->io_rid, RF_ACTIVE);
+			PCIR_BAR(0), RF_ACTIVE);
 		if (resp->io == NULL)
 			return (1);
 	}
 	if (resp->mem == NULL) {
 		resp->mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-			&resp->mem_rid, RF_ACTIVE);
+			PCIR_BAR(1), RF_ACTIVE);
 		if (resp->mem == NULL)
 			return (1);
 	}
 	if (resp->irq == NULL) {
-		resp->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-			&resp->irq_rid, RF_ACTIVE | RF_SHAREABLE);
+		resp->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
+			RF_ACTIVE | RF_SHAREABLE);
 		if (resp->irq == NULL)
 			return (1);
 	}
@@ -733,15 +733,15 @@ csa_releaseres(struct csa_info *csa, device_t dev)
 	if (resp->irq != NULL) {
 		if (csa->ih)
 			bus_teardown_intr(dev, resp->irq, csa->ih);
-		bus_release_resource(dev, SYS_RES_IRQ, resp->irq_rid, resp->irq);
+		bus_release_resource(dev, resp->irq);
 		resp->irq = NULL;
 	}
 	if (resp->io != NULL) {
-		bus_release_resource(dev, SYS_RES_MEMORY, resp->io_rid, resp->io);
+		bus_release_resource(dev, resp->io);
 		resp->io = NULL;
 	}
 	if (resp->mem != NULL) {
-		bus_release_resource(dev, SYS_RES_MEMORY, resp->mem_rid, resp->mem);
+		bus_release_resource(dev, resp->mem);
 		resp->mem = NULL;
 	}
 	if (csa->parent_dmat != NULL) {
@@ -789,9 +789,6 @@ pcmcsa_attach(device_t dev)
 
 	/* Allocate the resources. */
 	resp = &csa->res;
-	resp->io_rid = PCIR_BAR(0);
-	resp->mem_rid = PCIR_BAR(1);
-	resp->irq_rid = 0;
 	if (csa_allocres(csa, dev)) {
 		csa_releaseres(csa, dev);
 		return (ENXIO);

@@ -99,7 +99,6 @@ adf_attach(device_t dev)
 	struct adf_hw_device_data *hw_data;
 	unsigned int bar_nr;
 	int ret = 0;
-	int rid;
 	struct adf_cfg_device *cfg_dev = NULL;
 
 	accel_dev = device_get_softc(dev);
@@ -173,11 +172,10 @@ adf_attach(device_t dev)
 	     bar_nr += 2) {
 		struct adf_bar *bar;
 
-		rid = PCIR_BAR(bar_nr);
 		bar = &accel_pci_dev->pci_bars[bar_nr / 2];
 		bar->virt_addr = bus_alloc_resource_any(dev,
 							SYS_RES_MEMORY,
-							&rid,
+							PCIR_BAR(bar_nr),
 							RF_ACTIVE);
 		if (!bar->virt_addr) {
 			device_printf(dev, "Failed to map BAR %d\n", bar_nr);

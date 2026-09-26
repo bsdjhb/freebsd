@@ -280,8 +280,7 @@ mpi3mr_release_resources(struct mpi3mr_softc *sc)
 	}
 	
 	if (sc->mpi3mr_regs_resource != NULL) {
-		bus_release_resource(sc->mpi3mr_dev, SYS_RES_MEMORY,
-		    sc->mpi3mr_regs_rid, sc->mpi3mr_regs_resource);
+		bus_release_resource(sc->mpi3mr_dev, sc->mpi3mr_regs_resource);
 	}
 }
 
@@ -294,10 +293,8 @@ static int mpi3mr_setup_resources(struct mpi3mr_softc *sc)
 	pci_enable_busmaster(dev);
 
 	for (i = 0; i < PCI_MAXMAPS_0; i++) {
-		sc->mpi3mr_regs_rid = PCIR_BAR(i);
-
 		if ((sc->mpi3mr_regs_resource = bus_alloc_resource_any(dev,
-		    SYS_RES_MEMORY, &sc->mpi3mr_regs_rid, RF_ACTIVE)) != NULL)
+		    SYS_RES_MEMORY, PCIR_BAR(i), RF_ACTIVE)) != NULL)
 			break;
 	}
 
@@ -575,9 +572,8 @@ int mpi3mr_setup_irqs(struct mpi3mr_softc *sc)
 		irq_ctx->sc = sc;
 		irq_info = &irq_ctx->irq_info;
 		rid = i + initial_rid;
-		irq_info->irq_rid = rid;
-		irq_info->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-		    &irq_info->irq_rid, RF_ACTIVE);
+		irq_info->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, rid,
+		    RF_ACTIVE);
 		if (irq_info->irq == NULL) {
 			mpi3mr_dprint(sc, MPI3MR_ERROR,
 			    "Cannot allocate interrupt RID %d\n", rid);
@@ -612,8 +608,7 @@ mpi3mr_teardown_irqs(struct mpi3mr_softc *sc)
 		if (irq_info->irq != NULL) {
 			bus_teardown_intr(sc->mpi3mr_dev, irq_info->irq,
 			    irq_info->intrhand);
-			bus_release_resource(sc->mpi3mr_dev, SYS_RES_IRQ,
-			    irq_info->irq_rid, irq_info->irq);
+			bus_release_resource(sc->mpi3mr_dev, irq_info->irq);
 		}
 	}
 

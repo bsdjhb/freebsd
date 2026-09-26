@@ -163,13 +163,12 @@ static int
 syscon_generic_attach(device_t dev)
 {
 	struct syscon_generic_softc *sc;
-	int rid, rv;
+	int rv;
 
 	sc = device_get_softc(dev);
 	sc->dev = dev;
-	rid = 0;
 
-	sc->mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	sc->mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 	    RF_ACTIVE);
 	if (sc->mem_res == NULL) {
 		device_printf(dev, "Cannot allocate memory resource\n");
@@ -213,7 +212,7 @@ syscon_generic_detach(device_t dev)
 	SYSCON_LOCK_DESTROY(sc);
 
 	if (sc->mem_res != NULL)
-		bus_release_resource(dev, SYS_RES_MEMORY, 0, sc->mem_res);
+		bus_release_resource(dev, sc->mem_res);
 	return (0);
 }
 

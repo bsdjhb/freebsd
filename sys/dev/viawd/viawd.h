@@ -38,7 +38,6 @@ struct viawd_softc {
 	device_t		dev;
 	device_t		sb_dev;
 
-	int			wd_rid;
 	struct resource		*wd_res;
 
 	eventhandler_tag	ev_tag;

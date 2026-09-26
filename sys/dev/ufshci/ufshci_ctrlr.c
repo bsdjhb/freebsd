@@ -506,8 +506,7 @@ ufshci_ctrlr_destruct(struct ufshci_controller *ctrlr, device_t dev)
 		bus_teardown_intr(ctrlr->dev, ctrlr->res, ctrlr->tag);
 
 	if (ctrlr->res)
-		bus_release_resource(ctrlr->dev, SYS_RES_IRQ,
-		    rman_get_rid(ctrlr->res), ctrlr->res);
+		bus_release_resource(ctrlr->dev, ctrlr->res);
 
 	/*
 	 * A watchdog escalates a timeout to a reset on the taskqueue, so
@@ -541,8 +540,7 @@ ufshci_ctrlr_destruct(struct ufshci_controller *ctrlr, device_t dev)
 
 	mtx_unlock(&ctrlr->sc_mtx);
 
-	bus_release_resource(dev, SYS_RES_MEMORY, ctrlr->resource_id,
-	    ctrlr->resource);
+	bus_release_resource(dev, ctrlr->resource);
 nores:
 	KASSERT(!mtx_owned(&ctrlr->uic_cmd_lock),
 	    ("destroying uic_cmd_lock while still owned"));

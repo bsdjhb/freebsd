@@ -87,7 +87,6 @@ struct scc_chan {
 
 	struct resource *ch_ires;	/* Interrupt resource. */
 	void		*ch_icookie;
-	int		ch_irid;
 
 	struct scc_mode	ch_mode[SCC_NMODES];
 

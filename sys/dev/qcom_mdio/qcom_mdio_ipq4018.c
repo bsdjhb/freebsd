@@ -80,8 +80,7 @@ qcom_mdio_ipq4018_detach(device_t dev)
 	struct qcom_mdio_ipq4018_softc *sc = device_get_softc(dev);
 
 	if (sc->sc_mem_res != NULL)
-		bus_release_resource(dev, SYS_RES_MEMORY, sc->sc_mem_rid,
-		    sc->sc_mem_res);
+		bus_release_resource(dev, sc->sc_mem_res);
 	mtx_destroy(&sc->sc_mtx);
 
 	return (0);
@@ -114,9 +113,8 @@ qcom_mdio_ipq4018_attach(device_t dev)
 	/*
 	 * Map the MDIO memory region.
 	 */
-	sc->sc_mem_rid = 0;
-	sc->sc_mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-	    &sc->sc_mem_rid, RF_ACTIVE);
+	sc->sc_mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
+	    RF_ACTIVE);
 	if (sc->sc_mem_res == NULL) {
 		error = ENXIO;
 		device_printf(dev, "%s: failed to map device memory\n",
@@ -139,8 +137,7 @@ qcom_mdio_ipq4018_attach(device_t dev)
 	return (0);
 error:
 	if (sc->sc_mem_res != NULL)
-		bus_release_resource(dev, SYS_RES_MEMORY, sc->sc_mem_rid,
-		    sc->sc_mem_res);
+		bus_release_resource(dev, sc->sc_mem_res);
 
 	mtx_destroy(&sc->sc_mtx);
 	return (error);

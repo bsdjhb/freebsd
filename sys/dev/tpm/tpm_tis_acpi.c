@@ -60,8 +60,7 @@ tpmtis_acpi_attach(device_t dev)
 {
 	struct tpm_sc *sc = device_get_softc(dev);
 
-	sc->mem_rid = 0;
-	sc->mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &sc->mem_rid,
+	sc->mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 		    RF_ACTIVE);
 	if (sc->mem_res == NULL) {
 		return (ENXIO);

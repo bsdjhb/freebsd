@@ -1053,7 +1053,7 @@ pci_bar_io(device_t pcidev, struct pci_bar_ioreq *pbi)
 	 * worked around by detecting that case and using bus_map_resource() to
 	 * populate the handle, but so far this is not needed.
 	 */
-	res = bus_alloc_resource_any(pcidev, type, &bar, RF_ACTIVE);
+	res = bus_alloc_resource_any(pcidev, type, bar, RF_ACTIVE);
 	if (res == NULL)
 		return (ENOENT);
 
@@ -1099,7 +1099,7 @@ pci_bar_io(device_t pcidev, struct pci_bar_ioreq *pbi)
 		break;
 	}
 
-	bus_release_resource(pcidev, type, bar, res);
+	bus_release_resource(pcidev, res);
 
 	return (error);
 }

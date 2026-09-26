@@ -149,17 +149,8 @@ error:
 void
 oce_hw_pci_free(POCE_SOFTC sc)
 {
-	int pci_cfg_barnum = 0;
-
-	if (IS_BE(sc) && (sc->flags & OCE_FLAGS_BE2))
-		pci_cfg_barnum = OCE_DEV_BE2_CFG_BAR;
-	else
-		pci_cfg_barnum = OCE_DEV_CFG_BAR;
-
 	if (sc->devcfg_res != NULL) {
-		bus_release_resource(sc->dev,
-				     SYS_RES_MEMORY,
-				     PCIR_BAR(pci_cfg_barnum), sc->devcfg_res);
+		bus_release_resource(sc->dev,sc->devcfg_res);
 		sc->devcfg_res = (struct resource *)NULL;
 		sc->devcfg_btag = (bus_space_tag_t) 0;
 		sc->devcfg_bhandle = (bus_space_handle_t)0;
@@ -167,9 +158,7 @@ oce_hw_pci_free(POCE_SOFTC sc)
 	}
 
 	if (sc->csr_res != NULL) {
-		bus_release_resource(sc->dev,
-				     SYS_RES_MEMORY,
-				     PCIR_BAR(OCE_PCI_CSR_BAR), sc->csr_res);
+		bus_release_resource(sc->dev, sc->csr_res);
 		sc->csr_res = (struct resource *)NULL;
 		sc->csr_btag = (bus_space_tag_t)0;
 		sc->csr_bhandle = (bus_space_handle_t)0;
@@ -177,9 +166,7 @@ oce_hw_pci_free(POCE_SOFTC sc)
 	}
 
 	if (sc->db_res != NULL) {
-		bus_release_resource(sc->dev,
-				     SYS_RES_MEMORY,
-				     PCIR_BAR(OCE_PCI_DB_BAR), sc->db_res);
+		bus_release_resource(sc->dev, sc->db_res);
 		sc->db_res = (struct resource *)NULL;
 		sc->db_btag = (bus_space_tag_t)0;
 		sc->db_bhandle = (bus_space_handle_t)0;
@@ -234,7 +221,7 @@ void oce_get_pci_capabilities(POCE_SOFTC sc)
 int
 oce_hw_pci_alloc(POCE_SOFTC sc)
 {
-	int rr, pci_cfg_barnum = 0;
+	int pci_cfg_barnum = 0;
 	pci_sli_intf_t intf;
 
 	pci_enable_busmaster(sc->dev);
@@ -249,15 +236,13 @@ oce_hw_pci_alloc(POCE_SOFTC sc)
 	else
 		pci_cfg_barnum = OCE_DEV_CFG_BAR;
 		
-	rr = PCIR_BAR(pci_cfg_barnum);
-
 	if (IS_BE(sc) || IS_SH(sc)) 
 		sc->devcfg_res = bus_alloc_resource_any(sc->dev,
-				SYS_RES_MEMORY, &rr,
+				SYS_RES_MEMORY, PCIR_BAR(pci_cfg_barnum),
 				RF_ACTIVE|RF_SHAREABLE);
 	else
 		sc->devcfg_res = bus_alloc_resource_anywhere(sc->dev,
-				SYS_RES_MEMORY, &rr, 32768,
+				SYS_RES_MEMORY, PCIR_BAR(pci_cfg_barnum), 32768,
 				RF_ACTIVE|RF_SHAREABLE);
 
 	if (!sc->devcfg_res)
@@ -292,9 +277,9 @@ oce_hw_pci_alloc(POCE_SOFTC sc)
 	/* Lancer has one BAR (CFG) but BE3 has three (CFG, CSR, DB) */
 	if (IS_BE(sc) || IS_SH(sc)) {
 		/* set up CSR region */
-		rr = PCIR_BAR(OCE_PCI_CSR_BAR);
 		sc->csr_res = bus_alloc_resource_any(sc->dev,
-				SYS_RES_MEMORY, &rr, RF_ACTIVE|RF_SHAREABLE);
+				SYS_RES_MEMORY, PCIR_BAR(OCE_PCI_CSR_BAR),
+				RF_ACTIVE | RF_SHAREABLE);
 		if (!sc->csr_res)
 			goto error;
 		sc->csr_btag = rman_get_bustag(sc->csr_res);
@@ -302,9 +287,9 @@ oce_hw_pci_alloc(POCE_SOFTC sc)
 		sc->csr_vhandle = rman_get_virtual(sc->csr_res);
 		
 		/* set up DB doorbell region */
-		rr = PCIR_BAR(OCE_PCI_DB_BAR);
 		sc->db_res = bus_alloc_resource_any(sc->dev,
-				SYS_RES_MEMORY, &rr, RF_ACTIVE|RF_SHAREABLE);
+				SYS_RES_MEMORY, PCIR_BAR(OCE_PCI_DB_BAR),
+				RF_ACTIVE | RF_SHAREABLE);
 		if (!sc->db_res)
 			goto error;
 		sc->db_btag = rman_get_bustag(sc->db_res);

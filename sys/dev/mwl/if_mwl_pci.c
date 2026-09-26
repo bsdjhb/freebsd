@@ -125,7 +125,7 @@ mwl_pci_attach(device_t dev)
 {
 	struct mwl_pci_softc *psc = device_get_softc(dev);
 	struct mwl_softc *sc = &psc->sc_sc;
-	int rid, error = ENXIO;
+	int error = ENXIO;
 
 	sc->sc_dev = dev;
 
@@ -134,15 +134,13 @@ mwl_pci_attach(device_t dev)
 	/* 
 	 * Setup memory-mapping of PCI registers.
 	 */
-	rid = BS_BAR0;
-	psc->sc_sr0 = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	psc->sc_sr0 = bus_alloc_resource_any(dev, SYS_RES_MEMORY, BS_BAR0,
 					    RF_ACTIVE);
 	if (psc->sc_sr0 == NULL) {
 		device_printf(dev, "cannot map BAR0 register space\n");
 		goto bad;
 	}
-	rid = BS_BAR1;
-	psc->sc_sr1 = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	psc->sc_sr1 = bus_alloc_resource_any(dev, SYS_RES_MEMORY, BS_BAR1,
 					    RF_ACTIVE);
 	if (psc->sc_sr1 == NULL) {
 		device_printf(dev, "cannot map BAR1 register space\n");
@@ -153,8 +151,7 @@ mwl_pci_attach(device_t dev)
 	/*
 	 * Arrange interrupt line.
 	 */
-	rid = 0;
-	psc->sc_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	psc->sc_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 					     RF_SHAREABLE|RF_ACTIVE);
 	if (psc->sc_irq == NULL) {
 		device_printf(dev, "could not map interrupt\n");
@@ -202,11 +199,11 @@ mwl_pci_attach(device_t dev)
 bad4:
 	bus_teardown_intr(dev, psc->sc_irq, psc->sc_ih);
 bad3:
-	bus_release_resource(dev, SYS_RES_IRQ, 0, psc->sc_irq);
+	bus_release_resource(dev, psc->sc_irq);
 bad2:
-	bus_release_resource(dev, SYS_RES_MEMORY, BS_BAR1, psc->sc_sr1);
+	bus_release_resource(dev, psc->sc_sr1);
 bad1:
-	bus_release_resource(dev, SYS_RES_MEMORY, BS_BAR0, psc->sc_sr0);
+	bus_release_resource(dev, psc->sc_sr0);
 bad:
 	return (error);
 }
@@ -224,11 +221,11 @@ mwl_pci_detach(device_t dev)
 
 	bus_generic_detach(dev);
 	bus_teardown_intr(dev, psc->sc_irq, psc->sc_ih);
-	bus_release_resource(dev, SYS_RES_IRQ, 0, psc->sc_irq);
+	bus_release_resource(dev, psc->sc_irq);
 
 	bus_dma_tag_destroy(sc->sc_dmat);
-	bus_release_resource(dev, SYS_RES_MEMORY, BS_BAR1, psc->sc_sr1);
-	bus_release_resource(dev, SYS_RES_MEMORY, BS_BAR0, psc->sc_sr0);
+	bus_release_resource(dev, psc->sc_sr1);
+	bus_release_resource(dev, psc->sc_sr0);
 
 	MWL_LOCK_DESTROY(sc);
 

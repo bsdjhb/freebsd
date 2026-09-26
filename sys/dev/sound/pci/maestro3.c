@@ -143,9 +143,6 @@ struct sc_info {
 
 	struct resource		*reg;
 	struct resource		*irq;
-	int			regtype;
-	int			regid;
-	int			irqid;
 	void			*ih;
 
 	struct sc_pchinfo	pch[M3_PCHANS];
@@ -1353,14 +1350,11 @@ m3_pci_attach(device_t dev)
 
 	pci_enable_busmaster(dev);
 
-	sc->regid = PCIR_BAR(0);
-	sc->regtype = SYS_RES_MEMORY;
-	sc->reg = bus_alloc_resource_any(dev, sc->regtype, &sc->regid,
+	sc->reg = bus_alloc_resource_any(dev, SYS_RES_MEMORY, PCIR_BAR(0),
 					 RF_ACTIVE);
 	if (!sc->reg) {
-		sc->regtype = SYS_RES_IOPORT;
-		sc->reg = bus_alloc_resource_any(dev, sc->regtype, &sc->regid,
-						 RF_ACTIVE);
+		sc->reg = bus_alloc_resource_any(dev, SYS_RES_IOPORT,
+		    PCIR_BAR(0), RF_ACTIVE);
 	}
 	if (!sc->reg) {
 		device_printf(dev, "unable to allocate register space\n");
@@ -1369,8 +1363,7 @@ m3_pci_attach(device_t dev)
 	sc->st = rman_get_bustag(sc->reg);
 	sc->sh = rman_get_bushandle(sc->reg);
 
-	sc->irqid = 0;
-	sc->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &sc->irqid,
+	sc->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 					 RF_ACTIVE | RF_SHAREABLE);
 	if (!sc->irq) {
 		device_printf(dev, "unable to allocate interrupt\n");
@@ -1439,7 +1432,7 @@ m3_pci_attach(device_t dev)
 		}
 	}
 	snprintf(status, SND_STATUSLEN, "%s 0x%jx irq %jd on %s",
-	    (sc->regtype == SYS_RES_IOPORT)? "port" : "mem",
+	    rman_get_type(sc->reg) == SYS_RES_IOPORT ? "port" : "mem",
 	    rman_get_start(sc->reg), rman_get_start(sc->irq),
 	    device_get_nameunit(device_get_parent(dev)));
 	if (pcm_register(dev, status)) {
@@ -1462,9 +1455,9 @@ m3_pci_attach(device_t dev)
 	if (sc->ih)
 		bus_teardown_intr(dev, sc->irq, sc->ih);
 	if (sc->irq)
-		bus_release_resource(dev, SYS_RES_IRQ, sc->irqid, sc->irq);
+		bus_release_resource(dev, sc->irq);
 	if (sc->reg)
-		bus_release_resource(dev, sc->regtype, sc->regid, sc->reg);
+		bus_release_resource(dev, sc->reg);
 	if (sc->parent_dmat)
 		bus_dma_tag_destroy(sc->parent_dmat);
 	mtx_destroy(&sc->sc_lock);
@@ -1490,8 +1483,8 @@ m3_pci_detach(device_t dev)
 	M3_UNLOCK(sc);
 
 	bus_teardown_intr(dev, sc->irq, sc->ih);
-	bus_release_resource(dev, SYS_RES_IRQ, sc->irqid, sc->irq);
-	bus_release_resource(dev, sc->regtype, sc->regid, sc->reg);
+	bus_release_resource(dev, sc->irq);
+	bus_release_resource(dev, sc->reg);
 	bus_dma_tag_destroy(sc->parent_dmat);
 
 	free(sc->savemem, M_DEVBUF);

@@ -36,7 +36,6 @@ struct vmci_dma_alloc {
 
 struct vmci_interrupt {
 	struct resource	*vmci_irq;
-	int		vmci_rid;
 	void		*vmci_handler;
 };
 

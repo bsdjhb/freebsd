@@ -4399,11 +4399,10 @@ static int
 mxge_add_msix_irqs(mxge_softc_t *sc)
 {
 	size_t bytes;
-	int count, err, i, rid;
+	int count, err, i;
 
-	rid = PCIR_BAR(2);
 	sc->msix_table_res = bus_alloc_resource_any(sc->dev, SYS_RES_MEMORY,
-						    &rid, RF_ACTIVE);
+						    PCIR_BAR(2), RF_ACTIVE);
 
 	if (sc->msix_table_res == NULL) {
 		device_printf(sc->dev, "couldn't alloc MSIX table res\n");
@@ -4434,10 +4433,9 @@ mxge_add_msix_irqs(mxge_softc_t *sc)
 	}
 
 	for (i = 0; i < sc->num_slices; i++) {
-		rid = i + 1;
 		sc->msix_irq_res[i] = bus_alloc_resource_any(sc->dev,
 							  SYS_RES_IRQ,
-							  &rid, RF_ACTIVE);
+							  i + 1, RF_ACTIVE);
 		if (sc->msix_irq_res[i] == NULL) {
 			device_printf(sc->dev, "couldn't allocate IRQ res"
 				      " for message %d\n", i);
@@ -4483,10 +4481,8 @@ abort_with_intr:
 
 abort_with_res:
 	for (i = 0; i < sc->num_slices; i++) {
-		rid = i + 1;
 		if (sc->msix_irq_res[i] != NULL)
-			bus_release_resource(sc->dev, SYS_RES_IRQ, rid,
-					     sc->msix_irq_res[i]);
+			bus_release_resource(sc->dev, sc->msix_irq_res[i]);
 		sc->msix_irq_res[i] = NULL;
 	}
 	free(sc->msix_irq_res, M_DEVBUF);
@@ -4495,8 +4491,7 @@ abort_with_msix:
 	pci_release_msi(sc->dev);
 
 abort_with_msix_table:
-	bus_release_resource(sc->dev, SYS_RES_MEMORY, PCIR_BAR(2),
-			     sc->msix_table_res);
+	bus_release_resource(sc->dev, sc->msix_table_res);
 
 	return err;
 }
@@ -4513,7 +4508,7 @@ mxge_add_single_irq(mxge_softc_t *sc)
 		rid = 0;
 		sc->legacy_irq = 1;
 	}
-	sc->irq_res = bus_alloc_resource_any(sc->dev, SYS_RES_IRQ, &rid,
+	sc->irq_res = bus_alloc_resource_any(sc->dev, SYS_RES_IRQ, rid,
 					     RF_SHAREABLE | RF_ACTIVE);
 	if (sc->irq_res == NULL) {
 		device_printf(sc->dev, "could not alloc interrupt\n");
@@ -4527,8 +4522,7 @@ mxge_add_single_irq(mxge_softc_t *sc)
 			     INTR_TYPE_NET | INTR_MPSAFE, NULL,
 			     mxge_intr, &sc->ss[0], &sc->ih);
 	if (err != 0) {
-		bus_release_resource(sc->dev, SYS_RES_IRQ,
-				     sc->legacy_irq ? 0 : 1, sc->irq_res);
+		bus_release_resource(sc->dev, sc->irq_res);
 		if (!sc->legacy_irq)
 			pci_release_msi(sc->dev);
 	}
@@ -4538,7 +4532,7 @@ mxge_add_single_irq(mxge_softc_t *sc)
 static void
 mxge_rem_msix_irqs(mxge_softc_t *sc)
 {
-	int i, rid;
+	int i;
 
 	for (i = 0; i < sc->num_slices; i++) {
 		if (sc->msix_ih[i] != NULL) {
@@ -4550,16 +4544,13 @@ mxge_rem_msix_irqs(mxge_softc_t *sc)
 	free(sc->msix_ih, M_DEVBUF);
 
 	for (i = 0; i < sc->num_slices; i++) {
-		rid = i + 1;
 		if (sc->msix_irq_res[i] != NULL)
-			bus_release_resource(sc->dev, SYS_RES_IRQ, rid,
-					     sc->msix_irq_res[i]);
+			bus_release_resource(sc->dev, sc->msix_irq_res[i]);
 		sc->msix_irq_res[i] = NULL;
 	}
 	free(sc->msix_irq_res, M_DEVBUF);
 
-	bus_release_resource(sc->dev, SYS_RES_MEMORY, PCIR_BAR(2),
-			     sc->msix_table_res);
+	bus_release_resource(sc->dev, sc->msix_table_res);
 
 	pci_release_msi(sc->dev);
 	return;
@@ -4569,8 +4560,7 @@ static void
 mxge_rem_single_irq(mxge_softc_t *sc)
 {
 	bus_teardown_intr(sc->dev, sc->irq_res, sc->ih);
-	bus_release_resource(sc->dev, SYS_RES_IRQ,
-			     sc->legacy_irq ? 0 : 1, sc->irq_res);
+	bus_release_resource(sc->dev, sc->irq_res);
 	if (!sc->legacy_irq)
 		pci_release_msi(sc->dev);
 }
@@ -4607,7 +4597,7 @@ mxge_attach(device_t dev)
 	mxge_cmd_t cmd;
 	mxge_softc_t *sc = device_get_softc(dev);
 	if_t ifp;
-	int err, rid;
+	int err;
 
 	sc->dev = dev;
 	mxge_fetch_tunables(sc);
@@ -4651,8 +4641,7 @@ mxge_attach(device_t dev)
 	mxge_setup_cfg_space(sc);
 
 	/* Map the board into the kernel */
-	rid = PCIR_BARS;
-	sc->mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	sc->mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, PCIR_BARS,
 					     RF_ACTIVE);
 	if (sc->mem_res == NULL) {
 		device_printf(dev, "could not map memory\n");
@@ -4798,7 +4787,7 @@ abort_with_zeropad_dma:
 abort_with_cmd_dma:
 	mxge_dma_free(&sc->cmd_dma);
 abort_with_mem_res:
-	bus_release_resource(dev, SYS_RES_MEMORY, PCIR_BARS, sc->mem_res);
+	bus_release_resource(dev, sc->mem_res);
 abort_with_lock:
 	pci_disable_busmaster(dev);
 	mtx_destroy(&sc->cmd_mtx);
@@ -4845,7 +4834,7 @@ mxge_detach(device_t dev)
 	mxge_dma_free(&sc->dmabench_dma);
 	mxge_dma_free(&sc->zeropad_dma);
 	mxge_dma_free(&sc->cmd_dma);
-	bus_release_resource(dev, SYS_RES_MEMORY, PCIR_BARS, sc->mem_res);
+	bus_release_resource(dev, sc->mem_res);
 	pci_disable_busmaster(dev);
 	mtx_destroy(&sc->cmd_mtx);
 	mtx_destroy(&sc->driver_mtx);

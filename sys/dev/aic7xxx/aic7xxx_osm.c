@@ -84,20 +84,17 @@ int
 ahc_map_int(struct ahc_softc *ahc)
 {
 	int error;
-	int zero;
 	int shareable;
 
-	zero = 0;
 	shareable = (ahc->flags & AHC_EDGE_INTERRUPT) ? 0: RF_SHAREABLE;
 	ahc->platform_data->irq =
-	    bus_alloc_resource_any(ahc->dev_softc, SYS_RES_IRQ, &zero,
+	    bus_alloc_resource_any(ahc->dev_softc, SYS_RES_IRQ, 0,
 				   RF_ACTIVE | shareable);
 	if (ahc->platform_data->irq == NULL) {
 		device_printf(ahc->dev_softc,
 			      "bus_alloc_resource() failed to allocate IRQ\n");
 		return (ENOMEM);
 	}
-	ahc->platform_data->irq_res_type = SYS_RES_IRQ;
 
 	/* Hook up our interrupt handler */
 	error = bus_setup_intr(ahc->dev_softc, ahc->platform_data->irq,
@@ -114,17 +111,13 @@ int
 aic7770_map_registers(struct ahc_softc *ahc, u_int unused_ioport_arg)
 {
 	struct	resource *regs;
-	int	rid;
 
-	rid = 0;
-	regs = bus_alloc_resource_any(ahc->dev_softc, SYS_RES_IOPORT, &rid,
+	regs = bus_alloc_resource_any(ahc->dev_softc, SYS_RES_IOPORT, 0,
 				      RF_ACTIVE);
 	if (regs == NULL) {
 		device_printf(ahc->dev_softc, "Unable to map I/O space?!\n");
 		return ENOMEM;
 	}
-	ahc->platform_data->regs_res_type = SYS_RES_IOPORT;
-	ahc->platform_data->regs_res_id = rid;
 	ahc->platform_data->regs = regs;
 	ahc->tag = rman_get_bustag(regs);
 	ahc->bsh = rman_get_bushandle(regs);
@@ -1347,14 +1340,11 @@ ahc_platform_free(struct ahc_softc *ahc)
 	if (pdata != NULL) {
 		if (pdata->regs != NULL)
 			bus_release_resource(ahc->dev_softc,
-					     pdata->regs_res_type,
-					     pdata->regs_res_id,
 					     pdata->regs);
 
 		if (pdata->irq != NULL)
 			bus_release_resource(ahc->dev_softc,
-					     pdata->irq_res_type,
-					     0, pdata->irq);
+					     pdata->irq);
 
 		if (pdata->sim_b != NULL) {
 			xpt_async(AC_LOST_DEVICE, pdata->path_b, NULL);

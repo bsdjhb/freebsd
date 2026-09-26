@@ -115,7 +115,6 @@ struct atiixp_info {
 	bus_addr_t sgd_addr;
 
 	struct resource *reg, *irq;
-	int regtype, regid, irqid;
 	void *ih;
 	struct ac97_info *codec;
 
@@ -1137,11 +1136,11 @@ atiixp_release_resource(struct atiixp_info *sc)
 		sc->ih = NULL;
 	}
 	if (sc->reg) {
-		bus_release_resource(sc->dev, sc->regtype, sc->regid, sc->reg);
+		bus_release_resource(sc->dev, sc->reg);
 		sc->reg = NULL;
 	}
 	if (sc->irq) {
-		bus_release_resource(sc->dev, SYS_RES_IRQ, sc->irqid, sc->irq);
+		bus_release_resource(sc->dev, sc->irq);
 		sc->irq = NULL;
 	}
 	if (sc->parent_dmat) {
@@ -1205,10 +1204,8 @@ atiixp_pci_attach(device_t dev)
 
 	pci_enable_busmaster(dev);
 
-	sc->regid = PCIR_BAR(0);
-	sc->regtype = SYS_RES_MEMORY;
-	sc->reg = bus_alloc_resource_any(dev, sc->regtype,
-	    &sc->regid, RF_ACTIVE);
+	sc->reg = bus_alloc_resource_any(dev, SYS_RES_MEMORY, PCIR_BAR(0),
+	    RF_ACTIVE);
 
 	if (!sc->reg) {
 		device_printf(dev, "unable to allocate register space\n");
@@ -1221,8 +1218,7 @@ atiixp_pci_attach(device_t dev)
 	sc->bufsz = pcm_getbuffersize(dev, ATI_IXP_BUFSZ_MIN,
 	    ATI_IXP_BUFSZ_DEFAULT, ATI_IXP_BUFSZ_MAX);
 
-	sc->irqid = 0;
-	sc->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &sc->irqid,
+	sc->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_ACTIVE | RF_SHAREABLE);
 	if (!sc->irq || snd_setup_intr(dev, sc->irq, INTR_MPSAFE,
 	    atiixp_intr, sc, &sc->ih)) {

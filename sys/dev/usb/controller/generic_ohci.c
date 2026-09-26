@@ -102,7 +102,7 @@ static int
 generic_ohci_attach(device_t dev)
 {
 	struct generic_ohci_softc *sc = device_get_softc(dev);
-	int err, rid;
+	int err;
 	int off;
 	struct clk_list *clkp;
 	struct phy_list *phyp;
@@ -122,9 +122,8 @@ generic_ohci_attach(device_t dev)
 		return (ENOMEM);
 	}
 
-	rid = 0;
-	sc->ohci_sc.sc_io_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-	    &rid, RF_ACTIVE);
+	sc->ohci_sc.sc_io_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
+	    RF_ACTIVE);
 	if (sc->ohci_sc.sc_io_res == 0) {
 		err = ENOMEM;
 		goto error;
@@ -134,8 +133,7 @@ generic_ohci_attach(device_t dev)
 	sc->ohci_sc.sc_io_hdl = rman_get_bushandle(sc->ohci_sc.sc_io_res);
 	sc->ohci_sc.sc_io_size = rman_get_size(sc->ohci_sc.sc_io_res);
 
-	rid = 0;
-	sc->ohci_sc.sc_irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->ohci_sc.sc_irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_ACTIVE);
 	if (sc->ohci_sc.sc_irq_res == 0) {
 		err = ENXIO;
@@ -258,13 +256,11 @@ generic_ohci_detach(device_t dev)
 		sc->ohci_sc.sc_intr_hdl = NULL;
 	}
 	if (sc->ohci_sc.sc_irq_res) {
-		bus_release_resource(dev, SYS_RES_IRQ, 0,
-		    sc->ohci_sc.sc_irq_res);
+		bus_release_resource(dev, sc->ohci_sc.sc_irq_res);
 		sc->ohci_sc.sc_irq_res = NULL;
 	}
 	if (sc->ohci_sc.sc_io_res) {
-		bus_release_resource(dev, SYS_RES_MEMORY, 0,
-		    sc->ohci_sc.sc_io_res);
+		bus_release_resource(dev, sc->ohci_sc.sc_io_res);
 		sc->ohci_sc.sc_io_res = NULL;
 	}
 	usb_bus_mem_free_all(&sc->ohci_sc.sc_bus, &ohci_iterate_hw_softc);

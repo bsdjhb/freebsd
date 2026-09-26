@@ -798,7 +798,7 @@ my_attach(device_t dev)
 	caddr_t         roundptr;
 	struct my_type *p;
 	u_int16_t       phy_vid, phy_did, phy_sts = 0;
-	int             rid, error = 0;
+	int             error = 0;
 
 	sc = device_get_softc(dev);
 	sc->my_dev = dev;
@@ -818,8 +818,7 @@ my_attach(device_t dev)
 			MY_USEIOSPACE = 0;
 	}
 
-	rid = MY_RID;
-	sc->my_res = bus_alloc_resource_any(dev, MY_RES, &rid, RF_ACTIVE);
+	sc->my_res = bus_alloc_resource_any(dev, MY_RES, MY_RID, RF_ACTIVE);
 
 	if (sc->my_res == NULL) {
 		device_printf(dev, "couldn't map ports/memory\n");
@@ -829,8 +828,7 @@ my_attach(device_t dev)
 	sc->my_btag = rman_get_bustag(sc->my_res);
 	sc->my_bhandle = rman_get_bushandle(sc->my_res);
 
-	rid = 0;
-	sc->my_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->my_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 					    RF_SHAREABLE | RF_ACTIVE);
 
 	if (sc->my_irq == NULL) {
@@ -958,9 +956,9 @@ free_if:
 	if_free(ifp);
 	free(sc->my_ldata_ptr, M_DEVBUF);
 release_irq:
-	bus_release_resource(dev, SYS_RES_IRQ, 0, sc->my_irq);
+	bus_release_resource(dev, sc->my_irq);
 release_io:
-	bus_release_resource(dev, MY_RES, MY_RID, sc->my_res);
+	bus_release_resource(dev, sc->my_res);
 destroy_mutex:
 	mtx_destroy(&sc->my_mtx);
 	return (error);
@@ -985,8 +983,8 @@ my_detach(device_t dev)
 	if_free(ifp);
 	free(sc->my_ldata_ptr, M_DEVBUF);
 
-	bus_release_resource(dev, SYS_RES_IRQ, 0, sc->my_irq);
-	bus_release_resource(dev, MY_RES, MY_RID, sc->my_res);
+	bus_release_resource(dev, sc->my_irq);
+	bus_release_resource(dev, sc->my_res);
 	mtx_destroy(&sc->my_mtx);
 	return (0);
 }

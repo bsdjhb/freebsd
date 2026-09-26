@@ -158,16 +158,12 @@ struct nhi_softc {
 	int			msix_count;
 	struct resource		*irqs[NHI_MSIX_MAX];
 	void			*intrhand[NHI_MSIX_MAX];
-	int			irq_rid[NHI_MSIX_MAX];
 	struct resource		*irq_pba;
-	int			irq_pba_rid;
 	struct resource		*irq_table;
-	int			irq_table_rid;
 
 	struct resource		*regs_resource;
 	bus_space_handle_t	regs_bhandle;
 	bus_space_tag_t		regs_btag;
-	int			regs_rid;
 
 	bus_dma_tag_t		parent_dmat;
 

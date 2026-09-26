@@ -591,9 +591,7 @@ irdma_free_irq(struct irdma_pci_f *rf, struct irdma_msix_vector *msix_vec)
 		msix_vec->tag = NULL;
 	}
 	if (msix_vec->res) {
-		bus_release_resource(rf->dev_ctx.dev, SYS_RES_IRQ,
-				     msix_vec->idx + 1,
-				     msix_vec->res);
+		bus_release_resource(rf->dev_ctx.dev, msix_vec->res);
 		msix_vec->res = NULL;
 	}
 }
@@ -1177,7 +1175,7 @@ irdma_irq_request(struct irdma_pci_f *rf,
 	int rid = msix_vec->idx + 1;
 	int err, status;
 
-	msix_vec->res = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid, RF_SHAREABLE | RF_ACTIVE);
+	msix_vec->res = bus_alloc_resource_any(dev, SYS_RES_IRQ, rid, RF_SHAREABLE | RF_ACTIVE);
 	if (!msix_vec->res) {
 		irdma_debug(&rf->sc_dev, IRDMA_DEBUG_ERR,
 			    "Unable to allocate bus resource int[%d]\n", rid);
@@ -1194,7 +1192,7 @@ irdma_irq_request(struct irdma_pci_f *rf,
 	return 0;
 
 fail_intr:
-	bus_release_resource(dev, SYS_RES_IRQ, rid, msix_vec->res);
+	bus_release_resource(dev, msix_vec->res);
 	msix_vec->res = NULL;
 
 	return status;

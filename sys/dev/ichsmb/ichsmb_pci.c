@@ -360,12 +360,11 @@ ichsmb_pci_attach(device_t dev)
 	sc->features = (uint32_t)tbl->driver_data;
 
 	/* Allocate an I/O range */
-	sc->io_rid = ICH_SMB_BASE;
 	sc->io_res = bus_alloc_resource_anywhere(dev, SYS_RES_IOPORT,
-	    &sc->io_rid, 16, RF_ACTIVE);
+	    ICH_SMB_BASE, 16, RF_ACTIVE);
 	if (sc->io_res == NULL)
 		sc->io_res = bus_alloc_resource_anywhere(dev, SYS_RES_IOPORT,
-		    &sc->io_rid, 32, RF_ACTIVE);
+		    ICH_SMB_BASE, 32, RF_ACTIVE);
 	if (sc->io_res == NULL) {
 		device_printf(dev, "can't map I/O\n");
 		error = ENXIO;
@@ -373,9 +372,8 @@ ichsmb_pci_attach(device_t dev)
 	}
 
 	/* Allocate interrupt */
-	sc->irq_rid = 0;
-	sc->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-	    &sc->irq_rid, RF_ACTIVE | RF_SHAREABLE);
+	sc->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
+	    RF_ACTIVE | RF_SHAREABLE);
 	if (sc->irq_res == NULL) {
 		device_printf(dev, "can't get IRQ\n");
 		error = ENXIO;

@@ -72,13 +72,13 @@ int
 generic_xhci_attach(device_t dev)
 {
 	struct xhci_softc *sc = device_get_softc(dev);
-	int err = 0, rid = 0;
+	int err = 0;
 
 	sc->sc_bus.parent = dev;
 	sc->sc_bus.devices = sc->sc_devices;
 	sc->sc_bus.devices_max = XHCI_MAX_DEVICES;
 
-	sc->sc_io_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	sc->sc_io_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 	    RF_ACTIVE);
 	if (sc->sc_io_res == NULL) {
 		device_printf(dev, "Failed to map memory\n");
@@ -90,7 +90,7 @@ generic_xhci_attach(device_t dev)
 	sc->sc_io_hdl = rman_get_bushandle(sc->sc_io_res);
 	sc->sc_io_size = rman_get_size(sc->sc_io_res);
 
-	sc->sc_irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->sc_irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_SHAREABLE | RF_ACTIVE);
 	if (sc->sc_irq_res == NULL) {
 		device_printf(dev, "Failed to allocate IRQ\n");
@@ -164,14 +164,12 @@ generic_xhci_detach(device_t dev)
 	}
 
 	if (sc->sc_irq_res != NULL) {
-		bus_release_resource(dev, SYS_RES_IRQ,
-		    rman_get_rid(sc->sc_irq_res), sc->sc_irq_res);
+		bus_release_resource(dev, sc->sc_irq_res);
 		sc->sc_irq_res = NULL;
 	}
 
 	if (sc->sc_io_res != NULL) {
-		bus_release_resource(dev, SYS_RES_MEMORY,
-		    rman_get_rid(sc->sc_io_res), sc->sc_io_res);
+		bus_release_resource(dev, sc->sc_io_res);
 		sc->sc_io_res = NULL;
 	}
 

@@ -114,7 +114,6 @@ struct sc_info {
 	bus_space_handle_t	sh;
 	bus_dma_tag_t		parent_dmat;
 	struct resource		*reg, *irq;
-	int			regid, irqid;
 	void			*ih;
 	struct mtx		lock;
 
@@ -125,7 +124,6 @@ struct sc_info {
 	struct mpu401	*mpu;
 	mpu401_intr_t		*mpu_intr;
 	struct resource *mpu_reg;
-	int mpu_regid;
 	bus_space_tag_t	mpu_bt;
 	bus_space_handle_t	mpu_bh;
 };
@@ -939,8 +937,7 @@ cmi_attach(device_t dev)
 	pci_enable_busmaster(dev);
 
 	sc->dev = dev;
-	sc->regid = PCIR_BAR(0);
-	sc->reg = bus_alloc_resource_any(dev, SYS_RES_IOPORT, &sc->regid,
+	sc->reg = bus_alloc_resource_any(dev, SYS_RES_IOPORT, PCIR_BAR(0),
 					 RF_ACTIVE);
 	if (!sc->reg) {
 		device_printf(dev, "cmi_attach: Cannot allocate bus resource\n");
@@ -952,8 +949,7 @@ cmi_attach(device_t dev)
 	if (0)
 		cmi_midiattach(sc);
 
-	sc->irqid = 0;
-	sc->irq   = bus_alloc_resource_any(dev, SYS_RES_IRQ, &sc->irqid,
+	sc->irq   = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 					   RF_ACTIVE | RF_SHAREABLE);
 	if (!sc->irq ||
 	    snd_setup_intr(dev, sc->irq, INTR_MPSAFE, cmi_intr, sc, &sc->ih)) {
@@ -1006,9 +1002,9 @@ cmi_attach(device_t dev)
 	if (sc->ih)
 		bus_teardown_intr(dev, sc->irq, sc->ih);
 	if (sc->irq)
-		bus_release_resource(dev, SYS_RES_IRQ, sc->irqid, sc->irq);
+		bus_release_resource(dev, sc->irq);
 	if (sc->reg)
-		bus_release_resource(dev, SYS_RES_IOPORT, sc->regid, sc->reg);
+		bus_release_resource(dev, sc->reg);
 	mtx_destroy(&sc->lock);
 	free(sc, M_DEVBUF);
 
@@ -1030,12 +1026,12 @@ cmi_detach(device_t dev)
 
 	bus_dma_tag_destroy(sc->parent_dmat);
 	bus_teardown_intr(dev, sc->irq, sc->ih);
-	bus_release_resource(dev, SYS_RES_IRQ, sc->irqid, sc->irq);
+	bus_release_resource(dev, sc->irq);
 	if(sc->mpu)
 		mpu401_uninit(sc->mpu);
-	bus_release_resource(dev, SYS_RES_IOPORT, sc->regid, sc->reg);
+	bus_release_resource(dev, sc->reg);
 	if (sc->mpu_reg)
-	    bus_release_resource(dev, SYS_RES_IOPORT, sc->mpu_regid, sc->mpu_reg);
+	    bus_release_resource(dev, sc->mpu_reg);
 
 	mtx_destroy(&sc->lock);
 	free(sc, M_DEVBUF);

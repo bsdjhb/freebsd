@@ -108,8 +108,7 @@ quicc_bfe_attach(device_t dev)
 	 * Re-allocate. We expect that the softc contains the information
 	 * collected by quicc_bfe_probe() intact.
 	 */
-	sc->sc_rres = bus_alloc_resource_any(dev, sc->sc_rtype, &sc->sc_rrid,
-	    RF_ACTIVE);
+	sc->sc_rres = bus_alloc_resource_any(dev, sc->sc_rtype, 0, RF_ACTIVE);
 	if (sc->sc_rres == NULL)
 		return (ENXIO);
 
@@ -125,16 +124,14 @@ quicc_bfe_attach(device_t dev)
 		error = rman_manage_region(&sc->sc_rman, start,
 		    start + size - 1);
 	if (error) {
-		bus_release_resource(dev, sc->sc_rtype, sc->sc_rrid,
-		    sc->sc_rres);
+		bus_release_resource(dev, sc->sc_rres);
 		return (error);
 	}
 
 	/*
 	 * Allocate interrupt resource.
 	 */
-	sc->sc_irid = 0;
-	sc->sc_ires = bus_alloc_resource_any(dev, SYS_RES_IRQ, &sc->sc_irid,
+	sc->sc_ires = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_ACTIVE | RF_SHAREABLE);
 
 	if (sc->sc_ires != NULL) {
@@ -149,8 +146,7 @@ quicc_bfe_attach(device_t dev)
 			sc->sc_fastintr = 1;
 		if (error) {
 			device_printf(dev, "could not activate interrupt\n");
-			bus_release_resource(dev, SYS_RES_IRQ, sc->sc_irid,
-			    sc->sc_ires);
+			bus_release_resource(dev, sc->sc_ires);
 			sc->sc_ires = NULL;
 		}
 	}
@@ -207,8 +203,8 @@ quicc_bfe_detach(device_t dev)
 	sc = device_get_softc(dev);
 
 	bus_teardown_intr(dev, sc->sc_ires, sc->sc_icookie);
-	bus_release_resource(dev, SYS_RES_IRQ, sc->sc_irid, sc->sc_ires);
-	bus_release_resource(dev, sc->sc_rtype, sc->sc_rrid, sc->sc_rres);
+	bus_release_resource(dev, sc->sc_ires);
+	bus_release_resource(dev, sc->sc_rres);
 	return (0);
 }
 
@@ -224,15 +220,12 @@ quicc_bfe_probe(device_t dev, u_int clock)
 		device_set_desc(dev,
 		    "Quad integrated communications controller");
 
-	sc->sc_rrid = 0;
 	sc->sc_rtype = SYS_RES_MEMORY;
-	sc->sc_rres = bus_alloc_resource_any(dev, sc->sc_rtype, &sc->sc_rrid,
-	    RF_ACTIVE);
+	sc->sc_rres = bus_alloc_resource_any(dev, sc->sc_rtype, 0, RF_ACTIVE);
 	if (sc->sc_rres == NULL) {
-		sc->sc_rrid = 0;
 		sc->sc_rtype = SYS_RES_IOPORT;
-		sc->sc_rres = bus_alloc_resource_any(dev, sc->sc_rtype,
-		    &sc->sc_rrid, RF_ACTIVE);
+		sc->sc_rres = bus_alloc_resource_any(dev, sc->sc_rtype, 0,
+		    RF_ACTIVE);
 		if (sc->sc_rres == NULL)
 			return (ENXIO);
 	}
@@ -246,7 +239,7 @@ quicc_bfe_probe(device_t dev, u_int clock)
 	 */
 	rev = quicc_read2(sc->sc_rres, QUICC_PRAM_REV_NUM);
 
-	bus_release_resource(dev, sc->sc_rtype, sc->sc_rrid, sc->sc_rres);
+	bus_release_resource(dev, sc->sc_rres);
 	return ((rev == 0x00e8) ? BUS_PROBE_DEFAULT : ENXIO);
 }
 

@@ -94,7 +94,6 @@ typedef struct qla_tx_buf qla_tx_buf_t;
 struct qla_ivec {
 	struct resource		*irq;
 	void			*handle;
-	int			irq_rid;
 	void			*ha;
 	struct task		rcv_task;
 	struct taskqueue	*rcv_tq;
@@ -132,7 +131,6 @@ struct qla_host {
 
 	/* register mapping */
 	struct resource		*pci_reg;
-	int			reg_rid;
 
 	/* interrupts */
 	struct resource         *irq;

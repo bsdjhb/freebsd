@@ -61,7 +61,6 @@
 struct ntb_plx_mw_info {
 	int			 mw_bar;
 	int			 mw_64bit;
-	int			 mw_rid;
 	struct resource		*mw_res;
 	vm_paddr_t		 mw_pbase;
 	caddr_t			 mw_vbase;
@@ -79,14 +78,12 @@ struct ntb_plx_softc {
 
 	device_t		 dev;
 	struct resource		*conf_res;
-	int			 conf_rid;
 	u_int			 ntx;		/* NTx number within chip. */
 	u_int			 link;		/* Link v/s Virtual side. */
 	u_int			 port;		/* Port number within chip. */
 	u_int			 alut;		/* A-LUT is enabled for NTx */
 	u_int			 split;		/* split BAR2 into 2^x parts */
 
-	int			 int_rid;
 	struct resource		*int_res;
 	void			*int_tag;
 
@@ -279,9 +276,8 @@ ntb_plx_setup_intr(device_t dev)
 	 * The data book mentions some mask juggling magic to workaround
 	 * that, but I failed to make it work.
 	 */
-	sc->int_rid = 0;
-	sc->int_res = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-	    &sc->int_rid, RF_SHAREABLE|RF_ACTIVE);
+	sc->int_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
+	    RF_SHAREABLE | RF_ACTIVE);
 	if (sc->int_res == NULL) {
 		device_printf(dev, "bus_alloc_resource failed\n");
 		return (ENOMEM);
@@ -310,8 +306,7 @@ ntb_plx_teardown_intr(device_t dev)
 
 	if (sc->int_res) {
 		bus_teardown_intr(dev, sc->int_res, sc->int_tag);
-		bus_release_resource(dev, SYS_RES_IRQ, sc->int_rid,
-		    sc->int_res);
+		bus_release_resource(dev, sc->int_res);
 	}
 }
 
@@ -331,9 +326,8 @@ ntb_plx_attach(device_t dev)
 	sc->link = (val & 0x80000000) != 0;
 
 	/* Get access to whole 256KB of chip configuration space via BAR0/1. */
-	sc->conf_rid = PCIR_BAR(0);
 	sc->conf_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-	    &sc->conf_rid, RF_ACTIVE);
+	    PCIR_BAR(0), RF_ACTIVE);
 	if (sc->conf_res == NULL) {
 		device_printf(dev, "Can't allocate configuration BAR.\n");
 		return (ENXIO);
@@ -360,9 +354,8 @@ ntb_plx_attach(device_t dev)
 	for (i = 2; i <= 5; i++) {
 		mw = &sc->mw_info[sc->mw_count];
 		mw->mw_bar = i;
-		mw->mw_rid = PCIR_BAR(mw->mw_bar);
 		mw->mw_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-		    &mw->mw_rid, RF_ACTIVE);
+		    PCIR_BAR(mw->mw_bar), RF_ACTIVE);
 		if (mw->mw_res == NULL)
 			continue;
 		mw->mw_pbase = rman_get_start(mw->mw_res);
@@ -491,10 +484,9 @@ ntb_plx_detach(device_t dev)
 	/* Free memory resources. */
 	for (i = 0; i < sc->mw_count; i++) {
 		mw = &sc->mw_info[i];
-		bus_release_resource(dev, SYS_RES_MEMORY, mw->mw_rid,
-		    mw->mw_res);
+		bus_release_resource(dev, mw->mw_res);
 	}
-	bus_release_resource(dev, SYS_RES_MEMORY, sc->conf_rid, sc->conf_res);
+	bus_release_resource(dev, sc->conf_res);
 	return (0);
 }
 

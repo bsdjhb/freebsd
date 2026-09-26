@@ -160,10 +160,10 @@ ppi_attach(device_t dev)
 {
 	struct ppi_data *ppi = DEVTOSOFTC(dev);
 #ifdef PERIPH_1284
-	int error, rid = 0;
+	int error;
 
 	/* declare our interrupt handler */
-	ppi->intr_resource = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	ppi->intr_resource = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_ACTIVE);
 	if (ppi->intr_resource) {
 		/* register our interrupt handler */
@@ -171,8 +171,7 @@ ppi_attach(device_t dev)
 		    INTR_TYPE_TTY | INTR_MPSAFE, NULL, ppiintr, dev,
 		    &ppi->intr_cookie);
 		if (error) {
-			bus_release_resource(dev, SYS_RES_IRQ, rid,
-			    ppi->intr_resource);
+			bus_release_resource(dev, ppi->intr_resource);
 			device_printf(dev,
 			    "Unable to register interrupt handler\n");
 			return (error);
@@ -203,7 +202,7 @@ ppi_detach(device_t dev)
 #ifdef PERIPH_1284
 	if (ppi->intr_resource != NULL) {
 		bus_teardown_intr(dev, ppi->intr_resource, ppi->intr_cookie);
-		bus_release_resource(dev, SYS_RES_IRQ, 0, ppi->intr_resource);
+		bus_release_resource(dev, ppi->intr_resource);
 	}
 #endif
 	sx_destroy(&ppi->ppi_lock);

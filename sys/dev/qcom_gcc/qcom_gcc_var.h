@@ -49,7 +49,6 @@ struct qcom_gcc_hw_callbacks {
 
 struct qcom_gcc_softc {
 	device_t		dev;
-	int			reg_rid;
 	struct resource		*reg;
 	struct mtx		mtx;
 	struct clkdom		*clkdom;

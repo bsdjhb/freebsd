@@ -92,7 +92,6 @@ MALLOC_DECLARE(M_HDAC);
  ****************************************************************************/
 struct hdac_mem {
 	struct resource		*mem_res;
-	int			mem_rid;
 	bus_space_tag_t		mem_tag;
 	bus_space_handle_t	mem_handle;
 };
@@ -105,7 +104,6 @@ struct hdac_mem {
  ****************************************************************************/
 struct hdac_irq {
 	struct resource		*irq_res;
-	int			irq_rid;
 	void			*irq_handle;
 };
 

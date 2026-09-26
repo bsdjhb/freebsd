@@ -91,7 +91,6 @@ struct viapm_softc {
 	int type;
 	u_int32_t base;
 	int iorid;
-	int irqrid;
 	struct resource *iores;
 	struct resource *irqres;
 	void *irqih;
@@ -341,7 +340,7 @@ viapm_pro_attach(device_t dev)
 
 	mtx_init(&viapm->lock, device_get_nameunit(dev), "viapm", MTX_DEF);
 	if (!(viapm->iores = bus_alloc_resource_any(dev, SYS_RES_IOPORT,
-		&viapm->iorid, RF_ACTIVE))) {
+		viapm->iorid, RF_ACTIVE))) {
 		device_printf(dev, "could not allocate bus space\n");
 		goto error;
 	}
@@ -351,9 +350,8 @@ viapm_pro_attach(device_t dev)
 	l = pci_read_config(dev, VIAPM_PRO_SMBCTRL, 1);
 	pci_write_config(dev, VIAPM_PRO_SMBCTRL, l | 0x80, 1);
 
-	viapm->irqrid = 0;
 	if (!(viapm->irqres = bus_alloc_resource(dev, SYS_RES_IRQ,
-				&viapm->irqrid, 9, 9, 1,
+				0, 9, 9, 1,
 				RF_SHAREABLE | RF_ACTIVE))) {
 		device_printf(dev, "could not allocate irq\n");
 		goto error;
@@ -398,10 +396,10 @@ viapm_pro_attach(device_t dev)
 
 error:
 	if (viapm->iores)
-		bus_release_resource(dev, SYS_RES_IOPORT, viapm->iorid, viapm->iores);
+		bus_release_resource(dev, viapm->iores);
 #ifdef notyet
 	if (viapm->irqres)
-		bus_release_resource(dev, SYS_RES_IRQ, viapm->irqrid, viapm->irqres);
+		bus_release_resource(dev, viapm->irqres);
 #endif
 	mtx_destroy(&viapm->lock);
 
@@ -415,7 +413,7 @@ viapm_586b_attach(device_t dev)
 
 	mtx_init(&viapm->lock, device_get_nameunit(dev), "viapm", MTX_DEF);
 	if (!(viapm->iores = bus_alloc_resource_any(dev, SYS_RES_IOPORT,
-		&viapm->iorid, RF_ACTIVE | RF_SHAREABLE))) {
+		viapm->iorid, RF_ACTIVE | RF_SHAREABLE))) {
 		device_printf(dev, "could not allocate bus resource\n");
 		goto error;
 	}
@@ -432,8 +430,7 @@ viapm_586b_attach(device_t dev)
 
 error:
 	if (viapm->iores)
-		bus_release_resource(dev, SYS_RES_IOPORT,
-					viapm->iorid, viapm->iores);
+		bus_release_resource(dev, viapm->iores);
 	mtx_destroy(&viapm->lock);
 	return ENXIO;
 }
@@ -446,8 +443,7 @@ viapm_586b_detach(device_t dev)
 	bus_generic_detach(dev);
 
 	if (viapm->iores)
-		bus_release_resource(dev, SYS_RES_IOPORT, viapm->iorid,
-		    viapm->iores);
+		bus_release_resource(dev, viapm->iores);
 	mtx_destroy(&viapm->lock);
 
 	return 0;
@@ -460,10 +456,10 @@ viapm_pro_detach(device_t dev)
 
 	bus_generic_detach(dev);
 
-	bus_release_resource(dev, SYS_RES_IOPORT, viapm->iorid, viapm->iores);
+	bus_release_resource(dev, viapm->iores);
 
 #ifdef notyet
-	bus_release_resource(dev, SYS_RES_IRQ, viapm->irqrid, viapm->irqres);
+	bus_release_resource(dev, viapm->irqres);
 #endif
 	mtx_destroy(&viapm->lock);
 

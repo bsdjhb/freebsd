@@ -238,7 +238,6 @@ sfxge_intr_alloc(struct sfxge_softc *sc, int count)
 	struct sfxge_intr_hdl *table;
 	struct sfxge_intr *intr;
 	struct resource *res;
-	int rid;
 	int error;
 	int i;
 
@@ -251,24 +250,21 @@ sfxge_intr_alloc(struct sfxge_softc *sc, int count)
 	intr->table = table;
 
 	for (i = 0; i < count; i++) {
-		rid = i + 1;
-		res = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+		res = bus_alloc_resource_any(dev, SYS_RES_IRQ, i + 1,
 		    RF_SHAREABLE | RF_ACTIVE);
 		if (res == NULL) {
 			device_printf(dev, "Couldn't allocate interrupts for "
-			    "message %d\n", rid);
+			    "message %d\n", i);
 			error = ENOMEM;
 			break;
 		}
-		table[i].eih_rid = rid;
 		table[i].eih_res = res;
 	}
 
 	if (error != 0) {
 		count = i - 1;
 		for (i = 0; i < count; i++)
-			bus_release_resource(dev, SYS_RES_IRQ,
-			    table[i].eih_rid, table[i].eih_res);
+			bus_release_resource(dev, table[i].eih_res);
 	}
 
 	return (error);
@@ -279,13 +275,11 @@ sfxge_intr_teardown_msix(struct sfxge_softc *sc)
 {
 	device_t dev;
 	struct resource *resp;
-	int rid;
 
 	dev = sc->dev;
 	resp = sc->intr.msix_res;
 
-	rid = rman_get_rid(resp);
-	bus_release_resource(dev, SYS_RES_MEMORY, rid, resp);
+	bus_release_resource(dev, resp);
 }
 
 static int
@@ -295,7 +289,6 @@ sfxge_intr_setup_msix(struct sfxge_softc *sc)
 	struct resource *resp;
 	device_t dev;
 	int count;
-	int rid;
 
 	dev = sc->dev;
 	intr = &sc->intr;
@@ -309,19 +302,19 @@ sfxge_intr_setup_msix(struct sfxge_softc *sc)
 	KASSERT(sc->evq_max > 0, ("evq_max is zero"));
 	count = MIN(count, sc->evq_max);
 
-	rid = PCIR_BAR(4);
-	resp = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid, RF_ACTIVE);
+	resp = bus_alloc_resource_any(dev, SYS_RES_MEMORY, PCIR_BAR(4),
+	    RF_ACTIVE);
 	if (resp == NULL)
 		return (ENOMEM);
 
 	if (pci_alloc_msix(dev, &count) != 0) {
-		bus_release_resource(dev, SYS_RES_MEMORY, rid, resp);
+		bus_release_resource(dev, resp);
 		return (ENOMEM);
 	}
 
 	/* Allocate interrupt handlers. */
 	if (sfxge_intr_alloc(sc, count) != 0) {
-		bus_release_resource(dev, SYS_RES_MEMORY, rid, resp);
+		bus_release_resource(dev, resp);
 		pci_release_msi(dev);
 		return (ENOMEM);
 	}
@@ -375,19 +368,16 @@ sfxge_intr_setup_fixed(struct sfxge_softc *sc)
 	struct sfxge_intr *intr;
 	struct resource *res;
 	device_t dev;
-	int rid;
 
 	dev = sc->dev;
 	intr = &sc->intr;
 
-	rid = 0;
-	res =  bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	res =  bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_SHAREABLE | RF_ACTIVE);
 	if (res == NULL)
 		return (ENOMEM);
 
 	table = malloc(sizeof(struct sfxge_intr_hdl), M_SFXGE, M_WAITOK);
-	table[0].eih_rid = rid;
 	table[0].eih_res = res;
 
 	intr->type = EFX_INTR_LINE;
@@ -507,10 +497,9 @@ sfxge_intr_fini(struct sfxge_softc *sc)
 
 	/* Free interrupt handles. */
 	for (i = 0; i < intr->n_alloc; i++)
-		bus_release_resource(dev, SYS_RES_IRQ,
-		    table[i].eih_rid, table[i].eih_res);
+		bus_release_resource(dev, table[i].eih_res);
 
-	if (table[0].eih_rid != 0)
+	if (intr->type == EFX_INTR_MESSAGE)
 		pci_release_msi(dev);
 
 	if (intr->msix_res != NULL)

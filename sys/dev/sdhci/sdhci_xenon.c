@@ -493,15 +493,14 @@ int
 sdhci_xenon_attach(device_t dev)
 {
 	struct sdhci_xenon_softc *sc = device_get_softc(dev);
-	int err, rid;
+	int err;
 	uint32_t reg;
 
 	sc->dev = dev;
 	sc->slot_id = 0;
 
 	/* Allocate IRQ. */
-	rid = 0;
-	sc->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_ACTIVE);
 	if (sc->irq_res == NULL) {
 		device_printf(dev, "Can't allocate IRQ\n");
@@ -509,12 +508,10 @@ sdhci_xenon_attach(device_t dev)
 	}
 
 	/* Allocate memory. */
-	rid = 0;
-	sc->mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-	    &rid, RF_ACTIVE);
+	sc->mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
+	    RF_ACTIVE);
 	if (sc->mem_res == NULL) {
-		bus_release_resource(dev, SYS_RES_IRQ,
-		    rman_get_rid(sc->irq_res), sc->irq_res);
+		bus_release_resource(dev, sc->irq_res);
 		device_printf(dev, "Can't allocate memory for slot\n");
 		return (ENOMEM);
 	}
@@ -577,10 +574,8 @@ sdhci_xenon_attach(device_t dev)
 	return (0);
 
 fail:
-	bus_release_resource(dev, SYS_RES_IRQ, rman_get_rid(sc->irq_res),
-	    sc->irq_res);
-	bus_release_resource(dev, SYS_RES_MEMORY, rman_get_rid(sc->mem_res),
-	    sc->mem_res);
+	bus_release_resource(dev, sc->irq_res);
+	bus_release_resource(dev, sc->mem_res);
 	free(sc->slot, M_DEVBUF);
 	sc->slot = NULL;
 
@@ -594,11 +589,9 @@ sdhci_xenon_detach(device_t dev)
 
 	bus_detach_children(dev);
 	bus_teardown_intr(dev, sc->irq_res, sc->intrhand);
-	bus_release_resource(dev, SYS_RES_IRQ, rman_get_rid(sc->irq_res),
-	    sc->irq_res);
+	bus_release_resource(dev, sc->irq_res);
 	sdhci_cleanup_slot(sc->slot);
-	bus_release_resource(dev, SYS_RES_MEMORY, rman_get_rid(sc->mem_res),
-	    sc->mem_res);
+	bus_release_resource(dev, sc->mem_res);
 	free(sc->slot, M_DEVBUF);
 	sc->slot = NULL;
 

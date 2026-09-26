@@ -761,8 +761,7 @@ ichwd_smb_attach(device_t dev)
 	sc->tco_version = id_p->tco_version;
 
 	/* Allocate TCO control I/O register space. */
-	sc->tco_rid = 0;
-	sc->tco_res = bus_alloc_resource_any(dev, SYS_RES_IOPORT, &sc->tco_rid,
+	sc->tco_res = bus_alloc_resource_any(dev, SYS_RES_IOPORT, 0,
 	    RF_ACTIVE | RF_SHAREABLE);
 	if (sc->tco_res == NULL) {
 		device_printf(dev, "unable to reserve TCO registers\n");
@@ -773,8 +772,7 @@ ichwd_smb_attach(device_t dev)
 	 * Allocate General Control I/O register in PCH
 	 * Private Configuration Space (PCR).
 	 */
-	sc->gc_rid = 1;
-	sc->gc_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &sc->gc_rid,
+	sc->gc_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 1,
 	    RF_ACTIVE | RF_SHAREABLE);
 	if (sc->gc_res == NULL) {
 		device_printf(dev, "unable to reserve hidden P2SB registers\n");
@@ -805,8 +803,7 @@ ichwd_smb_attach(device_t dev)
 	}
 
 	/* Allocate SMI control I/O register space. */
-	sc->smi_rid = 2;
-	sc->smi_res = bus_alloc_resource(dev, SYS_RES_IOPORT, &sc->smi_rid,
+	sc->smi_res = bus_alloc_resource(dev, SYS_RES_IOPORT, 2,
 	    acpi_base + SMI_BASE, acpi_base + SMI_BASE + SMI_LEN - 1, SMI_LEN,
 	    RF_ACTIVE | RF_SHAREABLE);
 	if (sc->smi_res == NULL) {
@@ -843,8 +840,7 @@ ichwd_lpc_attach(device_t dev)
 	}
 
 	/* allocate I/O register space */
-	sc->smi_rid = 0;
-	sc->smi_res = bus_alloc_resource(dev, SYS_RES_IOPORT, &sc->smi_rid,
+	sc->smi_res = bus_alloc_resource(dev, SYS_RES_IOPORT, 0,
 	    pmbase + SMI_BASE, pmbase + SMI_BASE + SMI_LEN - 1, SMI_LEN,
 	    RF_ACTIVE | RF_SHAREABLE);
 	if (sc->smi_res == NULL) {
@@ -852,8 +848,7 @@ ichwd_lpc_attach(device_t dev)
 		return (ENXIO);
 	}
 
-	sc->tco_rid = 1;
-	sc->tco_res = bus_alloc_resource(dev, SYS_RES_IOPORT, &sc->tco_rid,
+	sc->tco_res = bus_alloc_resource(dev, SYS_RES_IOPORT, 1,
 	    pmbase + TCO_BASE, pmbase + TCO_BASE + TCO_LEN - 1, TCO_LEN,
 	    RF_ACTIVE | RF_SHAREABLE);
 	if (sc->tco_res == NULL) {
@@ -861,10 +856,9 @@ ichwd_lpc_attach(device_t dev)
 		return (ENXIO);
 	}
 
-	sc->gcs_rid = 0;
 	if (sc->tco_version >= 2) {
-		sc->gcs_res = bus_alloc_resource_any(ich, SYS_RES_MEMORY,
-		    &sc->gcs_rid, RF_ACTIVE|RF_SHAREABLE);
+		sc->gcs_res = bus_alloc_resource_any(ich, SYS_RES_MEMORY, 0,
+		    RF_ACTIVE | RF_SHAREABLE);
 		if (sc->gcs_res == NULL) {
 			device_printf(dev, "unable to reserve GCS registers\n");
 			return (ENXIO);
@@ -914,17 +908,13 @@ ichwd_attach(device_t dev)
  fail:
 	sc = device_get_softc(dev);
 	if (sc->tco_res != NULL)
-		bus_release_resource(dev, SYS_RES_IOPORT,
-		    sc->tco_rid, sc->tco_res);
+		bus_release_resource(dev, sc->tco_res);
 	if (sc->smi_res != NULL)
-		bus_release_resource(dev, SYS_RES_IOPORT,
-		    sc->smi_rid, sc->smi_res);
+		bus_release_resource(dev, sc->smi_res);
 	if (sc->gcs_res != NULL)
-		bus_release_resource(sc->ich, SYS_RES_MEMORY,
-		    sc->gcs_rid, sc->gcs_res);
+		bus_release_resource(sc->ich, sc->gcs_res);
 	if (sc->gc_res != NULL)
-		bus_release_resource(dev, SYS_RES_MEMORY,
-		    sc->gc_rid, sc->gc_res);
+		bus_release_resource(dev, sc->gc_res);
 
 	return (ENXIO);
 }
@@ -953,16 +943,14 @@ ichwd_detach(device_t dev)
 	ichwd_sts_reset(sc);
 
 	/* deallocate I/O register space */
-	bus_release_resource(dev, SYS_RES_IOPORT, sc->tco_rid, sc->tco_res);
-	bus_release_resource(dev, SYS_RES_IOPORT, sc->smi_rid, sc->smi_res);
+	bus_release_resource(dev, sc->tco_res);
+	bus_release_resource(dev, sc->smi_res);
 
 	/* deallocate memory resource */
 	if (sc->gcs_res)
-		bus_release_resource(sc->ich, SYS_RES_MEMORY, sc->gcs_rid,
-		    sc->gcs_res);
+		bus_release_resource(sc->ich, sc->gcs_res);
 	if (sc->gc_res)
-		bus_release_resource(dev, SYS_RES_MEMORY, sc->gc_rid,
-		    sc->gc_res);
+		bus_release_resource(dev, sc->gc_res);
 
 	return (0);
 }

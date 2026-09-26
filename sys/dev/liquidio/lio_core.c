@@ -584,7 +584,7 @@ lio_setup_interrupt(struct octeon_device *oct, uint32_t num_ioqs)
 		res_id = i + 1;
 
 		ioq_vector->msix_res =
-		    bus_alloc_resource_any(device, SYS_RES_IRQ, &res_id,
+		    bus_alloc_resource_any(device, SYS_RES_IRQ, res_id,
 					   RF_SHAREABLE | RF_ACTIVE);
 		if (ioq_vector->msix_res == NULL) {
 			lio_dev_err(oct,
@@ -597,8 +597,7 @@ lio_setup_interrupt(struct octeon_device *oct, uint32_t num_ioqs)
 				     lio_msix_intr_handler, ioq_vector,
 				     &ioq_vector->tag);
 		if (err) {
-			bus_release_resource(device, SYS_RES_IRQ, res_id,
-					     ioq_vector->msix_res);
+			bus_release_resource(device, ioq_vector->msix_res);
 			ioq_vector->msix_res = NULL;
 			lio_dev_err(oct, "Failed to register intr handler");
 			goto err_1;
@@ -606,7 +605,6 @@ lio_setup_interrupt(struct octeon_device *oct, uint32_t num_ioqs)
 
 		bus_describe_intr(device, ioq_vector->msix_res, ioq_vector->tag,
 				  "rxtx%u", i);
-		ioq_vector->vector = res_id;
 
 #ifdef RSS
 		cpu_id = rss_getcpu(i % rss_getnumbuckets());
@@ -629,7 +627,7 @@ lio_setup_interrupt(struct octeon_device *oct, uint32_t num_ioqs)
 	lio_dev_dbg(oct, "MSI-X enabled\n");
 
 	res_id = num_ioq_vectors;
-	oct->msix_res = bus_alloc_resource_any(device, SYS_RES_IRQ, &res_id,
+	oct->msix_res = bus_alloc_resource_any(device, SYS_RES_IRQ, res_id,
 					       RF_SHAREABLE | RF_ACTIVE);
 	if (oct->msix_res == NULL) {
 		lio_dev_err(oct, "Unable to allocate bus res msix for non-ioq interrupt\n");
@@ -639,15 +637,13 @@ lio_setup_interrupt(struct octeon_device *oct, uint32_t num_ioqs)
 	err = bus_setup_intr(device, oct->msix_res, INTR_TYPE_NET | INTR_MPSAFE,
 			     NULL, lio_intr_handler, oct, &oct->tag);
 	if (err) {
-		bus_release_resource(device, SYS_RES_IRQ, res_id,
-				     oct->msix_res);
+		bus_release_resource(device, oct->msix_res);
 		oct->msix_res = NULL;
 		lio_dev_err(oct, "Failed to register intr handler");
 		goto err_1;
 	}
 
 	bus_describe_intr(device, oct->msix_res, oct->tag, "aux");
-	oct->aux_vector = res_id;
 
 	return (0);
 err_1:
@@ -667,16 +663,13 @@ err_1:
 		}
 
 		if (ioq_vector->msix_res != NULL) {
-			bus_release_resource(device, SYS_RES_IRQ,
-					     ioq_vector->vector,
-					     ioq_vector->msix_res);
+			bus_release_resource(device, ioq_vector->msix_res);
 			ioq_vector->msix_res = NULL;
 		}
 	}
 
 	if (oct->msix_res != NULL) {
-		bus_release_resource(device, SYS_RES_IRQ, oct->aux_vector,
-				     oct->msix_res);
+		bus_release_resource(device, oct->msix_res);
 		oct->msix_res = NULL;
 	}
 err:

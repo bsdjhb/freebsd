@@ -70,8 +70,7 @@ lio_unmap_pci_barx(struct octeon_device *oct, int baridx)
 	lio_dev_dbg(oct, "Freeing PCI mapped regions for Bar%d\n", baridx);
 
 	if (oct->mem_bus_space[baridx].pci_mem != NULL) {
-		bus_release_resource(oct->device, SYS_RES_MEMORY,
-				     PCIR_BAR(baridx * 2),
+		bus_release_resource(oct->device,
 				     oct->mem_bus_space[baridx].pci_mem);
 		oct->mem_bus_space[baridx].pci_mem = NULL;
 	}
@@ -88,7 +87,7 @@ lio_map_pci_barx(struct octeon_device *oct, int baridx)
 	int	rid = PCIR_BAR(baridx * 2);
 
 	oct->mem_bus_space[baridx].pci_mem =
-		bus_alloc_resource_any(oct->device, SYS_RES_MEMORY, &rid,
+		bus_alloc_resource_any(oct->device, SYS_RES_MEMORY, rid,
 				       RF_ACTIVE);
 
 	if (oct->mem_bus_space[baridx].pci_mem == NULL) {

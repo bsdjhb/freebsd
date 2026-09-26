@@ -1080,8 +1080,7 @@ safexcel_alloc_dev_resources(struct safexcel_softc *sc)
 	dev = sc->sc_dev;
 	node = ofw_bus_get_node(dev);
 
-	rid = 0;
-	sc->sc_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	sc->sc_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 	    RF_ACTIVE);
 	if (sc->sc_res == NULL) {
 		device_printf(dev, "couldn't allocate memory resources\n");
@@ -1095,7 +1094,7 @@ safexcel_alloc_dev_resources(struct safexcel_softc *sc)
 		if (error != 0)
 			break;
 
-		sc->sc_intr[i] = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+		sc->sc_intr[i] = bus_alloc_resource_any(dev, SYS_RES_IRQ, rid,
 		    RF_ACTIVE | RF_SHAREABLE);
 		if (sc->sc_intr[i] == NULL) {
 			error = ENXIO;
@@ -1112,10 +1111,8 @@ safexcel_alloc_dev_resources(struct safexcel_softc *sc)
 
 out:
 	for (i = 0; i < SAFEXCEL_MAX_RINGS && sc->sc_intr[i] != NULL; i++)
-		bus_release_resource(dev, SYS_RES_IRQ,
-		    rman_get_rid(sc->sc_intr[i]), sc->sc_intr[i]);
-	bus_release_resource(dev, SYS_RES_MEMORY, rman_get_rid(sc->sc_res),
-	    sc->sc_res);
+		bus_release_resource(dev, sc->sc_intr[i]);
+	bus_release_resource(dev, sc->sc_res);
 	return (error);
 }
 
@@ -1125,11 +1122,9 @@ safexcel_free_dev_resources(struct safexcel_softc *sc)
 	int i;
 
 	for (i = 0; i < SAFEXCEL_MAX_RINGS && sc->sc_intr[i] != NULL; i++)
-		bus_release_resource(sc->sc_dev, SYS_RES_IRQ,
-		    rman_get_rid(sc->sc_intr[i]), sc->sc_intr[i]);
+		bus_release_resource(sc->sc_dev, sc->sc_intr[i]);
 	if (sc->sc_res != NULL)
-		bus_release_resource(sc->sc_dev, SYS_RES_MEMORY,
-		    rman_get_rid(sc->sc_res), sc->sc_res);
+		bus_release_resource(sc->sc_dev, sc->sc_res);
 }
 
 static int

@@ -336,8 +336,7 @@ ixl_free_pci_resources(struct ixl_pf *pf)
 		iflib_irq_free(vsi->ctx, &rx_que->que_irq);
 early:
 	if (pf->pci_mem != NULL)
-		bus_release_resource(dev, SYS_RES_MEMORY,
-		    rman_get_rid(pf->pci_mem), pf->pci_mem);
+		bus_release_resource(dev, pf->pci_mem);
 }
 
 /*********************************************************************

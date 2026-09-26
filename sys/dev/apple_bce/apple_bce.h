@@ -252,17 +252,13 @@ struct apple_bce_softc {
 	device_t		sc_dev;
 
 	/* PCI resources */
-	int			sc_bar2_rid;
 	struct resource		*sc_bar2;	/* DMA registers */
-	int			sc_bar4_rid;
 	struct resource		*sc_bar4;	/* Mailbox registers */
 
 	/* MSI */
 	int			sc_msi_count;
-	int			sc_irq_rid_mbox;
 	struct resource		*sc_irq_mbox;
 	void			*sc_irq_mbox_cookie;
-	int			sc_irq_rid_dma;
 	struct resource		*sc_irq_dma;
 	void			*sc_irq_dma_cookie;
 

@@ -99,7 +99,6 @@ struct gpiokey
 {
 	struct gpiokeys_softc	*parent_sc;
 	gpio_pin_t		pin;
-	int			irq_rid;
 	struct resource		*irq_res;
 	void			*intr_hl;
 	struct mtx		mtx;
@@ -334,8 +333,8 @@ gpiokeys_attach_key(struct gpiokeys_softc *sc, phandle_t node,
 		return;
 	}
 
-	key->irq_res = gpio_alloc_intr_resource(sc->sc_dev, key->irq_rid,
-	    RF_ACTIVE, key->pin, GPIO_INTR_EDGE_BOTH);
+	key->irq_res = gpio_alloc_intr_resource(sc->sc_dev, 0, RF_ACTIVE,
+	    key->pin, GPIO_INTR_EDGE_BOTH);
 	if (!key->irq_res) {
 		device_printf(sc->sc_dev, "<%s> cannot allocate interrupt\n", key_name);
 		gpio_pin_release(key->pin);
@@ -349,8 +348,7 @@ gpiokeys_attach_key(struct gpiokeys_softc *sc, phandle_t node,
 			NULL, gpiokey_intr, key,
 			&key->intr_hl) != 0) {
 		device_printf(sc->sc_dev, "<%s> unable to setup the irq handler\n", key_name);
-		bus_release_resource(sc->sc_dev, SYS_RES_IRQ, key->irq_rid,
-		    key->irq_res);
+		bus_release_resource(sc->sc_dev, key->irq_res);
 		gpio_pin_release(key->pin);
 		key->pin = NULL;
 		key->irq_res = NULL;
@@ -376,8 +374,7 @@ gpiokeys_detach_key(struct gpiokeys_softc *sc, struct gpiokey *key)
 	if (key->intr_hl)
 		bus_teardown_intr(sc->sc_dev, key->irq_res, key->intr_hl);
 	if (key->irq_res)
-		bus_release_resource(sc->sc_dev, SYS_RES_IRQ,
-		    key->irq_rid, key->irq_res);
+		bus_release_resource(sc->sc_dev, key->irq_res);
 	if (callout_pending(&key->repeat_callout))
 		callout_drain(&key->repeat_callout);
 	if (callout_pending(&key->debounce_callout))

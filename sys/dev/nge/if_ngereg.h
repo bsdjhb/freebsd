@@ -635,8 +635,6 @@ struct nge_softc {
 	if_t			nge_ifp;
 	device_t		nge_dev;
 	struct resource		*nge_res;
-	int			nge_res_type;
-	int			nge_res_id;
 	struct resource		*nge_irq;
 	void			*nge_intrhand;
 	device_t		nge_miibus;

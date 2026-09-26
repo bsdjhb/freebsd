@@ -72,7 +72,6 @@ struct rcc_gpio_softc {
 	bus_space_tag_t		sc_bst;
 	bus_space_handle_t	sc_bsh;
 	uint32_t		sc_output;
-	int			sc_io_rid;
 	int			sc_gpio_npins;
 };
 
@@ -281,9 +280,8 @@ rcc_gpio_attach(device_t dev)
  	sc->sc_dev = dev;
 
 	/* Allocate IO resources. */
-	sc->sc_io_rid = 0;
-	sc->sc_io_res = bus_alloc_resource_any(dev, SYS_RES_IOPORT,
-	    &sc->sc_io_rid, RF_ACTIVE);
+	sc->sc_io_res = bus_alloc_resource_any(dev, SYS_RES_IOPORT, 0,
+	    RF_ACTIVE);
 	if (sc->sc_io_res == NULL) {
 		device_printf(dev, "cannot allocate memory window\n");
 		return (ENXIO);
@@ -310,8 +308,7 @@ rcc_gpio_attach(device_t dev)
 	/* Attach the gpiobus. */
 	sc->sc_busdev = gpiobus_add_bus(dev);
 	if (sc->sc_busdev == NULL) {
-		bus_release_resource(dev, SYS_RES_IOPORT, sc->sc_io_rid,
-		    sc->sc_io_res);
+		bus_release_resource(dev, sc->sc_io_res);
 		mtx_destroy(&sc->sc_mtx);
 		return (ENXIO);
 	}
@@ -334,8 +331,7 @@ rcc_gpio_detach(device_t dev)
 		rcc_gpio_modify_bits(sc, RCC_GPIO_USE_SEL, rcc_pins[i].pin, 0);
 
 	if (sc->sc_io_res != NULL)
-		bus_release_resource(dev, SYS_RES_IOPORT, sc->sc_io_rid,
-		    sc->sc_io_res);
+		bus_release_resource(dev, sc->sc_io_res);
 	mtx_destroy(&sc->sc_mtx);
 
 	return (0);

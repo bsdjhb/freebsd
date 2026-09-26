@@ -58,7 +58,6 @@ struct gdma_bus {
 
 struct gdma_msix_entry {
 	int			entry;
-	int			vector;
 };
 
 enum gdma_request_type {
@@ -426,7 +425,6 @@ struct gdma_context {
 
 	struct resource		*bar0;
 	struct resource		*msix;
-	int			msix_rid;
 	void __iomem		*shm_base;
 	void __iomem		*db_page_base;
 	vm_paddr_t		phys_db_page_base;

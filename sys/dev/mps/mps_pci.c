@@ -198,9 +198,8 @@ mps_pci_attach(device_t dev)
 	pci_enable_busmaster(dev);
 
 	/* Allocate the System Interface Register Set */
-	sc->mps_regs_rid = PCIR_BAR(1);
 	if ((sc->mps_regs_resource = bus_alloc_resource_any(dev,
-	    SYS_RES_MEMORY, &sc->mps_regs_rid, RF_ACTIVE)) == NULL) {
+	    SYS_RES_MEMORY, PCIR_BAR(1), RF_ACTIVE)) == NULL) {
 		mps_printf(sc, "Cannot allocate PCI registers\n");
 		return (ENXIO);
 	}
@@ -303,9 +302,8 @@ mps_pci_setup_interrupts(struct mps_softc *sc)
 	for (i = 0; i < sc->msi_msgs; i++) {
 		q = &sc->queues[i];
 		rid = i + initial_rid;
-		q->irq_rid = rid;
-		q->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-		    &q->irq_rid, RF_ACTIVE);
+		q->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, rid,
+		    RF_ACTIVE);
 		if (q->irq == NULL) {
 			mps_dprint(sc, MPS_ERROR|MPS_INIT,
 			    "Cannot allocate interrupt RID %d\n", rid);
@@ -357,8 +355,7 @@ mps_pci_free_interrupts(struct mps_softc *sc)
 		if (q->irq != NULL) {
 			bus_teardown_intr(sc->mps_dev, q->irq,
 			    q->intrhand);
-			bus_release_resource(sc->mps_dev, SYS_RES_IRQ,
-			    q->irq_rid, q->irq);
+			bus_release_resource(sc->mps_dev, q->irq);
 		}
 	}
 }
@@ -377,8 +374,7 @@ mps_pci_free(struct mps_softc *sc)
 		pci_release_msi(sc->mps_dev);
 
 	if (sc->mps_regs_resource != NULL) {
-		bus_release_resource(sc->mps_dev, SYS_RES_MEMORY,
-		    sc->mps_regs_rid, sc->mps_regs_resource);
+		bus_release_resource(sc->mps_dev, sc->mps_regs_resource);
 	}
 
 	return;

@@ -441,14 +441,12 @@ struct ioat_softc {
 	bus_space_tag_t		pci_bus_tag;
 	bus_space_handle_t	pci_bus_handle;
 	struct resource		*pci_resource;
-	int			pci_resource_id;
 	uint32_t		max_xfer_size;
 	uint32_t		capabilities;
 	uint32_t		ring_size_order;
 	uint16_t		intrdelay_max;
 	uint16_t		cached_intrdelay;
 
-	int			rid;
 	struct resource		*res;
 	void			*tag;
 

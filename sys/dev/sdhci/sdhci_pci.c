@@ -370,7 +370,7 @@ sdhci_pci_attach(device_t dev)
 	rid = 0;
 	if (sdhci_enable_msi != 0 && pci_alloc_msi(dev, &i) == 0)
 		rid = 1;
-	sc->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, rid,
 		RF_ACTIVE | (rid != 0 ? 0 : RF_SHAREABLE));
 	if (sc->irq_res == NULL) {
 		device_printf(dev, "Can't allocate IRQ\n");
@@ -382,9 +382,8 @@ sdhci_pci_attach(device_t dev)
 		slot = &sc->slots[sc->num_slots];
 
 		/* Allocate memory. */
-		rid = PCIR_BAR(bar + i);
 		sc->mem_res[i] = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-		    &rid, RF_ACTIVE);
+		    PCIR_BAR(bar + i), RF_ACTIVE);
 		if (sc->mem_res[i] == NULL) {
 			device_printf(dev,
 			    "Can't allocate memory for slot %d\n", i);
@@ -420,14 +419,12 @@ sdhci_pci_detach(device_t dev)
 	int i;
 
 	bus_teardown_intr(dev, sc->irq_res, sc->intrhand);
-	bus_release_resource(dev, SYS_RES_IRQ,
-	    rman_get_rid(sc->irq_res), sc->irq_res);
+	bus_release_resource(dev, sc->irq_res);
 	pci_release_msi(dev);
 
 	for (i = 0; i < sc->num_slots; i++) {
 		sdhci_cleanup_slot(&sc->slots[i]);
-		bus_release_resource(dev, SYS_RES_MEMORY,
-		    rman_get_rid(sc->mem_res[i]), sc->mem_res[i]);
+		bus_release_resource(dev, sc->mem_res[i]);
 	}
 	if (sc->quirks & SDHCI_QUIRK_LOWER_FREQUENCY)
 		sdhci_restore_frequency(dev);

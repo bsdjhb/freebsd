@@ -177,9 +177,8 @@ register_legacy_intr(pqisrc_softstate_t *softs)
 
 	dev = softs->os_specific.pqi_dev;
 
-	softs->os_specific.pqi_irq_rid[0] = 0;
 	softs->os_specific.pqi_irq[0] = bus_alloc_resource_any(dev, \
-		SYS_RES_IRQ, &softs->os_specific.pqi_irq_rid[0],
+		SYS_RES_IRQ, 0,
 		RF_ACTIVE | RF_SHAREABLE);
 	if (NULL == softs->os_specific.pqi_irq[0]) {
 		DBG_ERR("Failed to allocate resource for interrupt\n");
@@ -231,10 +230,8 @@ register_msix_intr(pqisrc_softstate_t *softs)
 
 	/*Add shared handler */
 	if (softs->share_opq_and_eventq) {
-		softs->os_specific.pqi_irq_rid[i] = i+1;
 		softs->os_specific.pqi_irq[i] = bus_alloc_resource_any(dev, \
-						SYS_RES_IRQ,
-						&softs->os_specific.pqi_irq_rid[i],
+						SYS_RES_IRQ, i + 1,
 						RF_SHAREABLE |  RF_ACTIVE);
 		if (NULL == softs->os_specific.pqi_irq[i]) {
 			DBG_ERR("Failed to allocate \
@@ -261,10 +258,8 @@ register_msix_intr(pqisrc_softstate_t *softs)
 	}
 	else {
 		/* Add event handler */
-		softs->os_specific.pqi_irq_rid[i] = i+1;
 		softs->os_specific.pqi_irq[i] = bus_alloc_resource_any(dev, \
-						SYS_RES_IRQ,
-						&softs->os_specific.pqi_irq_rid[i],
+						SYS_RES_IRQ, i + 1,
 						RF_SHAREABLE |  RF_ACTIVE);
 		if (NULL == softs->os_specific.pqi_irq[i]) {
 			DBG_ERR("Failed to allocate event interrupt resource\n");
@@ -288,11 +283,9 @@ register_msix_intr(pqisrc_softstate_t *softs)
 		softs->os_specific.intr_registered[i] = TRUE;
 		/* Add interrupt handlers*/
 		for (i = 1; i < msix_count; ++i) {
-			softs->os_specific.pqi_irq_rid[i] = i+1;
 			softs->os_specific.pqi_irq[i] = \
 					bus_alloc_resource_any(dev,
-					SYS_RES_IRQ,
-					&softs->os_specific.pqi_irq_rid[i],
+					SYS_RES_IRQ, i + 1,
 					RF_SHAREABLE | RF_ACTIVE);
 			if (NULL == softs->os_specific.pqi_irq[i]) {
 				DBG_ERR("Failed to allocate \
@@ -365,9 +358,7 @@ deregister_pqi_intx(pqisrc_softstate_t *softs)
 					softs->os_specific.intrcookie[0]);
 			softs->os_specific.intr_registered[0] = FALSE;
 		}
-		bus_release_resource(dev, SYS_RES_IRQ,
-			softs->os_specific.pqi_irq_rid[0],
-			softs->os_specific.pqi_irq[0]);
+		bus_release_resource(dev, softs->os_specific.pqi_irq[0]);
 		softs->os_specific.pqi_irq[0] = NULL;
 		os_mem_free(softs, (char*)softs->os_specific.msi_ctx, sizeof(pqi_intr_ctx_t));
 	}
@@ -398,9 +389,8 @@ deregister_pqi_msix(pqisrc_softstate_t *softs)
 					softs->os_specific.intrcookie[i]);
 				softs->os_specific.intr_registered[i] = FALSE;
 			}
-			bus_release_resource(dev, SYS_RES_IRQ,
-				softs->os_specific.pqi_irq_rid[i],
-			softs->os_specific.pqi_irq[i]);
+			bus_release_resource(dev,
+			    softs->os_specific.pqi_irq[i]);
 			softs->os_specific.pqi_irq[i] = NULL;
 		}
 	}

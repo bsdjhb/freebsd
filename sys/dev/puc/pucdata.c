@@ -1744,14 +1744,13 @@ puc_config_advantech(struct puc_softc *sc, enum puc_cfg_cmd cmd, int port,
 	struct puc_bar *bar;
 	device_t cdev, dev;
 	bus_size_t off;
-	int base, crtype, fixed, high, i, oxpcie;
+	int base, fixed, high, i, oxpcie;
 	uint8_t acr, func, mask;
 
 	if (cmd != PUC_CFG_SETUP)
 		return (ENXIO);
 
 	base = fixed = oxpcie = 0;
-	crtype = SYS_RES_IOPORT;
 	acr = mask = 0x0;
 	func = high = 1;
 	off = 0x60;
@@ -1780,8 +1779,8 @@ puc_config_advantech(struct puc_softc *sc, enum puc_cfg_cmd cmd, int port,
 		return (ENXIO);
 	}
 
-	i = PCIR_BAR(0);
-	cres = bus_alloc_resource_any(cdev, crtype, &i, RF_ACTIVE);
+	cres = bus_alloc_resource_any(cdev, SYS_RES_IOPORT, PCIR_BAR(0),
+	    RF_ACTIVE);
 	if (cres == NULL) {
 		device_printf(dev, "could not allocate config resource\n");
 		return (ENXIO);
@@ -1817,7 +1816,7 @@ puc_config_advantech(struct puc_softc *sc, enum puc_cfg_cmd cmd, int port,
 		bus_write_1(bar->b_res, REG_ICR, acr);
 	}
 
-	bus_release_resource(cdev, crtype, rman_get_rid(cres), cres);
+	bus_release_resource(cdev, cres);
 	return (0);
 }
 

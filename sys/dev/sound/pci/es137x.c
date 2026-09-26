@@ -212,7 +212,6 @@ struct es_info {
 	bus_dma_tag_t	parent_dmat;
 
 	struct resource *reg, *irq;
-	int regtype, regid, irqid;
 	void *ih;
 
 	device_t dev;
@@ -1719,18 +1718,14 @@ es_pci_attach(device_t dev)
 
 	pci_enable_busmaster(dev);
 	if (mapped == 0) {
-		es->regid = MEM_MAP_REG;
-		es->regtype = SYS_RES_MEMORY;
-		es->reg = bus_alloc_resource_any(dev, es->regtype, &es->regid,
-		    RF_ACTIVE);
+		es->reg = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
+		    MEM_MAP_REG, RF_ACTIVE);
 		if (es->reg)
 			mapped++;
 	}
 	if (mapped == 0) {
-		es->regid = PCIR_BAR(0);
-		es->regtype = SYS_RES_IOPORT;
-		es->reg = bus_alloc_resource_any(dev, es->regtype, &es->regid,
-		    RF_ACTIVE);
+		es->reg = bus_alloc_resource_any(dev, SYS_RES_IOPORT,
+		    PCIR_BAR(0), RF_ACTIVE);
 		if (es->reg)
 			mapped++;
 	}
@@ -1836,8 +1831,7 @@ es_pci_attach(device_t dev)
 		/* NOTREACHED */
 	}
 
-	es->irqid = 0;
-	es->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &es->irqid,
+	es->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_ACTIVE | RF_SHAREABLE);
 	if (!es->irq || snd_setup_intr(dev, es->irq, INTR_MPSAFE, es_intr,
 	    es, &es->ih)) {
@@ -1858,7 +1852,7 @@ es_pci_attach(device_t dev)
 	}
 
 	snprintf(status, SND_STATUSLEN, "%s 0x%jx irq %jd on %s",
-	    (es->regtype == SYS_RES_IOPORT)? "port" : "mem",
+	    rman_get_type(es->reg) == SYS_RES_IOPORT ? "port" : "mem",
 	    rman_get_start(es->reg), rman_get_start(es->irq),
 	    device_get_nameunit(device_get_parent(dev)));
 
@@ -1883,11 +1877,11 @@ bad:
 	if (es->ih)
 		bus_teardown_intr(dev, es->irq, es->ih);
 	if (es->irq)
-		bus_release_resource(dev, SYS_RES_IRQ, es->irqid, es->irq);
+		bus_release_resource(dev, es->irq);
 	if (codec)
 		ac97_destroy(codec);
 	if (es->reg)
-		bus_release_resource(dev, es->regtype, es->regid, es->reg);
+		bus_release_resource(dev, es->reg);
 	mtx_destroy(&es->lock);
 	free(es, M_DEVBUF);
 	return (ENXIO);
@@ -1914,8 +1908,8 @@ es_pci_detach(device_t dev)
 	}
 
 	bus_teardown_intr(dev, es->irq, es->ih);
-	bus_release_resource(dev, SYS_RES_IRQ, es->irqid, es->irq);
-	bus_release_resource(dev, es->regtype, es->regid, es->reg);
+	bus_release_resource(dev, es->irq);
+	bus_release_resource(dev, es->reg);
 	bus_dma_tag_destroy(es->parent_dmat);
 	mtx_destroy(&es->lock);
 	free(es, M_DEVBUF);

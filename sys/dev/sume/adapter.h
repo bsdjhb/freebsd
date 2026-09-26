@@ -126,7 +126,6 @@
 #define	SUME_MIN_PKT_SIZE		(ETHER_MIN_LEN - ETHER_CRC_LEN)
 
 struct irq {
-	uint32_t		rid;
 	struct resource		*res;
 	void			*tag;
 } __aligned(CACHE_LINE_SIZE);
@@ -175,7 +174,6 @@ struct nf_priv {
 struct sume_adapter {
 	struct mtx		lock;
 	uint32_t		running;
-	uint32_t		rid;
 	struct riffa_chnl_dir	**recv;
 	struct riffa_chnl_dir	**send;
 	device_t		dev;

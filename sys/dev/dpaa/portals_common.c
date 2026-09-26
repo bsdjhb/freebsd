@@ -62,7 +62,7 @@ dpaa_portal_alloc_res(device_t dev, int cpu)
 	if (sc->sc_mres[1] == NULL) {
 		device_printf(dev,
 		    "Could not allocate cache inhibited memory.\n");
-		bus_release_resource(dev, SYS_RES_MEMORY, 0, sc->sc_mres[0]);
+		bus_release_resource(dev, sc->sc_mres[0]);
 		return (ENXIO);
 	}
 	sc->sc_dev = dev;

@@ -639,9 +639,8 @@ sfxge_bar_init(struct sfxge_softc *sc)
 {
 	efsys_bar_t *esbp = &sc->bar;
 
-	esbp->esb_rid = PCIR_BAR(sc->mem_bar);
 	if ((esbp->esb_res = bus_alloc_resource_any(sc->dev, SYS_RES_MEMORY,
-	    &esbp->esb_rid, RF_ACTIVE)) == NULL) {
+	    PCIR_BAR(sc->mem_bar), RF_ACTIVE)) == NULL) {
 		device_printf(sc->dev, "Cannot allocate BAR region %d\n",
 		    sc->mem_bar);
 		return (ENXIO);
@@ -659,8 +658,7 @@ sfxge_bar_fini(struct sfxge_softc *sc)
 {
 	efsys_bar_t *esbp = &sc->bar;
 
-	bus_release_resource(sc->dev, SYS_RES_MEMORY, esbp->esb_rid,
-	    esbp->esb_res);
+	bus_release_resource(sc->dev, esbp->esb_res);
 	SFXGE_BAR_LOCK_DESTROY(esbp);
 }
 

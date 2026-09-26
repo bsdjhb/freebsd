@@ -224,7 +224,7 @@ sdhci_fdt_gpio_teardown(struct sdhci_fdt_gpio *gpio)
 	if (gpio->cd_pin != NULL)
 		gpio_pin_release(gpio->cd_pin);
 	if (gpio->cd_ires != NULL)
-		bus_release_resource(gpio->dev, SYS_RES_IRQ, 0, gpio->cd_ires);
+		bus_release_resource(gpio->dev, gpio->cd_ires);
 
 	free(gpio, M_DEVBUF);
 }

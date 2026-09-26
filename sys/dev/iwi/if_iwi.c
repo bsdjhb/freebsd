@@ -303,8 +303,8 @@ iwi_attach(device_t dev)
 	/* enable bus-mastering */
 	pci_enable_busmaster(dev);
 
-	i = PCIR_BAR(0);
-	sc->mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &i, RF_ACTIVE);
+	sc->mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY, PCIR_BAR(0),
+	    RF_ACTIVE);
 	if (sc->mem == NULL) {
 		device_printf(dev, "could not allocate memory resource\n");
 		goto fail;
@@ -313,8 +313,7 @@ iwi_attach(device_t dev)
 	sc->sc_st = rman_get_bustag(sc->mem);
 	sc->sc_sh = rman_get_bushandle(sc->mem);
 
-	i = 0;
-	sc->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &i,
+	sc->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_ACTIVE | RF_SHAREABLE);
 	if (sc->irq == NULL) {
 		device_printf(dev, "could not allocate interrupt resource\n");
@@ -465,10 +464,9 @@ iwi_detach(device_t dev)
 	iwi_free_tx_ring(sc, &sc->txq[3]);
 	iwi_free_rx_ring(sc, &sc->rxq);
 
-	bus_release_resource(dev, SYS_RES_IRQ, rman_get_rid(sc->irq), sc->irq);
+	bus_release_resource(dev, sc->irq);
 
-	bus_release_resource(dev, SYS_RES_MEMORY, rman_get_rid(sc->mem),
-	    sc->mem);
+	bus_release_resource(dev, sc->mem);
 
 	delete_unrhdr(sc->sc_unr);
 	mbufq_drain(&sc->sc_snd);

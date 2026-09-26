@@ -192,16 +192,9 @@ struct isp_pcisoftc {
 	struct resource *		regs1;
 	struct resource *		regs2;
 	struct {
-		int				iqd;
 		struct resource *		irq;
 		void *				ih;
 	} irq[ISP_MAX_IRQS];
-	int				rtp;
-	int				rgd;
-	int				rtp1;
-	int				rgd1;
-	int				rtp2;
-	int				rgd2;
 	bus_dma_tag_t			dmat;
 	int				msicount;
 };
@@ -486,7 +479,6 @@ isp_pci_attach(device_t dev)
 
 	linesz = PCI_DFLT_LNSZ;
 	pcs->regs = pcs->regs2 = NULL;
-	pcs->rgd = pcs->rtp = 0;
 
 	isp->isp_nchan += isp_nvports;
 	switch (pci_get_devid(dev)) {
@@ -534,28 +526,18 @@ isp_pci_attach(device_t dev)
 	isp->isp_revision = pci_get_revid(dev);
 
 	if (IS_26XX(isp)) {
-		pcs->rtp = SYS_RES_MEMORY;
-		pcs->rgd = PCIR_BAR(0);
-		pcs->regs = bus_alloc_resource_any(dev, pcs->rtp, &pcs->rgd,
-		    RF_ACTIVE);
-		pcs->rtp1 = SYS_RES_MEMORY;
-		pcs->rgd1 = PCIR_BAR(2);
-		pcs->regs1 = bus_alloc_resource_any(dev, pcs->rtp1, &pcs->rgd1,
-		    RF_ACTIVE);
-		pcs->rtp2 = SYS_RES_MEMORY;
-		pcs->rgd2 = PCIR_BAR(4);
-		pcs->regs2 = bus_alloc_resource_any(dev, pcs->rtp2, &pcs->rgd2,
-		    RF_ACTIVE);
+		pcs->regs = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
+		    PCIR_BAR(0), RF_ACTIVE);
+		pcs->regs1 = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
+		    PCIR_BAR(2), RF_ACTIVE);
+		pcs->regs2 = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
+		    PCIR_BAR(4), RF_ACTIVE);
 	} else {
-		pcs->rtp = SYS_RES_MEMORY;
-		pcs->rgd = PCIR_BAR(1);
-		pcs->regs = bus_alloc_resource_any(dev, pcs->rtp, &pcs->rgd,
-		    RF_ACTIVE);
+		pcs->regs = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
+		    PCIR_BAR(1), RF_ACTIVE);
 		if (pcs->regs == NULL) {
-			pcs->rtp = SYS_RES_IOPORT;
-			pcs->rgd = PCIR_BAR(0);
-			pcs->regs = bus_alloc_resource_any(dev, pcs->rtp,
-			    &pcs->rgd, RF_ACTIVE);
+			pcs->regs = bus_alloc_resource_any(dev, SYS_RES_IOPORT,
+			    PCIR_BAR(0), RF_ACTIVE);
 		}
 	}
 	if (pcs->regs == NULL) {
@@ -564,7 +546,8 @@ isp_pci_attach(device_t dev)
 	}
 	if (bootverbose) {
 		device_printf(dev, "Using %s space register mapping\n",
-		    (pcs->rtp == SYS_RES_IOPORT)? "I/O" : "Memory");
+		    (rman_get_type(pcs->regs) == SYS_RES_IOPORT)? "I/O" :
+		    "Memory");
 	}
 	isp->isp_regs = pcs->regs;
 	isp->isp_regs2 = pcs->regs2;
@@ -649,18 +632,17 @@ isp_pci_attach(device_t dev)
 bad:
 	for (i = 0; i < isp->isp_nirq; i++) {
 		(void) bus_teardown_intr(dev, pcs->irq[i].irq, pcs->irq[i].ih);
-		(void) bus_release_resource(dev, SYS_RES_IRQ, pcs->irq[i].iqd,
-		    pcs->irq[i].irq);
+		(void) bus_release_resource(dev, pcs->irq[i].irq);
 	}
 	if (pcs->msicount) {
 		pci_release_msi(dev);
 	}
 	if (pcs->regs)
-		(void) bus_release_resource(dev, pcs->rtp, pcs->rgd, pcs->regs);
+		(void) bus_release_resource(dev, pcs->regs);
 	if (pcs->regs1)
-		(void) bus_release_resource(dev, pcs->rtp1, pcs->rgd1, pcs->regs1);
+		(void) bus_release_resource(dev, pcs->regs1);
 	if (pcs->regs2)
-		(void) bus_release_resource(dev, pcs->rtp2, pcs->rgd2, pcs->regs2);
+		(void) bus_release_resource(dev, pcs->regs2);
 	if (pcs->pci_isp.isp_param) {
 		free(pcs->pci_isp.isp_param, M_DEVBUF);
 		pcs->pci_isp.isp_param = NULL;
@@ -688,16 +670,15 @@ isp_pci_detach(device_t dev)
 	ISP_UNLOCK(isp);
 	for (i = 0; i < isp->isp_nirq; i++) {
 		(void) bus_teardown_intr(dev, pcs->irq[i].irq, pcs->irq[i].ih);
-		(void) bus_release_resource(dev, SYS_RES_IRQ, pcs->irq[i].iqd,
-		    pcs->irq[i].irq);
+		(void) bus_release_resource(dev, pcs->irq[i].irq);
 	}
 	if (pcs->msicount)
 		pci_release_msi(dev);
-	(void) bus_release_resource(dev, pcs->rtp, pcs->rgd, pcs->regs);
+	(void) bus_release_resource(dev, pcs->regs);
 	if (pcs->regs1)
-		(void) bus_release_resource(dev, pcs->rtp1, pcs->rgd1, pcs->regs1);
+		(void) bus_release_resource(dev, pcs->regs1);
 	if (pcs->regs2)
-		(void) bus_release_resource(dev, pcs->rtp2, pcs->rgd2, pcs->regs2);
+		(void) bus_release_resource(dev, pcs->regs2);
 	isp_pci_mbxdmafree(isp);
 	if (pcs->pci_isp.isp_param) {
 		free(pcs->pci_isp.isp_param, M_DEVBUF);
@@ -1278,9 +1259,8 @@ isp_pci_irqsetup(ispsoftc_t *isp)
 			pcs->msicount = 0;
 	}
 	for (i = 0; i < MAX(1, pcs->msicount); i++) {
-		pcs->irq[i].iqd = i + (pcs->msicount > 0);
 		pcs->irq[i].irq = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-		    &pcs->irq[i].iqd, RF_ACTIVE | RF_SHAREABLE);
+		    i + (pcs->msicount > 0), RF_ACTIVE | RF_SHAREABLE);
 		if (pcs->irq[i].irq == NULL) {
 			device_printf(dev, "could not allocate interrupt\n");
 			break;
@@ -1294,8 +1274,7 @@ isp_pci_irqsetup(ispsoftc_t *isp)
 		if (bus_setup_intr(dev, pcs->irq[i].irq, ISP_IFLAGS, NULL,
 		    f, isp, &pcs->irq[i].ih)) {
 			device_printf(dev, "could not setup interrupt\n");
-			(void) bus_release_resource(dev, SYS_RES_IRQ,
-			    pcs->irq[i].iqd, pcs->irq[i].irq);
+			(void) bus_release_resource(dev, pcs->irq[i].irq);
 			break;
 		}
 		if (pcs->msicount > 1) {

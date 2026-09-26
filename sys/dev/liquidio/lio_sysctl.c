@@ -1156,8 +1156,7 @@ lio_irq_reallocate_irqs(struct octeon_device *oct, uint32_t num_ioqs)
 			}
 
 			if (oct->ioq_vector[i].msix_res != NULL) {
-				bus_release_resource(oct->device, SYS_RES_IRQ,
-						     oct->ioq_vector[i].vector,
+				bus_release_resource(oct->device,
 						 oct->ioq_vector[i].msix_res);
 				oct->ioq_vector[i].msix_res = NULL;
 			}
@@ -1170,9 +1169,7 @@ lio_irq_reallocate_irqs(struct octeon_device *oct, uint32_t num_ioqs)
 		}
 
 		if (oct->msix_res != NULL) {
-			bus_release_resource(oct->device, SYS_RES_IRQ,
-					     oct->aux_vector,
-					     oct->msix_res);
+			bus_release_resource(oct->device, oct->msix_res);
 			oct->msix_res = NULL;
 		}
 

@@ -58,7 +58,6 @@ struct tpm_softc {
 
 #ifdef __FreeBSD__
 	void	*intr_cookie;
-	int mem_rid, irq_rid;
 	struct resource *mem_res, *irq_res;
 	struct cdev *sc_cdev;
 	/* Serialize commands and lifecycle; sc_intr_lock nests inside. */

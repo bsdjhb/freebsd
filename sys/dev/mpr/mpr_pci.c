@@ -246,10 +246,8 @@ mpr_pci_attach(device_t dev)
 	pci_enable_busmaster(dev);
 
 	for (i = 0; i < PCI_MAXMAPS_0; i++) {
-		sc->mpr_regs_rid = PCIR_BAR(i);
-
 		if ((sc->mpr_regs_resource = bus_alloc_resource_any(dev,
-		    SYS_RES_MEMORY, &sc->mpr_regs_rid, RF_ACTIVE)) != NULL)
+		    SYS_RES_MEMORY, PCIR_BAR(i), RF_ACTIVE)) != NULL)
 			break;
 	}
 
@@ -357,9 +355,8 @@ mpr_pci_setup_interrupts(struct mpr_softc *sc)
 	for (i = 0; i < sc->msi_msgs; i++) {
 		q = &sc->queues[i];
 		rid = i + initial_rid;
-		q->irq_rid = rid;
-		q->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-		    &q->irq_rid, RF_ACTIVE);
+		q->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, rid,
+		    RF_ACTIVE);
 		if (q->irq == NULL) {
 			mpr_dprint(sc, MPR_ERROR|MPR_INIT,
 			    "Cannot allocate interrupt RID %d\n", rid);
@@ -410,8 +407,7 @@ mpr_pci_free_interrupts(struct mpr_softc *sc)
 		if (q->irq != NULL) {
 			bus_teardown_intr(sc->mpr_dev, q->irq,
 			    q->intrhand);
-			bus_release_resource(sc->mpr_dev, SYS_RES_IRQ,
-			    q->irq_rid, q->irq);
+			bus_release_resource(sc->mpr_dev, q->irq);
 		}
 	}
 }
@@ -430,8 +426,7 @@ mpr_pci_free(struct mpr_softc *sc)
 		pci_release_msi(sc->mpr_dev);
 
 	if (sc->mpr_regs_resource != NULL) {
-		bus_release_resource(sc->mpr_dev, SYS_RES_MEMORY,
-		    sc->mpr_regs_rid, sc->mpr_regs_resource);
+		bus_release_resource(sc->mpr_dev, sc->mpr_regs_resource);
 	}
 
 	return;

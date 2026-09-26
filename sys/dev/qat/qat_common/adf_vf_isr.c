@@ -258,11 +258,10 @@ adf_request_msi_irq(struct adf_accel_dev *accel_dev)
 {
 	device_t pdev = accel_to_pci_dev(accel_dev);
 	int ret;
-	int rid = 1;
 	int cpu;
 
 	accel_dev->u1.vf.irq =
-	    bus_alloc_resource_any(pdev, SYS_RES_IRQ, &rid, RF_ACTIVE);
+	    bus_alloc_resource_any(pdev, SYS_RES_IRQ, 1, RF_ACTIVE);
 	if (accel_dev->u1.vf.irq == NULL) {
 		device_printf(GET_DEV(accel_dev), "failed to allocate IRQ\n");
 		return ENXIO;

@@ -149,13 +149,11 @@ struct ismt_softc {
 
 	struct thread		*bus_reserved;
 
-	int			intr_rid;
 	struct resource		*intr_res;
 	void			*intr_handle;
 
 	bus_space_tag_t		mmio_tag;
 	bus_space_handle_t	mmio_handle;
-	int			mmio_rid;
 	struct resource		*mmio_res;
 
 	uint8_t			head;
@@ -537,16 +535,14 @@ ismt_detach(device_t dev)
 		sc->intr_handle = NULL;
 	}
 	if (sc->intr_res != NULL) {
-		bus_release_resource(dev,
-		    SYS_RES_IRQ, sc->intr_rid, sc->intr_res);
+		bus_release_resource(dev, sc->intr_res);
 		sc->intr_res = NULL;
 	}
 	if (sc->using_msi == 1)
 		pci_release_msi(dev);
 
 	if (sc->mmio_res != NULL) {
-		bus_release_resource(dev,
-		    SYS_RES_MEMORY, sc->mmio_rid, sc->mmio_res);
+		bus_release_resource(dev, sc->mmio_res);
 		sc->mmio_res = NULL;
 	}
 
@@ -593,9 +589,8 @@ ismt_attach(device_t dev)
 		goto fail;
 	}
 
-	sc->mmio_rid = PCIR_BAR(0);
 	sc->mmio_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-	    &sc->mmio_rid, RF_ACTIVE);
+	    PCIR_BAR(0), RF_ACTIVE);
 	if (sc->mmio_res == NULL) {
 		device_printf(dev, "cannot allocate mmio region\n");
 		err = ENOMEM;
@@ -667,9 +662,8 @@ ismt_attach(device_t dev)
 		goto intx;
 	}
 
-	sc->intr_rid = 1;
-	sc->intr_res = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-	    &sc->intr_rid, RF_ACTIVE);
+	sc->intr_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, 1,
+	    RF_ACTIVE);
 
 	if (sc->intr_res == NULL) {
 		sc->using_msi = 0;
@@ -678,9 +672,8 @@ ismt_attach(device_t dev)
 
 intx:
 	if (sc->using_msi == 0) {
-		sc->intr_rid = 0;
-		sc->intr_res = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-		    &sc->intr_rid, RF_SHAREABLE | RF_ACTIVE);
+		sc->intr_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
+		    RF_SHAREABLE | RF_ACTIVE);
 		if (sc->intr_res == NULL) {
 			device_printf(dev, "cannot allocate irq\n");
 			err = ENXIO;

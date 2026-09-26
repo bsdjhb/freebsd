@@ -133,9 +133,8 @@ mvs_attach(device_t dev)
 	    " with FBS" : ""));
 	mtx_init(&ctlr->mtx, "MVS controller lock", NULL, MTX_DEF);
 	/* We should have a memory BAR(0). */
-	ctlr->r_rid = PCIR_BAR(0);
 	if (!(ctlr->r_mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-	    &ctlr->r_rid, RF_ACTIVE)))
+	    PCIR_BAR(0), RF_ACTIVE)))
 		return ENXIO;
 	/* Setup our own memory management for channels. */
 	ctlr->sc_iomem.rm_start = rman_get_start(ctlr->r_mem);
@@ -143,12 +142,12 @@ mvs_attach(device_t dev)
 	ctlr->sc_iomem.rm_type = RMAN_ARRAY;
 	ctlr->sc_iomem.rm_descr = "I/O memory addresses";
 	if ((error = rman_init(&ctlr->sc_iomem)) != 0) {
-		bus_release_resource(dev, SYS_RES_MEMORY, ctlr->r_rid, ctlr->r_mem);
+		bus_release_resource(dev, ctlr->r_mem);
 		return (error);
 	}
 	if ((error = rman_manage_region(&ctlr->sc_iomem,
 	    rman_get_start(ctlr->r_mem), rman_get_end(ctlr->r_mem))) != 0) {
-		bus_release_resource(dev, SYS_RES_MEMORY, ctlr->r_rid, ctlr->r_mem);
+		bus_release_resource(dev, ctlr->r_mem);
 		rman_fini(&ctlr->sc_iomem);
 		return (error);
 	}
@@ -156,7 +155,7 @@ mvs_attach(device_t dev)
 	mvs_ctlr_setup(dev);
 	/* Setup interrupts. */
 	if (mvs_setup_interrupt(dev)) {
-		bus_release_resource(dev, SYS_RES_MEMORY, ctlr->r_rid, ctlr->r_mem);
+		bus_release_resource(dev, ctlr->r_mem);
 		rman_fini(&ctlr->sc_iomem);
 		return ENXIO;
 	}
@@ -187,14 +186,13 @@ mvs_detach(device_t dev)
 	if (ctlr->irq.r_irq) {
 		bus_teardown_intr(dev, ctlr->irq.r_irq,
 		    ctlr->irq.handle);
-		bus_release_resource(dev, SYS_RES_IRQ,
-		    ctlr->irq.r_irq_rid, ctlr->irq.r_irq);
+		bus_release_resource(dev, ctlr->irq.r_irq);
 	}
 	pci_release_msi(dev);
 	/* Free memory. */
 	rman_fini(&ctlr->sc_iomem);
 	if (ctlr->r_mem)
-		bus_release_resource(dev, SYS_RES_MEMORY, ctlr->r_rid, ctlr->r_mem);
+		bus_release_resource(dev, ctlr->r_mem);
 	mtx_destroy(&ctlr->mtx);
 	return (0);
 }
@@ -306,17 +304,15 @@ mvs_setup_interrupt(device_t dev)
 		msi = 0;
 	ctlr->msi = msi;
 	/* Allocate all IRQs. */
-	ctlr->irq.r_irq_rid = msi ? 1 : 0;
 	if (!(ctlr->irq.r_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-	    &ctlr->irq.r_irq_rid, RF_SHAREABLE | RF_ACTIVE))) {
+	    msi ? 1 : 0, RF_SHAREABLE | RF_ACTIVE))) {
 		device_printf(dev, "unable to map interrupt\n");
 		return (ENXIO);
 	}
 	if ((bus_setup_intr(dev, ctlr->irq.r_irq, ATA_INTR_FLAGS, NULL,
 	    mvs_intr, ctlr, &ctlr->irq.handle))) {
 		device_printf(dev, "unable to setup interrupt\n");
-		bus_release_resource(dev, SYS_RES_IRQ,
-		    ctlr->irq.r_irq_rid, ctlr->irq.r_irq);
+		bus_release_resource(dev, ctlr->irq.r_irq);
 		ctlr->irq.r_irq = NULL;
 		return (ENXIO);
 	}

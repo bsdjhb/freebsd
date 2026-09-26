@@ -224,13 +224,11 @@ static int
 fsl_ehci_attach(device_t self)
 {
 	ehci_softc_t *sc;
-	int rid;
 	int err;
 	bus_space_handle_t ioh;
 	bus_space_tag_t iot;
 
 	sc = device_get_softc(self);
-	rid = 0;
 
 	sc->sc_bus.parent = self;
 	sc->sc_bus.devices = sc->sc_devices;
@@ -242,7 +240,7 @@ fsl_ehci_attach(device_t self)
 		return (ENOMEM);
 
 	/* Allocate io resource for EHCI */
-	sc->sc_io_res = bus_alloc_resource_any(self, SYS_RES_MEMORY, &rid,
+	sc->sc_io_res = bus_alloc_resource_any(self, SYS_RES_MEMORY, 0,
 	    RF_ACTIVE);
 	if (sc->sc_io_res == NULL) {
 		err = fsl_ehci_detach(self);
@@ -277,7 +275,7 @@ fsl_ehci_attach(device_t self)
 	sc->sc_io_tag = &bs_le_tag;
 
 	/* Allocate irq */
-	sc->sc_irq_res = bus_alloc_resource_any(self, SYS_RES_IRQ, &rid,
+	sc->sc_irq_res = bus_alloc_resource_any(self, SYS_RES_IRQ, 0,
 	    RF_ACTIVE);
 	if (sc->sc_irq_res == NULL) {
 		err = fsl_ehci_detach(self);
@@ -403,12 +401,12 @@ fsl_ehci_detach(device_t self)
 	}
 
 	if (sc->sc_irq_res) {
-		bus_release_resource(self, SYS_RES_IRQ, 0, sc->sc_irq_res);
+		bus_release_resource(self, sc->sc_irq_res);
 		sc->sc_irq_res = NULL;
 	}
 
 	if (sc->sc_io_res) {
-		bus_release_resource(self, SYS_RES_MEMORY, 0, sc->sc_io_res);
+		bus_release_resource(self, sc->sc_io_res);
 		sc->sc_io_res = NULL;
 		sc->sc_io_tag = 0;
 		sc->sc_io_hdl = 0;

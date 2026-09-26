@@ -282,7 +282,7 @@ static int
 sdhci_acpi_attach(device_t dev)
 {
 	struct sdhci_acpi_softc *sc = device_get_softc(dev);
-	int rid, err;
+	int err;
 	u_int quirks;
 	const struct sdhci_acpi_device *acpi_dev;
 
@@ -294,17 +294,15 @@ sdhci_acpi_attach(device_t dev)
 	quirks = acpi_dev->quirks;
 
 	/* Allocate IRQ. */
-	rid = 0;
-	sc->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 		RF_ACTIVE);
 	if (sc->irq_res == NULL) {
 		device_printf(dev, "can't allocate IRQ\n");
 		return (ENOMEM);
 	}
 
-	rid = 0;
-	sc->mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-	    &rid, RF_ACTIVE);
+	sc->mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
+	    RF_ACTIVE);
 	if (sc->mem_res == NULL) {
 		device_printf(dev, "can't allocate memory resource for slot\n");
 		sdhci_acpi_detach(dev);
@@ -354,13 +352,11 @@ sdhci_acpi_detach(device_t dev)
 	if (sc->intrhand)
 		bus_teardown_intr(dev, sc->irq_res, sc->intrhand);
 	if (sc->irq_res)
-		bus_release_resource(dev, SYS_RES_IRQ,
-		    rman_get_rid(sc->irq_res), sc->irq_res);
+		bus_release_resource(dev, sc->irq_res);
 
 	if (sc->mem_res) {
 		sdhci_cleanup_slot(&sc->slot);
-		bus_release_resource(dev, SYS_RES_MEMORY,
-		    rman_get_rid(sc->mem_res), sc->mem_res);
+		bus_release_resource(dev, sc->mem_res);
 	}
 
 	return (0);

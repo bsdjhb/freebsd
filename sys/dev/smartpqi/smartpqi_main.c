@@ -303,10 +303,9 @@ smartpqi_attach(device_t dev)
 	/*
 	 * Allocate the PCI register window.
 	 */
-	softs->os_specific.pqi_regs_rid0 = PCIR_BAR(0);
 	if ((softs->os_specific.pqi_regs_res0 =
 		bus_alloc_resource_any(softs->os_specific.pqi_dev, SYS_RES_MEMORY,
-		&softs->os_specific.pqi_regs_rid0, RF_ACTIVE)) == NULL) {
+		    PCIR_BAR(0), RF_ACTIVE)) == NULL) {
 		DBG_ERR("couldn't allocate register window 0\n");
 		/* assume failure is 'out of memory' */
 		error = ENOMEM;
@@ -438,8 +437,7 @@ smartpqi_attach(device_t dev)
 
 dma_out:
 	if (softs->os_specific.pqi_regs_res0 != NULL)
-		bus_release_resource(softs->os_specific.pqi_dev, SYS_RES_MEMORY,
-			softs->os_specific.pqi_regs_rid0,
+		bus_release_resource(softs->os_specific.pqi_dev,
 			softs->os_specific.pqi_regs_res0);
 out:
 	DBG_FUNC("OUT error = %d\n", error);

@@ -41,7 +41,6 @@ struct qlnx_ivec {
         void                    *ha;
         struct resource         *irq;
         void                    *handle;
-        int                     irq_rid;
 };
 
 typedef struct qlnx_ivec qlnx_ivec_t;
@@ -379,15 +378,12 @@ struct qlnx_host {
 
 	/* resources */
         struct resource         *pci_reg;
-        int                     reg_rid;
 
         struct resource         *pci_dbells;
-        int                     dbells_rid;
 	uint64_t		dbells_phys_addr;
 	uint32_t		dbells_size;
 
         struct resource         *msix_bar;
-        int                     msix_rid;
 
 	int			msix_count;
 
@@ -428,7 +424,6 @@ struct qlnx_host {
 	/* slow path related */
         struct resource         *sp_irq[MAX_HWFNS_PER_DEVICE];
         void                    *sp_handle[MAX_HWFNS_PER_DEVICE];
-        int                     sp_irq_rid[MAX_HWFNS_PER_DEVICE];
 	struct task		sp_task[MAX_HWFNS_PER_DEVICE];
 	struct taskqueue	*sp_taskqueue[MAX_HWFNS_PER_DEVICE];
 

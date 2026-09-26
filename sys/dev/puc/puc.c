@@ -79,7 +79,7 @@ puc_get_bar(struct puc_softc *sc, int rid)
 	struct puc_bar *bar;
 	struct rman *rm;
 	rman_res_t end, start;
-	int error, i;
+	int error, i, type;
 
 	/* Find the BAR entry with the given RID. */
 	i = 0;
@@ -96,34 +96,30 @@ puc_get_bar(struct puc_softc *sc, int rid)
 	bar = puc_get_bar(sc, -1);
 	if (bar == NULL)
 		return (NULL);
-	bar->b_rid = rid;
-	bar->b_type = SYS_RES_IOPORT;
-	bar->b_res = bus_alloc_resource_any(sc->sc_dev, bar->b_type,
-	    &bar->b_rid, RF_ACTIVE);
+
+	bar->b_res = bus_alloc_resource_any(sc->sc_dev, SYS_RES_IOPORT, rid,
+	    RF_ACTIVE);
 	if (bar->b_res == NULL) {
-		bar->b_rid = rid;
-		bar->b_type = SYS_RES_MEMORY;
-		bar->b_res = bus_alloc_resource_any(sc->sc_dev, bar->b_type,
-		    &bar->b_rid, RF_ACTIVE);
-		if (bar->b_res == NULL) {
-			bar->b_rid = -1;
+		bar->b_res = bus_alloc_resource_any(sc->sc_dev, SYS_RES_MEMORY,
+		    rid, RF_ACTIVE);
+		if (bar->b_res == NULL)
 			return (NULL);
-		}
 	}
 
 	/* Update our managed space. */
-	rm = (bar->b_type == SYS_RES_IOPORT) ? &sc->sc_ioport : &sc->sc_iomem;
+	type = rman_get_type(bar->b_res);
+	rm = (type == SYS_RES_IOPORT) ? &sc->sc_ioport : &sc->sc_iomem;
 	start = rman_get_start(bar->b_res);
 	end = rman_get_end(bar->b_res);
 	error = rman_manage_region(rm, start, end);
 	if (error) {
-		bus_release_resource(sc->sc_dev, bar->b_type, bar->b_rid,
-		    bar->b_res);
+		bus_release_resource(sc->sc_dev, bar->b_res);
 		bar->b_res = NULL;
-		bar->b_rid = -1;
-		bar = NULL;
+		return (NULL);
 	}
 
+	bar->b_rid = rid;
+	bar->b_type = type;
 	return (bar);
 }
 
@@ -327,7 +323,7 @@ puc_bfe_attach(device_t dev)
 	if (bootverbose && sc->sc_ilr != 0)
 		device_printf(dev, "using interrupt latch register\n");
 
-	sc->sc_ires = bus_alloc_resource_any(dev, SYS_RES_IRQ, &sc->sc_irid,
+	sc->sc_ires = bus_alloc_resource_any(dev, SYS_RES_IRQ, sc->sc_irid,
 	    RF_ACTIVE|RF_SHAREABLE);
 	if (sc->sc_ires != NULL) {
 		error = bus_setup_intr(dev, sc->sc_ires,
@@ -341,8 +337,7 @@ puc_bfe_attach(device_t dev)
 
 		if (error) {
 			device_printf(dev, "could not activate interrupt\n");
-			bus_release_resource(dev, SYS_RES_IRQ, sc->sc_irid,
-			    sc->sc_ires);
+			bus_release_resource(dev, sc->sc_ires);
 			sc->sc_ires = NULL;
 		}
 	}
@@ -384,8 +379,7 @@ fail:
 	for (idx = 0; idx < PUC_PCI_BARS; idx++) {
 		bar = &sc->sc_bar[idx];
 		if (bar->b_res != NULL)
-			bus_release_resource(sc->sc_dev, bar->b_type,
-			    bar->b_rid, bar->b_res);
+			bus_release_resource(sc->sc_dev, bar->b_res);
 	}
 	rman_fini(&sc->sc_irq);
 	free(__DECONST(void *, sc->sc_irq.rm_descr), M_PUC);
@@ -424,13 +418,12 @@ puc_bfe_detach(device_t dev)
 
 	if (sc->sc_serdevs != 0UL)
 		bus_teardown_intr(dev, sc->sc_ires, sc->sc_icookie);
-	bus_release_resource(dev, SYS_RES_IRQ, sc->sc_irid, sc->sc_ires);
+	bus_release_resource(dev, sc->sc_ires);
 
 	for (idx = 0; idx < PUC_PCI_BARS; idx++) {
 		bar = &sc->sc_bar[idx];
 		if (bar->b_res != NULL)
-			bus_release_resource(sc->sc_dev, bar->b_type,
-			    bar->b_rid, bar->b_res);
+			bus_release_resource(sc->sc_dev, bar->b_res);
 	}
 
 	rman_fini(&sc->sc_irq);

@@ -105,12 +105,9 @@ struct ipmi_softc {
 		struct ipmi_smic smic;
 		struct ipmi_ssif ssif;
 	} _iface;
-	int			ipmi_io_rid;
-	int			ipmi_io_type;
 	struct mtx		ipmi_io_lock;
 	struct resource		*ipmi_io_res[MAX_RES];
 	int			ipmi_io_spacing;
-	int			ipmi_irq_rid;
 	struct resource		*ipmi_irq_res;
 	void			*ipmi_irq;
 	int			ipmi_detaching;

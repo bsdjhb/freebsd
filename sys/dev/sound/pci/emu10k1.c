@@ -2083,8 +2083,8 @@ emu_pci_attach(device_t dev)
 
 	pci_enable_busmaster(dev);
 
-	i = PCIR_BAR(0);
-	sc->reg = bus_alloc_resource_any(dev, SYS_RES_IOPORT, &i, RF_ACTIVE);
+	sc->reg = bus_alloc_resource_any(dev, SYS_RES_IOPORT, PCIR_BAR(0),
+	    RF_ACTIVE);
 	if (sc->reg == NULL) {
 		device_printf(dev, "unable to map register space\n");
 		goto bad;
@@ -2119,8 +2119,7 @@ emu_pci_attach(device_t dev)
 
 	emu_midiattach(sc);
 
-	i = 0;
-	sc->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &i,
+	sc->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_ACTIVE | RF_SHAREABLE);
 	if (!sc->irq ||
 	    snd_setup_intr(dev, sc->irq, INTR_MPSAFE, emu_intr, sc, &sc->ih)) {
@@ -2144,9 +2143,9 @@ emu_pci_attach(device_t dev)
 
 bad:
 	if (codec) ac97_destroy(codec);
-	if (sc->reg) bus_release_resource(dev, SYS_RES_IOPORT, PCIR_BAR(0), sc->reg);
+	if (sc->reg) bus_release_resource(dev, sc->reg);
 	if (sc->ih) bus_teardown_intr(dev, sc->irq, sc->ih);
-	if (sc->irq) bus_release_resource(dev, SYS_RES_IRQ, 0, sc->irq);
+	if (sc->irq) bus_release_resource(dev, sc->irq);
 	if (sc->parent_dmat) bus_dma_tag_destroy(sc->parent_dmat);
 	mtx_destroy(&sc->lock);
 	free(sc, M_DEVBUF);
@@ -2167,9 +2166,9 @@ emu_pci_detach(device_t dev)
 	/* shutdown chip */
 	emu_uninit(sc);
 
-	bus_release_resource(dev, SYS_RES_IOPORT, PCIR_BAR(0), sc->reg);
+	bus_release_resource(dev, sc->reg);
 	bus_teardown_intr(dev, sc->irq, sc->ih);
-	bus_release_resource(dev, SYS_RES_IRQ, 0, sc->irq);
+	bus_release_resource(dev, sc->irq);
 	bus_dma_tag_destroy(sc->parent_dmat);
 	mtx_destroy(&sc->lock);
 	free(sc, M_DEVBUF);

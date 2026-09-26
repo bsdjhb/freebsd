@@ -63,7 +63,6 @@ static const uint8_t lbg_communities[] = {
 /* The softc holds our per-instance data. */
 struct p2sb_softc {
 	device_t	dev;
-	int rid;
 	struct resource *res;
 	struct intel_community *communities;
 	int ncommunities;
@@ -139,8 +138,8 @@ p2sb_attach(device_t dev)
 
 	sc = device_get_softc(dev);
 	sc->dev = dev;
-	sc->rid = PCIR_BAR(0);
-	sc->res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &sc->rid, RF_ACTIVE);
+	sc->res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, PCIR_BAR(0),
+	    RF_ACTIVE);
 	if (sc->res == NULL) {
 		device_printf(dev, "Could not allocate memory.\n");
 		return (ENXIO);
@@ -169,7 +168,7 @@ p2sb_detach(device_t dev)
 	sc = device_get_softc(dev);
 	mtx_destroy(&sc->mutex);
 	if (sc->res != NULL)
-		bus_release_resource(dev, SYS_RES_MEMORY, sc->rid, sc->res);
+		bus_release_resource(dev, sc->res);
 	return (0);
 }
 

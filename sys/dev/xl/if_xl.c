@@ -1064,7 +1064,7 @@ xl_attach(device_t dev)
 	struct xl_softc		*sc;
 	if_t			ifp;
 	int			media;
-	int			error = 0, phy, rid, res;
+	int			error = 0, phy;
 	uint16_t		did;
 
 	sc = device_get_softc(dev);
@@ -1135,10 +1135,8 @@ xl_attach(device_t dev)
 	pci_enable_busmaster(dev);
 
 	if ((sc->xl_flags & XL_FLAG_NO_MMIO) == 0) {
-		rid = XL_PCI_LOMEM;
-		res = SYS_RES_MEMORY;
-
-		sc->xl_res = bus_alloc_resource_any(dev, res, &rid, RF_ACTIVE);
+		sc->xl_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
+		    XL_PCI_LOMEM, RF_ACTIVE);
 	}
 
 	if (sc->xl_res != NULL) {
@@ -1146,9 +1144,8 @@ xl_attach(device_t dev)
 		if (bootverbose)
 			device_printf(dev, "using memory mapped I/O\n");
 	} else {
-		rid = XL_PCI_LOIO;
-		res = SYS_RES_IOPORT;
-		sc->xl_res = bus_alloc_resource_any(dev, res, &rid, RF_ACTIVE);
+		sc->xl_res = bus_alloc_resource_any(dev, SYS_RES_IOPORT,
+		    XL_PCI_LOIO, RF_ACTIVE);
 		if (sc->xl_res == NULL) {
 			device_printf(dev, "couldn't map ports/memory\n");
 			error = ENXIO;
@@ -1162,9 +1159,8 @@ xl_attach(device_t dev)
 	sc->xl_bhandle = rman_get_bushandle(sc->xl_res);
 
 	if (sc->xl_flags & XL_FLAG_FUNCREG) {
-		rid = XL_PCI_FUNCMEM;
-		sc->xl_fres = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
-		    RF_ACTIVE);
+		sc->xl_fres = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
+		    XL_PCI_FUNCMEM, RF_ACTIVE);
 
 		if (sc->xl_fres == NULL) {
 			device_printf(dev, "couldn't map funcreg memory\n");
@@ -1177,8 +1173,7 @@ xl_attach(device_t dev)
 	}
 
 	/* Allocate interrupt */
-	rid = 0;
-	sc->xl_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->xl_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_SHAREABLE | RF_ACTIVE);
 	if (sc->xl_irq == NULL) {
 		device_printf(dev, "couldn't map interrupt\n");
@@ -1541,7 +1536,6 @@ xl_detach(device_t dev)
 {
 	struct xl_softc		*sc;
 	if_t			ifp;
-	int			rid, res;
 
 	sc = device_get_softc(dev);
 	ifp = sc->xl_ifp;
@@ -1552,14 +1546,6 @@ xl_detach(device_t dev)
 	if (ifp && if_getcapenable(ifp) & IFCAP_POLLING)
 		ether_poll_deregister(ifp);
 #endif
-
-	if (sc->xl_flags & XL_FLAG_USE_MMIO) {
-		rid = XL_PCI_LOMEM;
-		res = SYS_RES_MEMORY;
-	} else {
-		rid = XL_PCI_LOIO;
-		res = SYS_RES_IOPORT;
-	}
 
 	/* These should only be active if attach succeeded */
 	if (device_is_attached(dev)) {
@@ -1576,12 +1562,11 @@ xl_detach(device_t dev)
 	if (sc->xl_intrhand)
 		bus_teardown_intr(dev, sc->xl_irq, sc->xl_intrhand);
 	if (sc->xl_irq)
-		bus_release_resource(dev, SYS_RES_IRQ, 0, sc->xl_irq);
+		bus_release_resource(dev, sc->xl_irq);
 	if (sc->xl_fres != NULL)
-		bus_release_resource(dev, SYS_RES_MEMORY,
-		    XL_PCI_FUNCMEM, sc->xl_fres);
+		bus_release_resource(dev, sc->xl_fres);
 	if (sc->xl_res)
-		bus_release_resource(dev, res, rid, sc->xl_res);
+		bus_release_resource(dev, sc->xl_res);
 
 	if (ifp)
 		if_free(ifp);

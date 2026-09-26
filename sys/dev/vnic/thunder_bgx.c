@@ -131,7 +131,6 @@ thunder_bgx_attach(device_t dev)
 	struct bgx *bgx;
 	uint8_t lmacid;
 	int err;
-	int rid;
 	struct lmac *lmac;
 
 	bgx = malloc(sizeof(*bgx), M_BGX, (M_WAITOK | M_ZERO));
@@ -142,9 +141,8 @@ thunder_bgx_attach(device_t dev)
 	/* Enable bus mastering */
 	pci_enable_busmaster(dev);
 	/* Allocate resources - configuration registers */
-	rid = PCIR_BAR(PCI_CFG_REG_BAR_NUM);
-	bgx->reg_base = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
-	    RF_ACTIVE);
+	bgx->reg_base = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
+	    PCIR_BAR(PCI_CFG_REG_BAR_NUM), RF_ACTIVE);
 	if (bgx->reg_base == NULL) {
 		device_printf(dev, "Could not allocate CSR memory space\n");
 		err = ENXIO;
@@ -178,8 +176,7 @@ thunder_bgx_attach(device_t dev)
 
 err_free_res:
 	bgx_vnic[bgx->bgx_id] = NULL;
-	bus_release_resource(dev, SYS_RES_MEMORY,
-	    rman_get_rid(bgx->reg_base), bgx->reg_base);
+	bus_release_resource(dev, bgx->reg_base);
 err_disable_device:
 	free(bgx, M_BGX);
 	pci_disable_busmaster(dev);
@@ -201,8 +198,7 @@ thunder_bgx_detach(device_t dev)
 		bgx_lmac_disable(bgx, lmacid);
 
 	bgx_vnic[bgx->bgx_id] = NULL;
-	bus_release_resource(dev, SYS_RES_MEMORY,
-	    rman_get_rid(bgx->reg_base), bgx->reg_base);
+	bus_release_resource(dev, bgx->reg_base);
 	free(bgx, M_BGX);
 	pci_disable_busmaster(dev);
 

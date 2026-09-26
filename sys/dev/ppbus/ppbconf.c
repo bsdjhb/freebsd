@@ -380,7 +380,7 @@ static int
 ppbus_attach(device_t dev)
 {
 	struct ppb_data *ppb = device_get_softc(dev);
-	int error, rid;
+	int error;
 
 	error = BUS_READ_IVAR(device_get_parent(dev), dev, PPC_IVAR_LOCK,
 	    (uintptr_t *)&ppb->ppc_lock);
@@ -389,8 +389,7 @@ ppbus_attach(device_t dev)
 		return (error);
 	}
 
-	rid = 0;
-	ppb->ppc_irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	ppb->ppc_irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_SHAREABLE);
 	if (ppb->ppc_irq_res != NULL) {
 		mtx_lock(ppb->ppc_lock);

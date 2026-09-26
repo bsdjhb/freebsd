@@ -80,19 +80,14 @@ struct sc_info {
 	struct resource		*enh_reg;
 	bus_space_tag_t		enh_st;
 	bus_space_handle_t	enh_sh;
-	int			enh_type;
-	int			enh_rid;
 
 	/* DMA configuration */
 	struct resource		*dmaa_reg, *dmac_reg;
 	bus_space_tag_t		dmaa_st, dmac_st;
 	bus_space_handle_t	dmaa_sh, dmac_sh;
-	int			dmaa_type, dmac_type;
-	int			dmaa_rid, dmac_rid;
 
 	/* Interrupt resources */
 	struct resource		*irq;
-	int			irqid;
 	void			*ih;
 
 	/* User configurable buffer size */
@@ -737,10 +732,8 @@ sv_attach(device_t dev) {
                               "-- setting to D0\n", pci_get_powerstate(dev));
                 pci_set_powerstate(dev, PCI_POWERSTATE_D0);
         }
-	sc->enh_rid  = SV_PCI_ENHANCED;
-	sc->enh_type = SYS_RES_IOPORT;
-	sc->enh_reg  = bus_alloc_resource_any(dev, sc->enh_type,
-					      &sc->enh_rid, RF_ACTIVE);
+	sc->enh_reg  = bus_alloc_resource_any(dev, SYS_RES_IOPORT,
+					      SV_PCI_ENHANCED, RF_ACTIVE);
 	if (sc->enh_reg == NULL) {
 		device_printf(dev, "sv_attach: cannot allocate enh\n");
 		return ENXIO;
@@ -758,8 +751,7 @@ sv_attach(device_t dev) {
 	pci_write_config(dev, SV_PCI_DMAC, 0, 4);
 
 	/* Register IRQ handler */
-	sc->irqid = 0;
-        sc->irq   = bus_alloc_resource_any(dev, SYS_RES_IRQ, &sc->irqid,
+        sc->irq   = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 					   RF_ACTIVE | RF_SHAREABLE);
         if (!sc->irq ||
 	    snd_setup_intr(dev, sc->irq, 0, sv_intr, sc, &sc->ih)) {
@@ -832,10 +824,8 @@ sv_attach(device_t dev) {
 	bus_set_resource(dev, SYS_RES_IOPORT, SV_PCI_DMAC, sdmac, SV_PCI_DMAC_SIZE);
 
 	/* Cache resource short-cuts for dma_a */
-	sc->dmaa_rid = SV_PCI_DMAA;
-	sc->dmaa_type = SYS_RES_IOPORT;
-	sc->dmaa_reg  = bus_alloc_resource_any(dev, sc->dmaa_type,
-					       &sc->dmaa_rid, RF_ACTIVE);
+	sc->dmaa_reg  = bus_alloc_resource_any(dev, SYS_RES_IOPORT,
+					       SV_PCI_DMAA, RF_ACTIVE);
 	if (sc->dmaa_reg == NULL) {
 		device_printf(dev, "sv_attach: cannot allocate dmaa\n");
 		goto fail;
@@ -850,10 +840,8 @@ sv_attach(device_t dev) {
 	DEB(printf("dmaa: 0x%x 0x%x\n", data, pci_read_config(dev, SV_PCI_DMAA, 4)));
 
 	/* Cache resource short-cuts for dma_c */
-	sc->dmac_rid = SV_PCI_DMAC;
-	sc->dmac_type = SYS_RES_IOPORT;
-	sc->dmac_reg  = bus_alloc_resource_any(dev, sc->dmac_type,
-					       &sc->dmac_rid, RF_ACTIVE);
+	sc->dmac_reg  = bus_alloc_resource_any(dev, SYS_RES_IOPORT,
+					       SV_PCI_DMAC, RF_ACTIVE);
 	if (sc->dmac_reg == NULL) {
 		device_printf(dev, "sv_attach: cannot allocate dmac\n");
 		goto fail;
@@ -891,13 +879,13 @@ sv_attach(device_t dev) {
         if (sc->ih)
 		bus_teardown_intr(dev, sc->irq, sc->ih);
         if (sc->irq)
-		bus_release_resource(dev, SYS_RES_IRQ, sc->irqid, sc->irq);
+		bus_release_resource(dev, sc->irq);
 	if (sc->enh_reg)
-		bus_release_resource(dev, sc->enh_type, sc->enh_rid, sc->enh_reg);
+		bus_release_resource(dev, sc->enh_reg);
 	if (sc->dmaa_reg)
-		bus_release_resource(dev, sc->dmaa_type, sc->dmaa_rid, sc->dmaa_reg);
+		bus_release_resource(dev, sc->dmaa_reg);
 	if (sc->dmac_reg)
-		bus_release_resource(dev, sc->dmac_type, sc->dmac_rid, sc->dmac_reg);
+		bus_release_resource(dev, sc->dmac_reg);
 	return ENXIO;
 }
 
@@ -915,10 +903,10 @@ sv_detach(device_t dev) {
 
 	bus_dma_tag_destroy(sc->parent_dmat);
 	bus_teardown_intr(dev, sc->irq, sc->ih);
-	bus_release_resource(dev, SYS_RES_IRQ, sc->irqid, sc->irq);
-	bus_release_resource(dev, sc->enh_type, sc->enh_rid, sc->enh_reg);
-	bus_release_resource(dev, sc->dmaa_type, sc->dmaa_rid, sc->dmaa_reg);
-	bus_release_resource(dev, sc->dmac_type, sc->dmac_rid, sc->dmac_reg);
+	bus_release_resource(dev, sc->irq);
+	bus_release_resource(dev, sc->enh_reg);
+	bus_release_resource(dev, sc->dmaa_reg);
+	bus_release_resource(dev, sc->dmac_reg);
 
 	free(sc, M_DEVBUF);
 

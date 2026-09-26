@@ -104,7 +104,6 @@ struct ocs_softc {
 	uint32_t		instance_index;
 	const char		*desc;
 
-	uint32_t		irqid;
 	struct resource		*irq;
 	void			*tag;
 

@@ -148,14 +148,12 @@ qcom_gcc_attach(device_t dev)
 		return (ENXIO);
 	}
 
-	sc->reg_rid = 0;
-
 	if (mem_sz != 0)
-		sc->reg = bus_alloc_resource_anywhere(dev, SYS_RES_MEMORY,
-		    &sc->reg_rid, mem_sz, RF_ACTIVE);
+		sc->reg = bus_alloc_resource_anywhere(dev, SYS_RES_MEMORY, 0,
+		    mem_sz, RF_ACTIVE);
 	else
-		sc->reg = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-		    &sc->reg_rid, RF_ACTIVE);
+		sc->reg = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
+		    RF_ACTIVE);
 
 	if (sc->reg == NULL) {
 		device_printf(dev, "Couldn't allocate memory resource!\n");
@@ -199,8 +197,7 @@ qcom_gcc_detach(device_t dev)
 	 */
 
 	if (sc->reg != NULL) {
-		bus_release_resource(sc->dev, SYS_RES_MEMORY,
-		    sc->reg_rid, sc->reg);
+		bus_release_resource(sc->dev, sc->reg);
 	}
 	return (0);
 }

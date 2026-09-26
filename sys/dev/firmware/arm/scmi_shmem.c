@@ -86,14 +86,12 @@ shmem_attach(device_t dev)
 {
 	struct shmem_softc *sc;
 	phandle_t node;
-	int rid;
 
 	node = ofw_bus_get_node(dev);
 	sc = device_get_softc(dev);
 	sc->dev = dev;
 
-	rid = 0;
-	sc->res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	sc->res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 	    RF_ACTIVE | RF_SHAREABLE);
 
 	atomic_store_rel_int(&sc->inflight, INFLIGHT_NONE);
@@ -109,7 +107,7 @@ shmem_detach(device_t dev)
 	struct shmem_softc *sc;
 
 	sc = device_get_softc(dev);
-	bus_release_resource(dev, SYS_RES_MEMORY, 0, sc->res);
+	bus_release_resource(dev, sc->res);
 	return (0);
 }
 

@@ -198,7 +198,7 @@ mlx_free(struct mlx_softc *sc)
 
     /* disconnect the interrupt handler */
     if (sc->mlx_irq != NULL)
-	bus_release_resource(sc->mlx_dev, SYS_RES_IRQ, 0, sc->mlx_irq);
+	bus_release_resource(sc->mlx_dev, sc->mlx_irq);
 
     /* destroy the parent DMA tag */
     if (sc->mlx_parent_dmat)
@@ -206,7 +206,7 @@ mlx_free(struct mlx_softc *sc)
 
     /* release the register window mapping */
     if (sc->mlx_mem != NULL)
-	bus_release_resource(sc->mlx_dev, sc->mlx_mem_type, sc->mlx_mem_rid, sc->mlx_mem);
+	bus_release_resource(sc->mlx_dev, sc->mlx_mem);
 
     /* free controller enquiry data */
     if (sc->mlx_enq2 != NULL)
@@ -303,7 +303,7 @@ int
 mlx_attach(struct mlx_softc *sc)
 {
     struct mlx_enquiry_old	*meo;
-    int				rid, error, fwminor, hscode, hserror, hsparam1, hsparam2, hsmsg;
+    int				error, fwminor, hscode, hserror, hsparam1, hsparam2, hsmsg;
 
     debug_called(1);
 
@@ -375,8 +375,7 @@ mlx_attach(struct mlx_softc *sc)
     /* 
      * Allocate and connect our interrupt.
      */
-    rid = 0;
-    sc->mlx_irq = bus_alloc_resource_any(sc->mlx_dev, SYS_RES_IRQ, &rid,
+    sc->mlx_irq = bus_alloc_resource_any(sc->mlx_dev, SYS_RES_IRQ, 0,
         RF_SHAREABLE | RF_ACTIVE);
     if (sc->mlx_irq == NULL) {
 	device_printf(sc->mlx_dev, "can't allocate interrupt\n");

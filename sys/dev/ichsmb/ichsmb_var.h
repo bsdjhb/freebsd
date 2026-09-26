@@ -50,9 +50,7 @@ struct ichsmb_softc {
 	device_t		dev;		/* this device */
 	device_t		smb;		/* smb device */
 	struct resource		*io_res;        /* i/o port resource */
-	int			io_rid;         /* i/o port bus id */
 	struct resource		*irq_res;       /* interrupt resource */
-	int			irq_rid;        /* interrupt bus id */
 	void			*irq_handle;    /* handle for interrupt code */
 	uint32_t		features;	/* supported device features */
 

@@ -504,12 +504,11 @@ vtpci_alloc_interrupt(struct vtpci_common *cn, int rid, int flags,
 {
 	struct resource *irq;
 
-	irq = bus_alloc_resource_any(cn->vtpci_dev, SYS_RES_IRQ, &rid, flags);
+	irq = bus_alloc_resource_any(cn->vtpci_dev, SYS_RES_IRQ, rid, flags);
 	if (irq == NULL)
 		return (ENXIO);
 
 	intr->vti_irq = irq;
-	intr->vti_rid = rid;
 
 	return (0);
 }
@@ -527,10 +526,8 @@ vtpci_free_interrupt(struct vtpci_common *cn, struct vtpci_interrupt *intr)
 	}
 
 	if (intr->vti_irq != NULL) {
-		bus_release_resource(dev, SYS_RES_IRQ, intr->vti_rid,
-		    intr->vti_irq);
+		bus_release_resource(dev, intr->vti_irq);
 		intr->vti_irq = NULL;
-		intr->vti_rid = -1;
 	}
 }
 

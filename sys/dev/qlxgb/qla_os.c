@@ -256,8 +256,7 @@ qla_pci_attach(device_t dev)
 
 	pci_enable_busmaster(dev);
 
-	ha->reg_rid = PCIR_BAR(0);
-	ha->pci_reg = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &ha->reg_rid,
+	ha->pci_reg = bus_alloc_resource_any(dev, SYS_RES_MEMORY, PCIR_BAR(0),
 				RF_ACTIVE);
 
         if (ha->pci_reg == NULL) {
@@ -301,12 +300,10 @@ qla_pci_attach(device_t dev)
 		device_get_nameunit(ha->pci_dev));
 
         for (i = 0; i < ha->msix_count; i++) {
-                ha->irq_vec[i].irq_rid = i+1;
                 ha->irq_vec[i].ha = ha;
 
                 ha->irq_vec[i].irq = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-                                        &ha->irq_vec[i].irq_rid,
-                                        (RF_ACTIVE | RF_SHAREABLE));
+                                        i + 1, (RF_ACTIVE | RF_SHAREABLE));
 
                 if (ha->irq_vec[i].irq == NULL) {
                         device_printf(dev, "could not allocate interrupt\n");
@@ -486,9 +483,7 @@ qla_release(qla_host_t *ha)
 			(void)bus_teardown_intr(dev, ha->irq_vec[i].irq,
 				ha->irq_vec[i].handle);
 		if (ha->irq_vec[i].irq)
-			(void) bus_release_resource(dev, SYS_RES_IRQ,
-				ha->irq_vec[i].irq_rid,
-				ha->irq_vec[i].irq);
+			(void) bus_release_resource(dev, ha->irq_vec[i].irq);
 	}
 	if (ha->msix_count)
 		pci_release_msi(dev);
@@ -501,8 +496,7 @@ qla_release(qla_host_t *ha)
 	}
 
         if (ha->pci_reg)
-                (void) bus_release_resource(dev, SYS_RES_MEMORY, ha->reg_rid,
-				ha->pci_reg);
+                (void) bus_release_resource(dev, ha->pci_reg);
 }
 
 /*

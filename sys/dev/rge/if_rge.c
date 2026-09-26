@@ -212,7 +212,7 @@ rge_attach(device_t dev)
 	struct rge_softc *sc;
 	struct rge_queues *q;
 	uint32_t hwrev, reg;
-	int i, rid;
+	int i;
 	int error;
 	int msic;
 
@@ -239,8 +239,7 @@ rge_attach(device_t dev)
 	 * To simplify bring-up, I'm going to request resources for the first
 	 * MMIO BAR (BAR2) which should be a 32 bit BAR.
 	 */
-	rid = PCIR_BAR(2);
-	sc->sc_bres = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	sc->sc_bres = bus_alloc_resource_any(dev, SYS_RES_MEMORY, PCIR_BAR(2),
 	    RF_ACTIVE);
 	if (sc->sc_bres == NULL) {
 		RGE_PRINT_ERROR(sc,
@@ -295,12 +294,12 @@ rge_attach(device_t dev)
 	/*
 	 * Allocate interrupt entries.
 	 */
-	for (i = 0, rid = 1; i < RGE_MSI_MESSAGES; i++, rid++) {
+	for (i = 0; i < RGE_MSI_MESSAGES; i++) {
 		sc->sc_irq[i] = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-		    &rid, RF_ACTIVE);
+		    i + 1, RF_ACTIVE);
 		if (sc->sc_irq[i] == NULL) {
 			RGE_PRINT_ERROR(sc, "%s: couldn't allocate MSI %d",
-			    __func__, rid);
+			    __func__, i);
 			goto fail;
 		}
 	}
@@ -583,7 +582,7 @@ static int
 rge_detach(device_t dev)
 {
 	struct rge_softc *sc = device_get_softc(dev);
-	int i, rid;
+	int i;
 
 	/* global flag, detaching */
 	RGE_LOCK(sc);
@@ -661,10 +660,9 @@ rge_detach(device_t dev)
 	}
 
 	/* Free interrupt resources */
-	for (i = 0, rid = 1; i < RGE_MSI_MESSAGES; i++, rid++) {
+	for (i = 0; i < RGE_MSI_MESSAGES; i++) {
 		if (sc->sc_irq[i] != NULL) {
-			bus_release_resource(sc->sc_dev, SYS_RES_IRQ,
-			    rid, sc->sc_irq[i]);
+			bus_release_resource(sc->sc_dev, sc->sc_irq[i]);
 			sc->sc_irq[i] = NULL;
 		}
 	}
@@ -676,8 +674,7 @@ rge_detach(device_t dev)
 	if (sc->sc_bres) {
 		RGE_DPRINTF(sc, RGE_DEBUG_SETUP, "%s: release mmio\n",
 		    __func__);
-		bus_release_resource(dev, SYS_RES_MEMORY,
-		    rman_get_rid(sc->sc_bres), sc->sc_bres);
+		bus_release_resource(dev, sc->sc_bres);
 		sc->sc_bres = NULL;
 	}
 

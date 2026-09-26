@@ -81,7 +81,6 @@ struct via_info {
 	bus_addr_t sgd_addr;
 
 	struct resource *reg, *irq;
-	int regid, irqid;
 	void *ih;
 	struct ac97_info *codec;
 
@@ -509,9 +508,8 @@ via_attach(device_t dev)
 		DELAY(5000);
 	}
 
-	via->regid = PCIR_BAR(0);
 	via->reg = bus_alloc_resource_any(dev, SYS_RES_IOPORT,
-		&via->regid, RF_ACTIVE);
+		PCIR_BAR(0), RF_ACTIVE);
 	if (!via->reg) {
 		device_printf(dev, "cannot allocate bus resource.");
 		goto bad;
@@ -521,8 +519,7 @@ via_attach(device_t dev)
 
 	via->bufsz = pcm_getbuffersize(dev, 4096, VIA_DEFAULT_BUFSZ, 65536);
 
-	via->irqid = 0;
-	via->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &via->irqid,
+	via->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 		RF_ACTIVE | RF_SHAREABLE);
 	if (!via->irq || snd_setup_intr(dev, via->irq, INTR_MPSAFE, via_intr, via, &via->ih)) {
 		device_printf(dev, "unable to map interrupt\n");
@@ -594,9 +591,9 @@ via_attach(device_t dev)
 	return 0;
 bad:
 	if (via->codec) ac97_destroy(via->codec);
-	if (via->reg) bus_release_resource(dev, SYS_RES_IOPORT, via->regid, via->reg);
+	if (via->reg) bus_release_resource(dev, via->reg);
 	if (via->ih) bus_teardown_intr(dev, via->irq, via->ih);
-	if (via->irq) bus_release_resource(dev, SYS_RES_IRQ, via->irqid, via->irq);
+	if (via->irq) bus_release_resource(dev, via->irq);
 	if (via->parent_dmat) bus_dma_tag_destroy(via->parent_dmat);
 	if (via->sgd_addr) bus_dmamap_unload(via->sgd_dmat, via->sgd_dmamap);
 	if (via->sgd_table) bus_dmamem_free(via->sgd_dmat, via->sgd_table, via->sgd_dmamap);
@@ -617,9 +614,9 @@ via_detach(device_t dev)
 		return r;
 
 	via = pcm_getdevinfo(dev);
-	bus_release_resource(dev, SYS_RES_IOPORT, via->regid, via->reg);
+	bus_release_resource(dev, via->reg);
 	bus_teardown_intr(dev, via->irq, via->ih);
-	bus_release_resource(dev, SYS_RES_IRQ, via->irqid, via->irq);
+	bus_release_resource(dev, via->irq);
 	bus_dma_tag_destroy(via->parent_dmat);
 	bus_dmamap_unload(via->sgd_dmat, via->sgd_dmamap);
 	bus_dmamem_free(via->sgd_dmat, via->sgd_table, via->sgd_dmamap);

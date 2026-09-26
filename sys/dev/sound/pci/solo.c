@@ -822,31 +822,31 @@ ess_release_resources(struct ess_info *sc, device_t dev)
 	if (sc->irq) {
 		if (sc->ih)
 			bus_teardown_intr(dev, sc->irq, sc->ih);
-		bus_release_resource(dev, SYS_RES_IRQ, 0, sc->irq);
+		bus_release_resource(dev, sc->irq);
 		sc->irq = NULL;
 	}
 	if (sc->io) {
-		bus_release_resource(dev, SYS_RES_IOPORT, PCIR_BAR(0), sc->io);
+		bus_release_resource(dev, sc->io);
 		sc->io = NULL;
 	}
 
 	if (sc->sb) {
-		bus_release_resource(dev, SYS_RES_IOPORT, PCIR_BAR(1), sc->sb);
+		bus_release_resource(dev, sc->sb);
 		sc->sb = NULL;
 	}
 
 	if (sc->vc) {
-		bus_release_resource(dev, SYS_RES_IOPORT, PCIR_BAR(2), sc->vc);
+		bus_release_resource(dev, sc->vc);
 		sc->vc = NULL;
 	}
 
 	if (sc->mpu) {
-		bus_release_resource(dev, SYS_RES_IOPORT, PCIR_BAR(3), sc->mpu);
+		bus_release_resource(dev, sc->mpu);
 		sc->mpu = NULL;
 	}
 
 	if (sc->gp) {
-		bus_release_resource(dev, SYS_RES_IOPORT, PCIR_BAR(4), sc->gp);
+		bus_release_resource(dev, sc->gp);
 		sc->gp = NULL;
 	}
 
@@ -863,25 +863,22 @@ ess_release_resources(struct ess_info *sc, device_t dev)
 static int
 ess_alloc_resources(struct ess_info *sc, device_t dev)
 {
-	int rid;
+	sc->io = bus_alloc_resource_any(dev, SYS_RES_IOPORT, PCIR_BAR(0),
+	    RF_ACTIVE);
 
-	rid = PCIR_BAR(0);
-	sc->io = bus_alloc_resource_any(dev, SYS_RES_IOPORT, &rid, RF_ACTIVE);
+	sc->sb = bus_alloc_resource_any(dev, SYS_RES_IOPORT, PCIR_BAR(1),
+	    RF_ACTIVE);
 
-	rid = PCIR_BAR(1);
-	sc->sb = bus_alloc_resource_any(dev, SYS_RES_IOPORT, &rid, RF_ACTIVE);
+	sc->vc = bus_alloc_resource_any(dev, SYS_RES_IOPORT, PCIR_BAR(2),
+	    RF_ACTIVE);
 
-	rid = PCIR_BAR(2);
-	sc->vc = bus_alloc_resource_any(dev, SYS_RES_IOPORT, &rid, RF_ACTIVE);
+	sc->mpu = bus_alloc_resource_any(dev, SYS_RES_IOPORT, PCIR_BAR(3),
+	    RF_ACTIVE);
 
-	rid = PCIR_BAR(3);
-	sc->mpu = bus_alloc_resource_any(dev, SYS_RES_IOPORT, &rid, RF_ACTIVE);
+	sc->gp = bus_alloc_resource_any(dev, SYS_RES_IOPORT, PCIR_BAR(4),
+	    RF_ACTIVE);
 
-	rid = PCIR_BAR(4);
-	sc->gp = bus_alloc_resource_any(dev, SYS_RES_IOPORT, &rid, RF_ACTIVE);
-
-	rid = 0;
-	sc->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 		RF_ACTIVE | RF_SHAREABLE);
 
 	mtx_init(&sc->lock, device_get_nameunit(dev), "snd_solo softc",

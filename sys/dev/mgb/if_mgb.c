@@ -444,7 +444,7 @@ mgb_attach_pre(if_ctx_t ctx)
 	rid = pci_msix_pba_bar(sc->dev);
 	if (rid != scctx->isc_msix_bar) {
 		sc->pba = bus_alloc_resource_any(sc->dev, SYS_RES_MEMORY,
-		    &rid, RF_ACTIVE);
+		    rid, RF_ACTIVE);
 		if (sc->pba == NULL) {
 			error = ENXIO;
 			device_printf(sc->dev, "Failed to setup PBA BAR\n");
@@ -512,8 +512,7 @@ mgb_detach(if_ctx_t ctx)
 	bus_generic_detach(sc->dev);
 
 	if (sc->pba != NULL)
-		error = bus_release_resource(sc->dev, SYS_RES_MEMORY,
-		    rman_get_rid(sc->pba), sc->pba);
+		error = bus_release_resource(sc->dev, sc->pba);
 	sc->pba = NULL;
 
 	error = mgb_release_regs(sc);
@@ -1232,12 +1231,9 @@ mgb_test_bar(struct mgb_softc *sc)
 static int
 mgb_alloc_regs(struct mgb_softc *sc)
 {
-	int rid;
-
-	rid = PCIR_BAR(MGB_BAR);
 	pci_enable_busmaster(sc->dev);
 	sc->regs = bus_alloc_resource_any(sc->dev, SYS_RES_MEMORY,
-	    &rid, RF_ACTIVE);
+	    PCIR_BAR(MGB_BAR), RF_ACTIVE);
 	if (sc->regs == NULL)
 		 return (ENXIO);
 
@@ -1250,8 +1246,7 @@ mgb_release_regs(struct mgb_softc *sc)
 	int error = 0;
 
 	if (sc->regs != NULL)
-		error = bus_release_resource(sc->dev, SYS_RES_MEMORY,
-		    rman_get_rid(sc->regs), sc->regs);
+		error = bus_release_resource(sc->dev, sc->regs);
 	sc->regs = NULL;
 	pci_disable_busmaster(sc->dev);
 	return (error);

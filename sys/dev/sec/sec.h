@@ -194,7 +194,6 @@ struct sec_softc {
 	struct sec_dma_mem	sc_lt_dmem;	/* link tables DMA memory */
 
 	struct resource		*sc_rres;	/* register resource */
-        int			sc_rrid;	/* register rid */
 	struct {
 		bus_space_tag_t	bst;
 		bus_space_handle_t bsh;
@@ -202,11 +201,9 @@ struct sec_softc {
 
 	struct resource		*sc_pri_ires;	/* primary irq resource */
 	void			*sc_pri_ihand;	/* primary irq handler */
-	int			sc_pri_irid;	/* primary irq resource id */
 
 	struct resource		*sc_sec_ires;	/* secondary irq resource */
 	void			*sc_sec_ihand;	/* secondary irq handler */
-	int			sc_sec_irid;	/* secondary irq resource id */
 };
 
 /* Locking macros */

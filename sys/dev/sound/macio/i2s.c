@@ -187,7 +187,7 @@ i2s_attach(device_t self)
 	struct i2s_softc	*sc;
 	struct resource		*dbdma_irq;
 	void			*dbdma_ih;
-	int			 rid, oirq, err;
+	int			 oirq, err;
 	phandle_t		 port;
 
 	sc = malloc(sizeof(*sc), M_DEVBUF, M_WAITOK | M_ZERO);
@@ -205,22 +205,19 @@ i2s_attach(device_t self)
 	mtx_init(&sc->port_mtx, "port_mtx", NULL, MTX_DEF);
 
 	/* Map the controller register space. */
-	rid = 0;
-	sc->reg = bus_alloc_resource_any(self, SYS_RES_MEMORY, &rid, RF_ACTIVE);
+	sc->reg = bus_alloc_resource_any(self, SYS_RES_MEMORY, 0, RF_ACTIVE);
 	if (sc->reg == NULL)
 		return ENXIO;
 
 	/* Map the DBDMA channel register space. */
-	rid = 1;
-	sc->aoa.sc_odma = bus_alloc_resource_any(self, SYS_RES_MEMORY, &rid,
+	sc->aoa.sc_odma = bus_alloc_resource_any(self, SYS_RES_MEMORY, 1,
 	    RF_ACTIVE);
 	if (sc->aoa.sc_odma == NULL)
 		return ENXIO;
 
 	/* Establish the DBDMA channel edge-triggered interrupt. */
-	rid = 1;
-	dbdma_irq = bus_alloc_resource_any(self, SYS_RES_IRQ,
-	    &rid, RF_SHAREABLE | RF_ACTIVE);
+	dbdma_irq = bus_alloc_resource_any(self, SYS_RES_IRQ, 1,
+	    RF_SHAREABLE | RF_ACTIVE);
 	if (dbdma_irq == NULL)
 		return (ENXIO);
 
@@ -358,12 +355,12 @@ aoagpio_attach(device_t gpio)
 	struct aoagpio_softc	*sc;
 	struct resource		*r;
 	void			*cookie;
-	int			 irq, rid = 0;
+	int			 irq;
 
 	sc = device_get_softc(gpio);
 
 	if ((1 << sc->ctrl) & GPIO_CTRL_EXTINT_SET) {
-		r = bus_alloc_resource_any(gpio, SYS_RES_IRQ, &rid, RF_ACTIVE);
+		r = bus_alloc_resource_any(gpio, SYS_RES_IRQ, 0, RF_ACTIVE);
 		if (r == NULL)
 			return (ENXIO);
 

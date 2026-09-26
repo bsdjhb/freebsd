@@ -640,7 +640,7 @@ rl_attach(device_t dev)
 	const struct rl_type	*t;
 	struct sysctl_ctx_list	*ctx;
 	struct sysctl_oid_list	*children;
-	int			error = 0, hwrev, i, phy, rid;
+	int			error = 0, hwrev, i, phy;
 	int			prefer_iomap, unit;
 	uint16_t		rl_did = 0;
 	char			tn[32];
@@ -676,16 +676,12 @@ rl_attach(device_t dev)
 	snprintf(tn, sizeof(tn), "dev.rl.%d.prefer_iomap", unit);
 	TUNABLE_INT_FETCH(tn, &prefer_iomap);
 	if (prefer_iomap) {
-		sc->rl_res_id = PCIR_BAR(0);
-		sc->rl_res_type = SYS_RES_IOPORT;
-		sc->rl_res = bus_alloc_resource_any(dev, sc->rl_res_type,
-		    &sc->rl_res_id, RF_ACTIVE);
+		sc->rl_res = bus_alloc_resource_any(dev, SYS_RES_IOPORT,
+		    PCIR_BAR(0), RF_ACTIVE);
 	}
 	if (prefer_iomap == 0 || sc->rl_res == NULL) {
-		sc->rl_res_id = PCIR_BAR(1);
-		sc->rl_res_type = SYS_RES_MEMORY;
-		sc->rl_res = bus_alloc_resource_any(dev, sc->rl_res_type,
-		    &sc->rl_res_id, RF_ACTIVE);
+		sc->rl_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
+		    PCIR_BAR(1), RF_ACTIVE);
 	}
 	if (sc->rl_res == NULL) {
 		device_printf(dev, "couldn't map ports/memory\n");
@@ -709,8 +705,7 @@ rl_attach(device_t dev)
 	sc->rl_bhandle = rman_get_bushandle(sc->rl_res);
 
 	/* Allocate interrupt */
-	rid = 0;
-	sc->rl_irq[0] = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->rl_irq[0] = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_SHAREABLE | RF_ACTIVE);
 
 	if (sc->rl_irq[0] == NULL) {
@@ -886,10 +881,9 @@ rl_detach(device_t dev)
 	if (sc->rl_intrhand[0])
 		bus_teardown_intr(dev, sc->rl_irq[0], sc->rl_intrhand[0]);
 	if (sc->rl_irq[0])
-		bus_release_resource(dev, SYS_RES_IRQ, 0, sc->rl_irq[0]);
+		bus_release_resource(dev, sc->rl_irq[0]);
 	if (sc->rl_res)
-		bus_release_resource(dev, sc->rl_res_type, sc->rl_res_id,
-		    sc->rl_res);
+		bus_release_resource(dev, sc->rl_res);
 
 	if (ifp)
 		if_free(ifp);

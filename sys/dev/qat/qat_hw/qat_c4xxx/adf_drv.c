@@ -192,7 +192,7 @@ adf_attach(device_t dev)
 		bar = &accel_pci_dev->pci_bars[i++];
 		bar->virt_addr = bus_alloc_resource_any(dev,
 							SYS_RES_MEMORY,
-							&rid,
+							rid,
 							RF_ACTIVE);
 		if (!bar->virt_addr) {
 			device_printf(dev, "Failed to map BAR %d\n", bar_nr);

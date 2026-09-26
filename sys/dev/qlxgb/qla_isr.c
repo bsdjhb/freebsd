@@ -351,7 +351,7 @@ qla_isr(void *arg)
 	uint32_t ret;
 
 	ha = ivec->ha;
-	sds_idx = ivec->irq_rid - 1;
+	sds_idx = ivec - ha->irq_vec;
 
 	if (sds_idx >= ha->hw.num_sds_rings) {
 		device_printf(ha->pci_dev, "%s: bogus sds_idx 0x%x\n", __func__,
@@ -388,7 +388,7 @@ qla_rcv(void *context, int pending)
 
 	ha = ivec->ha;
 	hw = &ha->hw;
-	sds_idx = ivec->irq_rid - 1;
+	sds_idx = ivec - ha->irq_vec;
 	ifp = ha->ifp;
 
 	do {

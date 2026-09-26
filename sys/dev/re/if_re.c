@@ -1248,22 +1248,16 @@ re_attach(device_t dev)
 	if (devid == RT_DEVICEID_8169SC)
 		prefer_iomap = 1;
 	if (prefer_iomap == 0) {
-		sc->rl_res_id = PCIR_BAR(1);
-		sc->rl_res_type = SYS_RES_MEMORY;
+		rid = PCIR_BAR(1);
 		/* RTL8168/8101E seems to use different BARs. */
 		if (devid == RT_DEVICEID_8168 || devid == RT_DEVICEID_8101E)
-			sc->rl_res_id = PCIR_BAR(2);
-	} else {
-		sc->rl_res_id = PCIR_BAR(0);
-		sc->rl_res_type = SYS_RES_IOPORT;
+			rid = PCIR_BAR(2);
+		sc->rl_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, rid,
+		    RF_ACTIVE);
 	}
-	sc->rl_res = bus_alloc_resource_any(dev, sc->rl_res_type,
-	    &sc->rl_res_id, RF_ACTIVE);
-	if (sc->rl_res == NULL && prefer_iomap == 0) {
-		sc->rl_res_id = PCIR_BAR(0);
-		sc->rl_res_type = SYS_RES_IOPORT;
-		sc->rl_res = bus_alloc_resource_any(dev, sc->rl_res_type,
-		    &sc->rl_res_id, RF_ACTIVE);
+	if (sc->rl_res == NULL) {
+		sc->rl_res = bus_alloc_resource_any(dev, SYS_RES_IOPORT,
+		    PCIR_BAR(0), RF_ACTIVE);
 	}
 	if (sc->rl_res == NULL) {
 		device_printf(dev, "couldn't map ports/memory\n");
@@ -1291,9 +1285,8 @@ re_attach(device_t dev)
 	/* Prefer MSI-X to MSI. */
 	if (msixc > 0) {
 		msixc = RL_MSI_MESSAGES;
-		rid = PCIR_BAR(4);
 		sc->rl_res_pba = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-		    &rid, RF_ACTIVE);
+		    PCIR_BAR(4), RF_ACTIVE);
 		if (sc->rl_res_pba == NULL) {
 			device_printf(sc->rl_dev,
 			    "could not allocate MSI-X PBA resource\n");
@@ -1309,8 +1302,7 @@ re_attach(device_t dev)
 		}
 		if ((sc->rl_flags & RL_FLAG_MSIX) == 0) {
 			if (sc->rl_res_pba != NULL)
-				bus_release_resource(dev, SYS_RES_MEMORY, rid,
-				    sc->rl_res_pba);
+				bus_release_resource(dev, sc->rl_res_pba);
 			sc->rl_res_pba = NULL;
 			msixc = 0;
 		}
@@ -1338,8 +1330,7 @@ re_attach(device_t dev)
 
 	/* Allocate interrupt */
 	if ((sc->rl_flags & (RL_FLAG_MSI | RL_FLAG_MSIX)) == 0) {
-		rid = 0;
-		sc->rl_irq[0] = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+		sc->rl_irq[0] = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 		    RF_SHAREABLE | RF_ACTIVE);
 		if (sc->rl_irq[0] == NULL) {
 			device_printf(dev, "couldn't allocate IRQ resources\n");
@@ -1347,13 +1338,13 @@ re_attach(device_t dev)
 			goto fail;
 		}
 	} else {
-		for (i = 0, rid = 1; i < RL_MSI_MESSAGES; i++, rid++) {
+		for (i = 0; i < RL_MSI_MESSAGES; i++) {
 			sc->rl_irq[i] = bus_alloc_resource_any(dev,
-			    SYS_RES_IRQ, &rid, RF_ACTIVE);
+			    SYS_RES_IRQ, i + 1, RF_ACTIVE);
 			if (sc->rl_irq[i] == NULL) {
 				device_printf(dev,
 				    "couldn't allocate IRQ resources for "
-				    "message %d\n", rid);
+				    "message %d\n", i);
 				error = ENXIO;
 				goto fail;
 			}
@@ -1778,7 +1769,7 @@ re_detach(device_t dev)
 {
 	struct rl_softc		*sc;
 	if_t ifp;
-	int			i, rid;
+	int			i;
 
 	sc = device_get_softc(dev);
 	ifp = sc->rl_ifp;
@@ -1830,23 +1821,17 @@ re_detach(device_t dev)
 #endif /* DEV_NETMAP */
 		if_free(ifp);
 	}
-	if ((sc->rl_flags & (RL_FLAG_MSI | RL_FLAG_MSIX)) == 0)
-		rid = 0;
-	else
-		rid = 1;
 	if (sc->rl_irq[0] != NULL) {
-		bus_release_resource(dev, SYS_RES_IRQ, rid, sc->rl_irq[0]);
+		bus_release_resource(dev, sc->rl_irq[0]);
 		sc->rl_irq[0] = NULL;
 	}
 	if ((sc->rl_flags & (RL_FLAG_MSI | RL_FLAG_MSIX)) != 0)
 		pci_release_msi(dev);
 	if (sc->rl_res_pba) {
-		rid = PCIR_BAR(4);
-		bus_release_resource(dev, SYS_RES_MEMORY, rid, sc->rl_res_pba);
+		bus_release_resource(dev, sc->rl_res_pba);
 	}
 	if (sc->rl_res)
-		bus_release_resource(dev, sc->rl_res_type, sc->rl_res_id,
-		    sc->rl_res);
+		bus_release_resource(dev, sc->rl_res);
 
 	/* Unload and free the RX DMA ring memory and map */
 

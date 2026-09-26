@@ -225,7 +225,7 @@ ipw_attach(device_t dev)
 	struct ipw_softc *sc = device_get_softc(dev);
 	struct ieee80211com *ic = &sc->sc_ic;
 	uint16_t val;
-	int error, i;
+	int error;
 
 	sc->sc_dev = dev;
 
@@ -240,8 +240,8 @@ ipw_attach(device_t dev)
 	/* enable bus-mastering */
 	pci_enable_busmaster(dev);
 
-	i = PCIR_BAR(0);
-	sc->mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &i, RF_ACTIVE);
+	sc->mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY, PCIR_BAR(0),
+	    RF_ACTIVE);
 	if (sc->mem == NULL) {
 		device_printf(dev, "could not allocate memory resource\n");
 		goto fail;
@@ -250,8 +250,7 @@ ipw_attach(device_t dev)
 	sc->sc_st = rman_get_bustag(sc->mem);
 	sc->sc_sh = rman_get_bushandle(sc->mem);
 
-	i = 0;
-	sc->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &i,
+	sc->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_ACTIVE | RF_SHAREABLE);
 	if (sc->irq == NULL) {
 		device_printf(dev, "could not allocate interrupt resource\n");
@@ -354,10 +353,9 @@ ipw_attach(device_t dev)
 fail3:
 	ipw_release(sc);
 fail2:
-	bus_release_resource(dev, SYS_RES_IRQ, rman_get_rid(sc->irq), sc->irq);
+	bus_release_resource(dev, sc->irq);
 fail1:
-	bus_release_resource(dev, SYS_RES_MEMORY, rman_get_rid(sc->mem),
-	    sc->mem);
+	bus_release_resource(dev, sc->mem);
 fail:
 	mtx_destroy(&sc->sc_mtx);
 	return ENXIO;
@@ -381,10 +379,9 @@ ipw_detach(device_t dev)
 
 	ipw_release(sc);
 
-	bus_release_resource(dev, SYS_RES_IRQ, rman_get_rid(sc->irq), sc->irq);
+	bus_release_resource(dev, sc->irq);
 
-	bus_release_resource(dev, SYS_RES_MEMORY, rman_get_rid(sc->mem),
-	    sc->mem);
+	bus_release_resource(dev, sc->mem);
 
 	if (sc->sc_firmware != NULL) {
 		firmware_put(sc->sc_firmware, FIRMWARE_UNLOAD);

@@ -831,8 +831,7 @@ oce_alloc_intr(POCE_SOFTC sc, int vector, void (*isr) (void *arg, int pending))
 		rr = 0;
 	ii->intr_res = bus_alloc_resource_any(sc->dev,
 					      SYS_RES_IRQ,
-					      &rr, RF_ACTIVE|RF_SHAREABLE);
-	ii->irq_rr = rr;
+					      rr, RF_ACTIVE|RF_SHAREABLE);
 	if (ii->intr_res == NULL) {
 		device_printf(sc->dev,
 			  "Could not allocate interrupt\n");
@@ -873,9 +872,7 @@ oce_intr_free(POCE_SOFTC sc)
 			taskqueue_free(sc->intrs[i].tq);
 		
 		if (sc->intrs[i].intr_res != NULL)
-			bus_release_resource(sc->dev, SYS_RES_IRQ,
-						sc->intrs[i].irq_rr,
-						sc->intrs[i].intr_res);
+			bus_release_resource(sc->dev, sc->intrs[i].intr_res);
 		sc->intrs[i].tag = NULL;
 		sc->intrs[i].intr_res = NULL;
 	}

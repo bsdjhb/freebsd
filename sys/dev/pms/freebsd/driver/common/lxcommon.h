@@ -412,7 +412,6 @@ typedef struct _ag_card_info {
 #endif
 #ifdef PMC_SPC
   struct resource    *pciMemBaseRscSpc[PCI_NUMBER_BARS];
-  int                pciMemBaseRIDSpc[PCI_NUMBER_BARS];
   U32_64             pciMemBaseSpc[PCI_NUMBER_BARS];  // PCI MEMBASE, physical
   caddr_t            pciMemVirtAddrSpc[PCI_NUMBER_BARS];//PCI MEMBASE, virt ptr
   U32                pciMemSizeSpc[PCI_NUMBER_BARS]; // PCI MEMBASE memory size

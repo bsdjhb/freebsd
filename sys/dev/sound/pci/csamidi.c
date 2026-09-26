@@ -56,7 +56,6 @@
 /* device private data */
 struct csa_midi_softc {
 	/* hardware resources */
-	int		io_rid;		/* io rid */
 	struct resource	*io;		/* io */
 
 	struct mtx	mtx;
@@ -192,9 +191,8 @@ midicsa_attach(device_t dev)
 	scp->dev = dev;
 
 	/* allocate the required resources */
-	scp->io_rid = PCIR_BAR(0);
 	scp->io = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-	    &scp->io_rid, RF_ACTIVE);
+	    PCIR_BAR(0), RF_ACTIVE);
 	if (scp->io == NULL)
 		goto err0;
 
@@ -217,7 +215,7 @@ midicsa_attach(device_t dev)
 
 	return (0);
 err1:
-	bus_release_resource(dev, SYS_RES_MEMORY, scp->io_rid, scp->io);
+	bus_release_resource(dev, scp->io);
 	scp->io = NULL;
 err0:
 	return (rc);
@@ -234,8 +232,7 @@ midicsa_detach(device_t dev)
 	if (rc)
 		return (rc);
 	if (scp->io != NULL) {
-		bus_release_resource(dev, SYS_RES_MEMORY, scp->io_rid,
-		    scp->io);
+		bus_release_resource(dev, scp->io);
 		scp->io = NULL;
 	}
 	mtx_destroy(&scp->mtx);

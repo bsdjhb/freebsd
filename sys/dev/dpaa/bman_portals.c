@@ -161,12 +161,11 @@ bman_portal_detach(device_t dev)
 	thread_unlock(curthread);
 
 	if (sc->sc_base.sc_ires != NULL)
-		bus_release_resource(dev, SYS_RES_IRQ, 0, sc->sc_base.sc_ires);
+		bus_release_resource(dev, sc->sc_base.sc_ires);
 
 	for (i = 0; i < nitems(sc->sc_base.sc_mres); i++) {
 		if (sc->sc_base.sc_mres[i] != NULL)
-			bus_release_resource(dev, SYS_RES_MEMORY,
-			    i, sc->sc_base.sc_mres[i]);
+			bus_release_resource(dev, sc->sc_base.sc_mres[i]);
 	}
 	thread_lock(curthread);
 	sched_unbind(curthread);

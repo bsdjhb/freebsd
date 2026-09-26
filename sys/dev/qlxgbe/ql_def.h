@@ -100,7 +100,6 @@ struct qla_ivec {
 	void			*ha;
 	struct resource		*irq;
 	void			*handle;
-	int			irq_rid;
 };
 
 typedef struct qla_ivec qla_ivec_t;
@@ -156,14 +155,11 @@ struct qla_host {
 
 	/* register mapping */
 	struct resource		*pci_reg;
-	int			reg_rid;
 	struct resource		*pci_reg1;
-	int			reg_rid1;
 
 	/* interrupts */
 	struct resource         *mbx_irq;
 	void			*mbx_handle;
-	int			mbx_irq_rid;
 
 	int			msix_count;
 

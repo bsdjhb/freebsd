@@ -37,9 +37,7 @@ struct geniiic_softc {
 	device_t	dev;
 	device_t	iicbus;
 	struct resource	*regs_res;
-	int		regs_rid;
 	struct resource	*intr_res;
-	int		intr_rid;
 	void		*intr_handle;
 	int		intr_type;
 	uint32_t	intr_mask;

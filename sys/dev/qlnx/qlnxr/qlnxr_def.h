@@ -235,7 +235,6 @@ struct qlnxr_cnq {
         u64			n_comp;
         __le16			*hw_cons_ptr;
         u8			index;
-	int			irq_rid;
 	struct resource		*irq;
 	void			*irq_handle;
 };

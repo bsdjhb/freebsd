@@ -431,7 +431,7 @@ mpt_pci_attach(device_t dev)
 	 */
 	mpt_io_bar = PCIR_BAR(mpt_io_bar);
 	mpt->pci_pio_reg = bus_alloc_resource_any(dev, SYS_RES_IOPORT,
-	    &mpt_io_bar, RF_ACTIVE);
+	    mpt_io_bar, RF_ACTIVE);
 	if (mpt->pci_pio_reg == NULL) {
 		if (bootverbose) {
 			device_printf(dev,
@@ -444,7 +444,7 @@ mpt_pci_attach(device_t dev)
 
 	mpt_mem_bar = PCIR_BAR(mpt_mem_bar);
 	mpt->pci_reg = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-	    &mpt_mem_bar, RF_ACTIVE);
+	    mpt_mem_bar, RF_ACTIVE);
 	if (mpt->pci_reg == NULL) {
 		if (bootverbose || mpt->is_sas || mpt->pci_pio_reg == NULL) {
 			device_printf(dev,
@@ -478,7 +478,7 @@ mpt_pci_attach(device_t dev)
 		if (iqd == 0 && pci_alloc_msi(dev, &val) == 0)
 			iqd = 1;
 	}
-	mpt->pci_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &iqd,
+	mpt->pci_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, iqd,
 	    RF_ACTIVE | (iqd != 0 ? 0 : RF_SHAREABLE));
 	if (mpt->pci_irq == NULL) {
 		device_printf(dev, "could not allocate interrupt\n");
@@ -575,21 +575,18 @@ mpt_free_bus_resources(struct mpt_softc *mpt)
 	}
 
 	if (mpt->pci_irq) {
-		bus_release_resource(mpt->dev, SYS_RES_IRQ,
-		    rman_get_rid(mpt->pci_irq), mpt->pci_irq);
+		bus_release_resource(mpt->dev, mpt->pci_irq);
 		pci_release_msi(mpt->dev);
 		mpt->pci_irq = NULL;
 	}
 
 	if (mpt->pci_pio_reg) {
-		bus_release_resource(mpt->dev, SYS_RES_IOPORT,
-		    rman_get_rid(mpt->pci_pio_reg), mpt->pci_pio_reg);
+		bus_release_resource(mpt->dev, mpt->pci_pio_reg);
 		mpt->pci_pio_reg = NULL;
 	}
 
 	if (mpt->pci_reg) {
-		bus_release_resource(mpt->dev, SYS_RES_MEMORY,
-		    rman_get_rid(mpt->pci_reg), mpt->pci_reg);
+		bus_release_resource(mpt->dev, mpt->pci_reg);
 		mpt->pci_reg = NULL;
 	}
 }

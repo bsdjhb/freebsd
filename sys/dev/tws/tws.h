@@ -146,7 +146,6 @@ enum tws_intrs {
 };
 
 struct tws_msix_info {
-    int tbl_res_id;
     bus_space_tag_t tbl_tag;
     bus_space_handle_t tbl_handle;
     struct resource *tbl_res;  
@@ -223,15 +222,12 @@ struct tws_softc {
     struct sysctl_oid *tws_oidp;          /* sysctl context */
     struct resource *reg_res;             /* register interface window */
     struct resource *mfa_res;             /* mfa interface window */
-    int reg_res_id;                       /* register resource id */
-    int mfa_res_id;                       /* register resource id */
     bus_space_handle_t bus_handle;        /* bus space handle */
     bus_space_handle_t bus_mfa_handle;     /* bus space handle */
     bus_space_tag_t bus_tag;              /* bus space tag */
     bus_space_tag_t bus_mfa_tag;          /* bus space tag for mfa's */
     u_int64_t mfa_base;                   /* mfa base address */
     struct resource *irq_res[TWS_MAX_IRQS];/* interrupt resource */
-    int irq_res_id[TWS_MAX_IRQS];         /* intr resource id */
     void *intr_handle[TWS_MAX_IRQS];      /* interrupt handle */
     int irqs;                             /* intrs used */
     struct tws_msix_info msix;            /* msix info */

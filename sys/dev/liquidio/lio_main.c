@@ -2194,8 +2194,6 @@ lio_destroy_resources(struct octeon_device *oct)
 				}
 				if (oct->ioq_vector[i].msix_res != NULL) {
 					bus_release_resource(oct->device,
-						SYS_RES_IRQ,
-						oct->ioq_vector[i].vector,
 						oct->ioq_vector[i].msix_res);
 					oct->ioq_vector[i].msix_res = NULL;
 				}
@@ -2208,9 +2206,7 @@ lio_destroy_resources(struct octeon_device *oct)
 			}
 
 			if (oct->msix_res != NULL) {
-				bus_release_resource(oct->device, SYS_RES_IRQ,
-						     oct->aux_vector,
-						     oct->msix_res);
+				bus_release_resource(oct->device, oct->msix_res);
 				oct->msix_res = NULL;
 			}
 

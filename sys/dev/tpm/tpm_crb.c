@@ -419,8 +419,7 @@ tpmcrb_attach(device_t dev)
 
 	sx_init(&sc->dev_lock, "TPM driver lock");
 
-	sc->mem_rid = 0;
-	sc->mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &sc->mem_rid,
+	sc->mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 					     RF_ACTIVE);
 	if (sc->mem_res == NULL) {
 		tpmcrb_detach(dev);
@@ -531,8 +530,7 @@ tpmcrb_detach(device_t dev)
 	tpmcrb_unmap(crb_sc, &crb_sc->ctrl);
 
 	if (sc->mem_res != NULL) {
-		bus_release_resource(dev, SYS_RES_MEMORY,
-		    sc->mem_rid, sc->mem_res);
+		bus_release_resource(dev, sc->mem_res);
 		sc->mem_res = NULL;
 	}
 

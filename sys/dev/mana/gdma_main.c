@@ -674,8 +674,8 @@ mana_gd_register_irq(struct gdma_queue *queue,
 
 	gic->handler = mana_gd_process_eq_events;
 
-	mana_dbg(NULL, "registered msix index %d vector %d irq %ju\n",
-	    msi_index, gic->msix_e.vector, rman_get_start(gic->res));
+	mana_dbg(NULL, "registered msix index %d irq %ju\n",
+	    msi_index, rman_get_start(gic->res));
 
 	return 0;
 }
@@ -707,8 +707,8 @@ mana_gd_deregiser_irq(struct gdma_queue *queue)
 
 	queue->eq.msix_index = INVALID_PCI_MSIX_INDEX;
 
-	mana_dbg(NULL, "deregistered msix index %d vector %d irq %ju\n",
-	    msix_index, gic->msix_e.vector, rman_get_start(gic->res));
+	mana_dbg(NULL, "deregistered msix index %d irq %ju\n",
+	    msix_index, rman_get_start(gic->res));
 }
 
 int
@@ -1515,7 +1515,7 @@ mana_gd_alloc_bar(device_t dev, int bar)
 {
 	struct resource *res = NULL;
 	struct pci_map *pm;
-	int rid, type;
+	int type;
 
 	if (bar < 0 || bar > PCIR_MAX_BAR_0)
 		goto alloc_bar_out;
@@ -1531,13 +1531,12 @@ mana_gd_alloc_bar(device_t dev, int bar)
 	if (type < 0)
 		goto alloc_bar_out;
 
-	rid = PCIR_BAR(bar);
-	res = bus_alloc_resource_any(dev, type, &rid, RF_ACTIVE);
+	res = bus_alloc_resource_any(dev, type, PCIR_BAR(bar), RF_ACTIVE);
 #if defined(__amd64__)
 	if (res)
 		mana_dbg(NULL, "bar %d: rid 0x%x, type 0x%jx,"
 		    " handle 0x%jx\n",
-		    bar, rid, res->r_bustag, res->r_bushandle);
+		    bar, PCIR_BAR(bar), res->r_bustag, res->r_bushandle);
 #endif
 
 alloc_bar_out:
@@ -1551,13 +1550,11 @@ mana_gd_free_pci_res(struct gdma_context *gc)
 		return;
 
 	if (gc->bar0 != NULL) {
-		bus_release_resource(gc->dev, SYS_RES_MEMORY,
-		    PCIR_BAR(GDMA_BAR0), gc->bar0);
+		bus_release_resource(gc->dev, gc->bar0);
 	}
 
 	if (gc->msix != NULL) {
-		bus_release_resource(gc->dev, SYS_RES_MEMORY,
-		    gc->msix_rid, gc->msix);
+		bus_release_resource(gc->dev, gc->msix);
 	}
 }
 
@@ -1605,17 +1602,15 @@ mana_gd_setup_irqs(device_t dev)
 	for (i = 0; i < nvec; i++) {
 		gic = &gc->irq_contexts[i];
 		gic->msix_e.entry = i;
-		/* Vector starts from 1. */
-		gic->msix_e.vector = i + 1;
 		gic->handler = NULL;
 		gic->arg = NULL;
 
 		gic->res = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-		    &gic->msix_e.vector, RF_ACTIVE | RF_SHAREABLE);
+		    i + 1, RF_ACTIVE | RF_SHAREABLE);
 		if (unlikely(gic->res == NULL)) {
 			rc = ENOMEM;
 			device_printf(dev, "could not allocate resource "
-			    "for irq vector %d\n", gic->msix_e.vector);
+			    "for irq vector %d\n", i);
 			goto err_setup_irq;
 		}
 
@@ -1625,13 +1620,13 @@ mana_gd_setup_irqs(device_t dev)
 		if (unlikely(rc != 0)) {
 			device_printf(dev, "failed to register interrupt "
 			    "handler for irq %ju vector %d: error %d\n",
-			    rman_get_start(gic->res), gic->msix_e.vector, rc);
+			    rman_get_start(gic->res), i, rc);
 			goto err_setup_irq;
 		}
 		gic->requested = true;
 
 		mana_dbg(NULL, "added msix vector %d irq %ju\n",
-		    gic->msix_e.vector, rman_get_start(gic->res));
+		    i, rman_get_start(gic->res));
 	}
 
 	rc = mana_gd_alloc_res_map(nvec, &gc->msix_resource,
@@ -1663,17 +1658,16 @@ err_setup_irq:
 		if (unlikely(rcc != 0))
 			device_printf(dev, "could not release "
 			    "irq vector %d, error: %d\n",
-			    gic->msix_e.vector, rcc);
+			    i, rcc);
 
 		rcc = 0;
 		if (gic->res != NULL) {
-			rcc = bus_release_resource(dev, SYS_RES_IRQ,
-			    gic->msix_e.vector, gic->res);
+			rcc = bus_release_resource(dev, gic->res);
 		}
 		if (unlikely(rcc != 0))
 			device_printf(dev, "dev has no parent while "
 			    "releasing resource for irq vector %d\n",
-			    gic->msix_e.vector);
+			    i);
 		gic->requested = false;
 		gic->res = NULL;
 	}
@@ -1702,18 +1696,17 @@ mana_gd_remove_irqs(device_t dev)
 			if (unlikely(rc != 0)) {
 				device_printf(dev, "failed to tear down "
 				    "irq vector %d, error: %d\n",
-				    gic->msix_e.vector, rc);
+				    i, rc);
 			}
 			gic->requested = false;
 		}
 
 		if (gic->res != NULL) {
-			rc = bus_release_resource(dev, SYS_RES_IRQ,
-			    gic->msix_e.vector, gic->res);
+			rc = bus_release_resource(dev, gic->res);
 			if (unlikely(rc != 0)) {
 				device_printf(dev, "dev has no parent while "
 				    "releasing resource for irq vector %d\n",
-				    gic->msix_e.vector);
+				    i);
 			}
 			gic->res = NULL;
 		}
@@ -1795,14 +1788,13 @@ mana_gd_attach(device_t dev)
 	mana_dbg(NULL, "msix_rid 0x%x\n", msix_rid);
 
 	gc->msix = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-	    &msix_rid, RF_ACTIVE);
+	    msix_rid, RF_ACTIVE);
 	if (unlikely(gc->msix == NULL)) {
 		device_printf(dev,
 		    "unable to allocate bus resource for msix!\n");
 		rc = ENOMEM;
 		goto err_free_pci_res;
 	}
-	gc->msix_rid = msix_rid;
 
 	if (unlikely(gc->gd_bus.bar0_h  == 0)) {
 		device_printf(dev, "failed to map bar0!\n");

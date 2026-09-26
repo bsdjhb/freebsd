@@ -106,7 +106,6 @@ struct nct_softc {
 	device_t			busdev;
 	struct mtx			mtx;
 	struct resource			*iores;
-	int				iorid;
 	int				curgrp;
 	struct {
 		uint8_t ior[NCT_MAX_GROUP + 1];       /* direction, 1: input 0: output */
@@ -1162,12 +1161,11 @@ nct_attach(device_t dev)
 
 			NCT_VERBOSE_PRINTF(dev, "iobase %#x\n", iobase);
 			sc->curgrp = -1;
-			sc->iorid = 0;
-			err = bus_set_resource(dev, SYS_RES_IOPORT, sc->iorid,
+			err = bus_set_resource(dev, SYS_RES_IOPORT, 0,
 				iobase, 7); /* FIXME NCT6796D-E have 8 registers according to table 18.3. */
 			if (err == 0) {
 				sc->iores = bus_alloc_resource_any(dev, SYS_RES_IOPORT,
-					&sc->iorid, RF_ACTIVE);
+					0, RF_ACTIVE);
 				if (sc->iores == NULL) {
 					device_printf(dev, "can't map i/o space, "
 						"iobase=%#x\n", iobase);
@@ -1278,7 +1276,7 @@ nct_detach(device_t dev)
 	gpiobus_detach_bus(dev);
 
 	if (sc->iores != NULL)
-		bus_release_resource(dev, SYS_RES_IOPORT, sc->iorid, sc->iores);
+		bus_release_resource(dev, sc->iores);
 	GPIO_ASSERT_UNLOCKED(sc);
 	GPIO_LOCK_DESTROY(sc);
 

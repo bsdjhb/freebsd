@@ -72,9 +72,9 @@ static int tsec_fdt_probe(device_t dev);
 static int tsec_fdt_attach(device_t dev);
 static int tsec_fdt_detach(device_t dev);
 static int tsec_setup_intr(struct tsec_softc *sc, struct resource **ires,
-    void **ihand, int *irid, driver_intr_t handler, const char *iname);
+    void **ihand, int irid, driver_intr_t handler, const char *iname);
 static void tsec_release_intr(struct tsec_softc *sc, struct resource *ires,
-    void *ihand, int irid, const char *iname);
+    void *ihand, const char *iname);
 
 static device_method_t tsec_methods[] = {
 	/* Device interface */
@@ -128,8 +128,7 @@ tsec_fdt_probe(device_t dev)
 	if (ofw_bus_is_compatible(dev, "fsl,etsec2"))
 		sc->is_etsec = 1;
 	else {
-		sc->sc_rrid = 0;
-		sc->sc_rres = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &sc->sc_rrid,
+		sc->sc_rres = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 		    RF_ACTIVE);
 		if (sc->sc_rres == NULL)
 			return (ENXIO);
@@ -142,7 +141,7 @@ tsec_fdt_probe(device_t dev)
 		sc->is_etsec = ((id >> 16) == TSEC_ETSEC_ID) ? 1 : 0;
 		id |= TSEC_READ(sc, TSEC_REG_ID2);
 
-		bus_release_resource(dev, SYS_RES_MEMORY, sc->sc_rrid, sc->sc_rres);
+		bus_release_resource(dev, sc->sc_rres);
 
 		if (id == 0) {
 			device_printf(dev, "could not identify TSEC type\n");
@@ -217,8 +216,7 @@ tsec_fdt_attach(device_t dev)
 	    MTX_DEF);
 
 	/* Allocate IO memory for TSEC registers */
-	sc->sc_rrid = 0;
-	sc->sc_rres = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &sc->sc_rrid,
+	sc->sc_rres = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 	    RF_ACTIVE);
 	if (sc->sc_rres == NULL) {
 		device_printf(dev, "could not allocate IO memory range!\n");
@@ -234,23 +232,20 @@ tsec_fdt_attach(device_t dev)
 	}
 
 	/* Set up interrupts (TX/RX/ERR) */
-	sc->sc_transmit_irid = TSEC_RID_TXIRQ;
 	error = tsec_setup_intr(sc, &sc->sc_transmit_ires,
-	    &sc->sc_transmit_ihand, &sc->sc_transmit_irid,
+	    &sc->sc_transmit_ihand, TSEC_RID_TXIRQ,
 	    tsec_transmit_intr, "TX");
 	if (error)
 		goto fail2;
 
-	sc->sc_receive_irid = TSEC_RID_RXIRQ;
 	error = tsec_setup_intr(sc, &sc->sc_receive_ires,
-	    &sc->sc_receive_ihand, &sc->sc_receive_irid,
+	    &sc->sc_receive_ihand, TSEC_RID_RXIRQ,
 	    tsec_receive_intr, "RX");
 	if (error)
 		goto fail3;
 
-	sc->sc_error_irid = TSEC_RID_ERRIRQ;
 	error = tsec_setup_intr(sc, &sc->sc_error_ires,
-	    &sc->sc_error_ihand, &sc->sc_error_irid,
+	    &sc->sc_error_ihand, TSEC_RID_ERRIRQ,
 	    tsec_error_intr, "ERR");
 	if (error)
 		goto fail4;
@@ -258,13 +253,12 @@ tsec_fdt_attach(device_t dev)
 	return (0);
 
 fail4:
-	tsec_release_intr(sc, sc->sc_receive_ires, sc->sc_receive_ihand,
-	    sc->sc_receive_irid, "RX");
+	tsec_release_intr(sc, sc->sc_receive_ires, sc->sc_receive_ihand, "RX");
 fail3:
 	tsec_release_intr(sc, sc->sc_transmit_ires, sc->sc_transmit_ihand,
-	    sc->sc_transmit_irid, "TX");
+	    "TX");
 fail2:
-	bus_release_resource(dev, SYS_RES_MEMORY, sc->sc_rrid, sc->sc_rres);
+	bus_release_resource(dev, sc->sc_rres);
 fail1:
 	mtx_destroy(&sc->receive_lock);
 	mtx_destroy(&sc->transmit_lock);
@@ -273,7 +267,7 @@ fail1:
 
 static int
 tsec_setup_intr(struct tsec_softc *sc, struct resource **ires, void **ihand,
-    int *irid, driver_intr_t handler, const char *iname)
+    int irid, driver_intr_t handler, const char *iname)
 {
 	int error;
 
@@ -286,7 +280,7 @@ tsec_setup_intr(struct tsec_softc *sc, struct resource **ires, void **ihand,
 	    NULL, handler, sc, ihand);
 	if (error) {
 		device_printf(sc->dev, "failed to set up %s IRQ\n", iname);
-		if (bus_release_resource(sc->dev, SYS_RES_IRQ, *irid, *ires))
+		if (bus_release_resource(sc->dev, *ires))
 			device_printf(sc->dev, "could not release %s IRQ\n", iname);
 		*ires = NULL;
 		return (error);
@@ -296,7 +290,7 @@ tsec_setup_intr(struct tsec_softc *sc, struct resource **ires, void **ihand,
 
 static void
 tsec_release_intr(struct tsec_softc *sc, struct resource *ires, void *ihand,
-    int irid, const char *iname)
+    const char *iname)
 {
 	int error;
 
@@ -308,7 +302,7 @@ tsec_release_intr(struct tsec_softc *sc, struct resource *ires, void *ihand,
 		device_printf(sc->dev, "bus_teardown_intr() failed for %s intr"
 		    ", error %d\n", iname, error);
 
-	error = bus_release_resource(sc->dev, SYS_RES_IRQ, irid, ires);
+	error = bus_release_resource(sc->dev, ires);
 	if (error)
 		device_printf(sc->dev, "bus_release_resource() failed for %s "
 		    "intr, error %d\n", iname, error);
@@ -327,19 +321,16 @@ tsec_fdt_detach(device_t dev)
 
 	/* Stop and release all interrupts */
 	tsec_release_intr(sc, sc->sc_transmit_ires, sc->sc_transmit_ihand,
-	    sc->sc_transmit_irid, "TX");
-	tsec_release_intr(sc, sc->sc_receive_ires, sc->sc_receive_ihand,
-	    sc->sc_receive_irid, "RX");
-	tsec_release_intr(sc, sc->sc_error_ires, sc->sc_error_ihand,
-	    sc->sc_error_irid, "ERR");
+	    "TX");
+	tsec_release_intr(sc, sc->sc_receive_ires, sc->sc_receive_ihand, "RX");
+	tsec_release_intr(sc, sc->sc_error_ires, sc->sc_error_ihand, "ERR");
 
 	/* TSEC detach */
 	tsec_detach(sc);
 
 	/* Free IO memory handler */
 	if (sc->sc_rres) {
-		error = bus_release_resource(dev, SYS_RES_MEMORY, sc->sc_rrid,
-		    sc->sc_rres);
+		error = bus_release_resource(dev, sc->sc_rres);
 		if (error)
 			device_printf(dev, "bus_release_resource() failed for"
 			    " IO memory, error %d\n", error);

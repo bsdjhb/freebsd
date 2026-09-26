@@ -722,9 +722,8 @@ hdac_mem_alloc(struct hdac_softc *sc)
 	struct hdac_mem *mem;
 
 	mem = &sc->mem;
-	mem->mem_rid = PCIR_BAR(0);
 	mem->mem_res = bus_alloc_resource_any(sc->dev, SYS_RES_MEMORY,
-	    &mem->mem_rid, RF_ACTIVE);
+	    PCIR_BAR(0), RF_ACTIVE);
 	if (mem->mem_res == NULL) {
 		device_printf(sc->dev,
 		    "%s: Unable to allocate memory resource\n", __func__);
@@ -748,8 +747,7 @@ hdac_mem_free(struct hdac_softc *sc)
 
 	mem = &sc->mem;
 	if (mem->mem_res != NULL)
-		bus_release_resource(sc->dev, SYS_RES_MEMORY, mem->mem_rid,
-		    mem->mem_res);
+		bus_release_resource(sc->dev, mem->mem_res);
 	mem->mem_res = NULL;
 }
 
@@ -762,18 +760,18 @@ static int
 hdac_irq_alloc(struct hdac_softc *sc)
 {
 	struct hdac_irq *irq;
-	int result;
+	int result, rid;
 
 	irq = &sc->irq;
-	irq->irq_rid = 0x0;
+	rid = 0x0;
 
 	if ((sc->quirks_off & HDAC_QUIRK_MSI) == 0 &&
 	    (result = pci_msi_count(sc->dev)) == 1 &&
 	    pci_alloc_msi(sc->dev, &result) == 0)
-		irq->irq_rid = 0x1;
+		rid = 0x1;
 
 	irq->irq_res = bus_alloc_resource_any(sc->dev, SYS_RES_IRQ,
-	    &irq->irq_rid, RF_SHAREABLE | RF_ACTIVE);
+	    rid, RF_SHAREABLE | RF_ACTIVE);
 	if (irq->irq_res == NULL) {
 		device_printf(sc->dev, "%s: Unable to allocate irq\n",
 		    __func__);
@@ -810,13 +808,10 @@ hdac_irq_free(struct hdac_softc *sc)
 	if (irq->irq_res != NULL && irq->irq_handle != NULL)
 		bus_teardown_intr(sc->dev, irq->irq_res, irq->irq_handle);
 	if (irq->irq_res != NULL)
-		bus_release_resource(sc->dev, SYS_RES_IRQ, irq->irq_rid,
-		    irq->irq_res);
-	if (irq->irq_rid == 0x1)
-		pci_release_msi(sc->dev);
+		bus_release_resource(sc->dev, irq->irq_res);
+	pci_release_msi(sc->dev);
 	irq->irq_handle = NULL;
 	irq->irq_res = NULL;
-	irq->irq_rid = 0x0;
 }
 
 /****************************************************************************

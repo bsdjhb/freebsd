@@ -3693,11 +3693,10 @@ ohci_early_takeover(device_t self)
 {
 	struct resource *res;
 	uint32_t ctl;
-	int rid;
 	int i;
 
-	rid = PCIR_BAR(0);
-	res = bus_alloc_resource_any(self, SYS_RES_MEMORY, &rid, RF_ACTIVE);
+	res = bus_alloc_resource_any(self, SYS_RES_MEMORY, PCIR_BAR(0),
+	    RF_ACTIVE);
 	if (res == NULL)
 		return;
 
@@ -3721,7 +3720,7 @@ ohci_early_takeover(device_t self)
 		bus_write_4(res, OHCI_INTERRUPT_DISABLE, OHCI_ALL_INTRS);
 	}
 
-	bus_release_resource(self, SYS_RES_MEMORY, rid, res);
+	bus_release_resource(self, res);
 }
 
 /* Perform early UHCI takeover from SMM. */
@@ -3729,7 +3728,6 @@ static void
 uhci_early_takeover(device_t self)
 {
 	struct resource *res;
-	int rid;
 
 	/*
 	 * Set the PIRQD enable bit and switch off all the others. We don't
@@ -3740,11 +3738,11 @@ uhci_early_takeover(device_t self)
 	pci_write_config(self, PCI_LEGSUP, PCI_LEGSUP_USBPIRQDEN, 2);
 
 	/* Disable interrupts */
-	rid = PCI_UHCI_BASE_REG;
-	res = bus_alloc_resource_any(self, SYS_RES_IOPORT, &rid, RF_ACTIVE);
+	res = bus_alloc_resource_any(self, SYS_RES_IOPORT, PCI_UHCI_BASE_REG,
+	    RF_ACTIVE);
 	if (res != NULL) {
 		bus_write_2(res, UHCI_INTR, 0);
-		bus_release_resource(self, SYS_RES_IOPORT, rid, res);
+		bus_release_resource(self, res);
 	}
 }
 
@@ -3758,11 +3756,10 @@ ehci_early_takeover(device_t self)
 	uint8_t eecp;
 	uint8_t bios_sem;
 	uint8_t offs;
-	int rid;
 	int i;
 
-	rid = PCIR_BAR(0);
-	res = bus_alloc_resource_any(self, SYS_RES_MEMORY, &rid, RF_ACTIVE);
+	res = bus_alloc_resource_any(self, SYS_RES_MEMORY, PCIR_BAR(0),
+	    RF_ACTIVE);
 	if (res == NULL)
 		return;
 
@@ -3801,7 +3798,7 @@ ehci_early_takeover(device_t self)
 		offs = EHCI_CAPLENGTH(bus_read_4(res, EHCI_CAPLEN_HCIVERSION));
 		bus_write_4(res, offs + EHCI_USBINTR, 0);
 	}
-	bus_release_resource(self, SYS_RES_MEMORY, rid, res);
+	bus_release_resource(self, res);
 }
 
 /* Perform early XHCI takeover from SMM. */
@@ -3814,11 +3811,10 @@ xhci_early_takeover(device_t self)
 	uint32_t eecp;
 	uint8_t bios_sem;
 	uint8_t offs;
-	int rid;
 	int i;
 
-	rid = PCIR_BAR(0);
-	res = bus_alloc_resource_any(self, SYS_RES_MEMORY, &rid, RF_ACTIVE);
+	res = bus_alloc_resource_any(self, SYS_RES_MEMORY, PCIR_BAR(0),
+	    RF_ACTIVE);
 	if (res == NULL)
 		return;
 
@@ -3863,7 +3859,7 @@ xhci_early_takeover(device_t self)
 		bus_write_4(res, offs + XHCI_USBCMD, 0);
 		bus_read_4(res, offs + XHCI_USBSTS);
 	}
-	bus_release_resource(self, SYS_RES_MEMORY, rid, res);
+	bus_release_resource(self, res);
 }
 
 static void
@@ -5161,13 +5157,11 @@ pci_attach_common(device_t dev)
 {
 	struct pci_softc *sc;
 	int busno, domain;
-	int rid;
 
 	sc = device_get_softc(dev);
 	domain = pcib_get_domain(dev);
 	busno = pcib_get_bus(dev);
-	rid = 0;
-	sc->sc_bus = bus_alloc_resource(dev, PCI_RES_BUS, &rid, busno, busno,
+	sc->sc_bus = bus_alloc_resource(dev, PCI_RES_BUS, 0, busno, busno,
 	    1, 0);
 	if (sc->sc_bus == NULL) {
 		device_printf(dev, "failed to allocate bus number\n");
@@ -5215,7 +5209,7 @@ pci_detach(device_t dev)
 	if (error)
 		return (error);
 	sc = device_get_softc(dev);
-	error = bus_release_resource(dev, PCI_RES_BUS, 0, sc->sc_bus);
+	error = bus_release_resource(dev, sc->sc_bus);
 	return (error);
 }
 
@@ -6569,8 +6563,7 @@ pci_child_deleted(device_t dev, device_t child)
 				    "(type=%d, rid=%d, addr=%lx)\n",
 				    rle->type, rle->rid,
 				    rman_get_start(rle->res));
-				bus_release_resource(child, rle->type, rle->rid,
-				    rle->res);
+				bus_release_resource(child, rle->res);
 			}
 			resource_list_unreserve(rl, dev, child, rle->type,
 			    rle->rid);

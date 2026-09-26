@@ -51,7 +51,7 @@ iicoc_detach(device_t dev)
 
 	sc = device_get_softc(dev);
 	bus_generic_detach(dev);
-	bus_release_resource(dev, SYS_RES_MEMORY, sc->mem_rid, sc->mem_res);
+	bus_release_resource(dev, sc->mem_res);
 	mtx_destroy(&sc->sc_mtx);
 
 	return (0);
@@ -70,9 +70,8 @@ iicoc_attach(device_t dev)
 
 	sc->dev = dev;
 	mtx_init(&sc->sc_mtx, "iicoc", "iicoc", MTX_DEF);
-	sc->mem_rid = 0;
 	sc->mem_res = bus_alloc_resource_anywhere(dev,
-	    SYS_RES_MEMORY, &sc->mem_rid, 0x100, RF_ACTIVE);
+	    SYS_RES_MEMORY, 0, 0x100, RF_ACTIVE);
 
 	if (sc->mem_res == NULL) {
 		device_printf(dev, "Could not allocate bus resource.\n");
@@ -82,8 +81,7 @@ iicoc_attach(device_t dev)
 	sc->iicbus = device_add_child(dev, "iicbus", DEVICE_UNIT_ANY);
 	if (sc->iicbus == NULL) {
 		device_printf(dev, "Could not allocate iicbus instance.\n");
-		bus_release_resource(dev, SYS_RES_MEMORY, sc->mem_rid,
-		    sc->mem_res);
+		bus_release_resource(dev, sc->mem_res);
 		mtx_destroy(&sc->sc_mtx);
 		return (-1);
 	}

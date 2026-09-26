@@ -31,7 +31,6 @@
 
 struct vtpci_interrupt {
 	struct resource		*vti_irq;
-	int			 vti_rid;
 	void			*vti_handler;
 };
 

@@ -168,7 +168,6 @@ struct nvme_qpair {
 	int			cpu;
 
 	uint16_t		vector;
-	int			rid;
 	struct resource		*res;
 	void 			*tag;
 
@@ -256,7 +255,6 @@ struct nvme_controller {
 #define	NVME_IOSQES_64				6
 #define	NVME_IOSQES_128				7
 
-	int			resource_id;
 	struct resource		*resource;
 
 	/*
@@ -264,9 +262,7 @@ struct nvme_controller {
 	 *  separate from the control registers which are in BAR 0/1.  These
 	 *  members track the mapping of BAR 4/5 for that reason.
 	 */
-	int			msix_table_resource_id;
 	struct resource		*msix_table_resource;
-	int			msix_pba_resource_id;
 	struct resource		*msix_pba_resource;
 
 	int			msi_count;
@@ -286,7 +282,6 @@ struct nvme_controller {
 	struct taskqueue	*taskqueue;
 
 	/* For shared legacy interrupt. */
-	int			rid;
 	struct resource		*res;
 	void			*tag;
 

@@ -116,10 +116,8 @@ ipmi_acpi_attach(device_t dev)
 		return (ENXIO);
 	}
 
-	sc->ipmi_io_rid = 0;
-	sc->ipmi_io_res[0] = bus_alloc_resource_any(dev, type,
-	    &sc->ipmi_io_rid, RF_ACTIVE);
-	sc->ipmi_io_type = type;
+	sc->ipmi_io_res[0] = bus_alloc_resource_any(dev, type, 0,
+	    RF_ACTIVE);
 	sc->ipmi_io_spacing = 1;
 	if (sc->ipmi_io_res[0] == NULL) {
 		device_printf(dev, "couldn't configure I/O resource\n");
@@ -128,13 +126,11 @@ ipmi_acpi_attach(device_t dev)
 
 	/* If we have multiple resources, allocate up to MAX_RES. */
 	for (i = 1; i < MAX_RES; i++) {
-		sc->ipmi_io_rid = i;
-		sc->ipmi_io_res[i] = bus_alloc_resource_any(dev, type,
-		    &sc->ipmi_io_rid, RF_ACTIVE);
+		sc->ipmi_io_res[i] = bus_alloc_resource_any(dev, type, i,
+		    RF_ACTIVE);
 		if (sc->ipmi_io_res[i] == NULL)
 			break;
 	}
-	sc->ipmi_io_rid = 0;
 
 	/* If we have multiple resources, make sure we have enough of them. */
 	if (sc->ipmi_io_res[1] != NULL && sc->ipmi_io_res[count - 1] == NULL) {
@@ -154,9 +150,8 @@ ipmi_acpi_attach(device_t dev)
 	 * Setup an interrupt if we have an interrupt resource.  We
 	 * don't support GPE interrupts via _GPE yet.
 	 */
-	sc->ipmi_irq_rid = 0;
-	sc->ipmi_irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-	    &sc->ipmi_irq_rid, RF_SHAREABLE | RF_ACTIVE);
+	sc->ipmi_irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
+	    RF_SHAREABLE | RF_ACTIVE);
 
 	/* Warn if _GPE exists. */
 	if (ACPI_SUCCESS(AcpiEvaluateObject(devh, "_GPE", NULL, NULL)))

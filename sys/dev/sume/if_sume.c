@@ -565,9 +565,8 @@ sume_probe_riffa_pci(struct sume_adapter *adapter)
 
 	pci_enable_busmaster(dev);
 
-	adapter->rid = PCIR_BAR(0);
 	adapter->bar0_addr = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-	    &adapter->rid, RF_ACTIVE);
+	    PCIR_BAR(0), RF_ACTIVE);
 	if (adapter->bar0_addr == NULL) {
 		device_printf(dev, "unable to allocate bus resource: "
 		    "BAR0 address\n");
@@ -590,9 +589,8 @@ sume_probe_riffa_pci(struct sume_adapter *adapter)
 		return (error);
 	}
 
-	adapter->irq.rid = 1; /* Should be 1, thus says pci_alloc_msi() */
-	adapter->irq.res = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-	    &adapter->irq.rid, RF_SHAREABLE | RF_ACTIVE);
+	adapter->irq.res = bus_alloc_resource_any(dev, SYS_RES_IRQ, 1,
+	    RF_SHAREABLE | RF_ACTIVE);
 	if (adapter->irq.res == NULL) {
 		device_printf(dev, "unable to allocate bus resource: IRQ "
 		    "memory\n");
@@ -604,7 +602,7 @@ sume_probe_riffa_pci(struct sume_adapter *adapter)
 	    &adapter->irq.tag);
 	if (error) {
 		device_printf(dev, "failed to setup interrupt for rid %d, name"
-		    " %s: %d\n", adapter->irq.rid, "SUME_INTR", error);
+		    " %s: %d\n", 1, "SUME_INTR", error);
 		return (ENXIO);
 	}
 
@@ -1544,14 +1542,12 @@ sume_detach(device_t dev)
 	if (adapter->irq.tag)
 		bus_teardown_intr(dev, adapter->irq.res, adapter->irq.tag);
 	if (adapter->irq.res)
-		bus_release_resource(dev, SYS_RES_IRQ, adapter->irq.rid,
-		    adapter->irq.res);
+		bus_release_resource(dev, adapter->irq.res);
 
 	pci_release_msi(dev);
 
 	if (adapter->bar0_addr)
-		bus_release_resource(dev, SYS_RES_MEMORY, adapter->rid,
-		    adapter->bar0_addr);
+		bus_release_resource(dev, adapter->bar0_addr);
 
 	mtx_destroy(&adapter->lock);
 

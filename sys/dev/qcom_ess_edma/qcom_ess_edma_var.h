@@ -210,7 +210,6 @@ struct qcom_ess_edma_softc {
 	struct mtx		sc_mtx;
 	struct resource		*sc_mem_res;
 	size_t			sc_mem_res_size;
-	int			sc_mem_rid;
 	uint32_t		sc_debug;
 	bus_dma_tag_t		sc_dma_tag;
 

@@ -751,7 +751,7 @@ qlnx_pci_attach(device_t dev)
 	uint32_t	rsrc_len_reg __unused = 0;
 	uint32_t	rsrc_len_dbells = 0;
 	uint32_t	rsrc_len_msix __unused = 0;
-	int		i;
+	int		i, rid;
 	uint32_t	mfw_ver;
 	uint32_t	num_sp_msix = 0;
 	uint32_t	num_rdma_irqs = 0;
@@ -783,8 +783,7 @@ qlnx_pci_attach(device_t dev)
 	 * map the PCI BARs
 	 */
 
-        ha->reg_rid = PCIR_BAR(0);
-        ha->pci_reg = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &ha->reg_rid,
+        ha->pci_reg = bus_alloc_resource_any(dev, SYS_RES_MEMORY, PCIR_BAR(0),
                                 RF_ACTIVE);
 
         if (ha->pci_reg == NULL) {
@@ -794,13 +793,13 @@ qlnx_pci_attach(device_t dev)
 
         rsrc_len_reg = rman_get_size(ha->pci_reg);
 
-	ha->dbells_rid = PCIR_BAR(2);
+	rid = PCIR_BAR(2);
 	rsrc_len_dbells = (uint32_t) bus_get_resource_count(dev,
 					SYS_RES_MEMORY,
-					ha->dbells_rid);
+					rid);
 	if (rsrc_len_dbells) {
 		ha->pci_dbells = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-					&ha->dbells_rid, RF_ACTIVE);
+					rid, RF_ACTIVE);
 
 		if (ha->pci_dbells == NULL) {
 			device_printf(dev, "unable to map BAR1\n");
@@ -816,9 +815,8 @@ qlnx_pci_attach(device_t dev)
 		}
 	}
 
-        ha->msix_rid = PCIR_BAR(4);
-        ha->msix_bar = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-                        &ha->msix_rid, RF_ACTIVE);
+        ha->msix_bar = bus_alloc_resource_any(dev, SYS_RES_MEMORY, PCIR_BAR(4),
+                        RF_ACTIVE);
 
         if (ha->msix_bar == NULL) {
                 device_printf(dev, "unable to map BAR2\n");
@@ -830,14 +828,14 @@ qlnx_pci_attach(device_t dev)
 	ha->dbg_level = 0x0000;
 
 	QL_DPRINT1(ha, "\n\t\t\t"
-		"pci_dev = %p pci_reg = %p, reg_len = 0x%08x reg_rid = 0x%08x"
-		"\n\t\t\tdbells = %p, dbells_len = 0x%08x dbells_rid = 0x%08x"
-		"\n\t\t\tmsix = %p, msix_len = 0x%08x msix_rid = 0x%08x"
+		"pci_dev = %p pci_reg = %p, reg_len = 0x%08x"
+		"\n\t\t\tdbells = %p, dbells_len = 0x%08x"
+		"\n\t\t\tmsix = %p, msix_len = 0x%08x"
 		" msix_avail = 0x%x "
 		"\n\t\t\t[ncpus = %d]\n",
 		ha->pci_dev, ha->pci_reg, rsrc_len_reg,
-		ha->reg_rid, ha->pci_dbells, rsrc_len_dbells, ha->dbells_rid,
-		ha->msix_bar, rsrc_len_msix, ha->msix_rid, pci_msix_count(dev),
+		ha->pci_dbells, rsrc_len_dbells,
+		ha->msix_bar, rsrc_len_msix, pci_msix_count(dev),
 		mp_ncpus);
 	/*
 	 * allocate dma tags
@@ -919,14 +917,14 @@ qlnx_pci_attach(device_t dev)
 		ha->num_rss = ha->msix_count - (num_sp_msix + num_rdma_irqs);
 
 	QL_DPRINT1(ha, "\n\t\t\t"
-		"pci_reg = %p, reg_len = 0x%08x reg_rid = 0x%08x"
-		"\n\t\t\tdbells = %p, dbells_len = 0x%08x dbells_rid = 0x%08x"
-		"\n\t\t\tmsix = %p, msix_len = 0x%08x msix_rid = 0x%08x"
+		"pci_reg = %p, reg_len = 0x%08x"
+		"\n\t\t\tdbells = %p, dbells_len = 0x%08x"
+		"\n\t\t\tmsix = %p, msix_len = 0x%08x"
 		" msix_avail = 0x%x msix_alloc = 0x%x"
 		"\n\t\t\t[ncpus = %d][num_rss = 0x%x] [num_tc = 0x%x]\n",
 		 ha->pci_reg, rsrc_len_reg,
-		ha->reg_rid, ha->pci_dbells, rsrc_len_dbells, ha->dbells_rid,
-		ha->msix_bar, rsrc_len_msix, ha->msix_rid, pci_msix_count(dev),
+		ha->pci_dbells, rsrc_len_dbells,
+		ha->msix_bar, rsrc_len_msix, pci_msix_count(dev),
 		ha->msix_count, mp_ncpus, ha->num_rss, ha->num_tc);
 
         if (pci_alloc_msix(dev, &ha->msix_count)) {
@@ -947,9 +945,9 @@ qlnx_pci_attach(device_t dev)
 		for (i = 0; i < ha->cdev.num_hwfns; i++) {
 			struct ecore_hwfn *p_hwfn = &ha->cdev.hwfns[i];
 
-			ha->sp_irq_rid[i] = i + 1;
+			rid = i + 1;
 			ha->sp_irq[i] = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-						&ha->sp_irq_rid[i],
+						rid,
 						(RF_ACTIVE | RF_SHAREABLE));
 			if (ha->sp_irq[i] == NULL) {
                 		device_printf(dev,
@@ -967,7 +965,7 @@ qlnx_pci_attach(device_t dev)
 
 			QL_DPRINT1(ha, "p_hwfn [%p] sp_irq_rid %d"
 				" sp_irq %p sp_handle %p\n", p_hwfn,
-				ha->sp_irq_rid[i], ha->sp_irq[i], ha->sp_handle[i]);
+				rid, ha->sp_irq[i], ha->sp_handle[i]);
 		}
 	}
 
@@ -980,16 +978,15 @@ qlnx_pci_attach(device_t dev)
         for (i = 0; i < ha->num_rss; i++) {
                 ha->irq_vec[i].rss_idx = i;
                 ha->irq_vec[i].ha = ha;
-                ha->irq_vec[i].irq_rid = (1 + num_sp_msix) + i;
+                rid = (1 + num_sp_msix) + i;
 
                 ha->irq_vec[i].irq = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-                                &ha->irq_vec[i].irq_rid,
-                                (RF_ACTIVE | RF_SHAREABLE));
+                                rid, (RF_ACTIVE | RF_SHAREABLE));
 
                 if (ha->irq_vec[i].irq == NULL) {
                         device_printf(dev,
 				"could not allocate interrupt[%d] irq_rid = %d\n",
-				i, ha->irq_vec[i].irq_rid);
+				i, rid);
                         goto qlnx_pci_attach_err;
                 }
 		
@@ -1334,9 +1331,7 @@ qlnx_release(qlnx_host_t *ha)
                 }
 
                 if (ha->irq_vec[i].irq) {
-                        (void)bus_release_resource(dev, SYS_RES_IRQ,
-                                ha->irq_vec[i].irq_rid,
-                                ha->irq_vec[i].irq);
+                        (void)bus_release_resource(dev, ha->irq_vec[i].irq);
                 }
 
 		qlnx_free_tx_br(ha, fp);
@@ -1349,8 +1344,7 @@ qlnx_release(qlnx_host_t *ha)
 				ha->sp_handle[i]);
 
         	if (ha->sp_irq[i])
-			(void) bus_release_resource(dev, SYS_RES_IRQ,
-				ha->sp_irq_rid[i], ha->sp_irq[i]);
+			(void) bus_release_resource(dev, ha->sp_irq[i]);
 	}
 
 	qlnx_destroy_sp_taskqueues(ha);
@@ -1363,16 +1357,13 @@ qlnx_release(qlnx_host_t *ha)
         }
 
         if (ha->pci_reg)
-                (void) bus_release_resource(dev, SYS_RES_MEMORY, ha->reg_rid,
-                                ha->pci_reg);
+                (void) bus_release_resource(dev, ha->pci_reg);
 
         if (ha->dbells_size && ha->pci_dbells)
-                (void) bus_release_resource(dev, SYS_RES_MEMORY, ha->dbells_rid,
-                                ha->pci_dbells);
+                (void) bus_release_resource(dev, ha->pci_dbells);
 
         if (ha->msix_bar)
-                (void) bus_release_resource(dev, SYS_RES_MEMORY, ha->msix_rid,
-                                ha->msix_bar);
+                (void) bus_release_resource(dev, ha->msix_bar);
 
 	QL_DPRINT2(ha, "exit\n");
 	return;
@@ -5694,8 +5685,7 @@ qlnx_slowpath_stop(qlnx_host_t *ha)
 		ha->sp_handle[i] = NULL;
 
         	if (ha->sp_irq[i])
-			(void) bus_release_resource(dev, SYS_RES_IRQ,
-				ha->sp_irq_rid[i], ha->sp_irq[i]);
+			(void) bus_release_resource(dev, ha->sp_irq[i]);
 		ha->sp_irq[i] = NULL;
 	}
 
@@ -7189,9 +7179,8 @@ qlnx_load(qlnx_host_t *ha)
                         goto qlnx_load_exit2;
 		}
 
-		QL_DPRINT2(ha, "rss_id = %d irq_rid %d \
+		QL_DPRINT2(ha, "rss_id = %d \
 			 irq %p handle %p\n", i,
-			ha->irq_vec[i].irq_rid,
 			ha->irq_vec[i].irq, ha->irq_vec[i].handle);
 
 		bus_bind_intr(dev, ha->irq_vec[i].irq, (i % mp_ncpus));

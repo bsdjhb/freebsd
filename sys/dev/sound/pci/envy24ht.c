@@ -129,19 +129,16 @@ struct sc_info {
 
 	/* Control/Status registor */
 	struct resource *cs;
-	int		csid;
 	bus_space_tag_t cst;
 	bus_space_handle_t csh;
 	/* MultiTrack registor */
 	struct resource *mt;
-	int		mtid;
 	bus_space_tag_t mtt;
 	bus_space_handle_t mth;
 	/* DMA tag */
 	bus_dma_tag_t dmat;
 	/* IRQ resource */
 	struct resource *irq;
-	int		irqid;
 	void		*ih;
 
 	/* system configuration data */
@@ -2385,12 +2382,10 @@ static int
 envy24ht_alloc_resource(struct sc_info *sc)
 {
 	/* allocate I/O port resource */
-	sc->csid = PCIR_CCS;
 	sc->cs = bus_alloc_resource_any(sc->dev, SYS_RES_IOPORT,
-	    &sc->csid, RF_ACTIVE);
-	sc->mtid = ENVY24HT_PCIR_MT;
+	    PCIR_CCS, RF_ACTIVE);
 	sc->mt = bus_alloc_resource_any(sc->dev, SYS_RES_IOPORT,
-	    &sc->mtid, RF_ACTIVE);
+	    ENVY24HT_PCIR_MT, RF_ACTIVE);
 	if (!sc->cs || !sc->mt) {
 		device_printf(sc->dev, "unable to map IO port space\n");
 		return ENXIO;
@@ -2407,8 +2402,7 @@ envy24ht_alloc_resource(struct sc_info *sc)
 #endif
 
 	/* allocate interrupt resource */
-	sc->irqid = 0;
-	sc->irq = bus_alloc_resource_any(sc->dev, SYS_RES_IRQ, &sc->irqid,
+	sc->irq = bus_alloc_resource_any(sc->dev, SYS_RES_IRQ, 0,
 				 RF_ACTIVE | RF_SHAREABLE);
 	if (!sc->irq ||
 	    snd_setup_intr(sc->dev, sc->irq, INTR_MPSAFE, envy24ht_intr, sc, &sc->ih)) {
@@ -2499,7 +2493,7 @@ bad:
 	if (sc->ih)
 		bus_teardown_intr(dev, sc->irq, sc->ih);
 	if (sc->irq)
-		bus_release_resource(dev, SYS_RES_IRQ, sc->irqid, sc->irq);
+		bus_release_resource(dev, sc->irq);
 	envy24ht_dmafree(sc);
 	if (sc->dmat)
 		bus_dma_tag_destroy(sc->dmat);
@@ -2511,9 +2505,9 @@ bad:
         }
 	envy24ht_cfgfree(sc->cfg);
 	if (sc->cs)
-		bus_release_resource(dev, SYS_RES_IOPORT, sc->csid, sc->cs);
+		bus_release_resource(dev, sc->cs);
 	if (sc->mt)
-		bus_release_resource(dev, SYS_RES_IOPORT, sc->mtid, sc->mt);
+		bus_release_resource(dev, sc->mt);
 	mtx_destroy(&sc->lock);
 	free(sc, M_ENVY24HT);
 	return err;
@@ -2546,9 +2540,9 @@ envy24ht_pci_detach(device_t dev)
 	envy24ht_cfgfree(sc->cfg);
 	bus_dma_tag_destroy(sc->dmat);
 	bus_teardown_intr(dev, sc->irq, sc->ih);
-	bus_release_resource(dev, SYS_RES_IRQ, sc->irqid, sc->irq);
-	bus_release_resource(dev, SYS_RES_IOPORT, sc->csid, sc->cs);
-	bus_release_resource(dev, SYS_RES_IOPORT, sc->mtid, sc->mt);
+	bus_release_resource(dev, sc->irq);
+	bus_release_resource(dev, sc->cs);
+	bus_release_resource(dev, sc->mt);
 	mtx_destroy(&sc->lock);
 	free(sc, M_ENVY24HT);
 	return 0;

@@ -1016,10 +1016,9 @@ static int agtiapi_attach( device_t devx )
   }
 
   for(i=0; i < mesgs; i++) {
-    pmsc->rscID[i] = i + 1;
     pmsc->irq[i] = bus_alloc_resource_any( devx,
                                            SYS_RES_IRQ,
-                                           &pmsc->rscID[i],
+                                           i + 1,
                                            RF_ACTIVE );
     if( pmsc->irq[i] == NULL ) {
       printf( "RES_IRQ went terribly bad at %d\n", i );
@@ -6363,12 +6362,10 @@ int agtiapi_ReleaseHBA( device_t dev )
       int i;
       for (i = 0; i< MAX_MSIX_NUM_VECTOR; i++)
       {
-        if (pCard->irq[i] != agNULL && pCard->rscID[i] != 0)
+        if (pCard->irq[i] != agNULL)
         {
           bus_teardown_intr(dev, pCard->irq[i], pCard->intrcookie[i]);
-          bus_release_resource( dev,
-                                SYS_RES_IRQ,
-                                pCard->rscID[i],
+          bus_release_resource( dev, 
                                 pCard->irq[i] );
         }
       }

@@ -170,7 +170,6 @@ struct iichid_softc {
 	uint8_t			*intr_buf;
 	iichid_size_t		intr_bufsize;
 
-	int			irq_rid;
 	struct resource		*irq_res;
 	void			*irq_cookie;
 
@@ -1166,21 +1165,18 @@ iichid_attach(device_t dev)
 	sc->dup_buf = malloc(sc->intr_bufsize, M_DEVBUF, M_WAITOK | M_ZERO);
 #endif
 
-	sc->irq_rid = 0;
-	sc->irq_res = bus_alloc_resource_any(sc->dev, SYS_RES_IRQ,
-	    &sc->irq_rid, RF_ACTIVE);
+	sc->irq_res = bus_alloc_resource_any(sc->dev, SYS_RES_IRQ, 0,
+	    RF_ACTIVE);
 
 	if (sc->irq_res != NULL) {
-		DPRINTF(sc, "allocated irq at %p and rid %d\n",
-		    sc->irq_res, sc->irq_rid);
+		DPRINTF(sc, "allocated irq at %p\n", sc->irq_res);
 		error = iichid_setup_interrupt(sc);
 	}
 
 	if (sc->irq_res == NULL || error != 0) {
 		device_printf(sc->dev, "Interrupt setup failed\n");
 		if (sc->irq_res != NULL)
-			bus_release_resource(dev, SYS_RES_IRQ, sc->irq_rid,
-			    sc->irq_res);
+			bus_release_resource(dev, sc->irq_res);
 #ifdef IICHID_SAMPLING
 		device_printf(sc->dev,
 		    "Using sampling mode\n");
@@ -1277,8 +1273,7 @@ iichid_detach(device_t dev)
 		return (error);
 	iichid_teardown_interrupt(sc);
 	if (sc->irq_res != NULL)
-		bus_release_resource(dev, SYS_RES_IRQ, sc->irq_rid,
-		    sc->irq_res);
+		bus_release_resource(dev, sc->irq_res);
 #ifdef IICHID_SAMPLING
 	if (sc->taskqueue != NULL)
 		taskqueue_free(sc->taskqueue);

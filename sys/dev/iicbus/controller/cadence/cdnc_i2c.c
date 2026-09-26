@@ -542,7 +542,7 @@ static int
 cdnc_i2c_attach(device_t dev)
 {
 	struct cdnc_i2c_softc *sc;
-	int rid, err;
+	int err;
 	phandle_t node;
 	pcell_t cell;
 	uint64_t freq;
@@ -577,8 +577,7 @@ cdnc_i2c_attach(device_t dev)
 		sc->i2c_clock_freq = CDNC_I2C_DEFAULT_I2C_CLOCK;
 
 	/* Get memory resource. */
-	rid = 0;
-	sc->mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	sc->mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 	    RF_ACTIVE);
 	if (sc->mem_res == NULL) {
 		device_printf(dev, "could not allocate memory resources.\n");
@@ -587,8 +586,7 @@ cdnc_i2c_attach(device_t dev)
 	}
 
 	/* Allocate IRQ. */
-	rid = 0;
-	sc->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_ACTIVE);
 	if (sc->irq_res == NULL) {
 		device_printf(dev, "could not allocate IRQ resource.\n");
@@ -647,15 +645,13 @@ cdnc_i2c_detach(device_t dev)
 	if (sc->irq_res != NULL) {
 		if (sc->intrhandle)
 			bus_teardown_intr(dev, sc->irq_res, sc->intrhandle);
-		bus_release_resource(dev, SYS_RES_IRQ,
-		    rman_get_rid(sc->irq_res), sc->irq_res);
+		bus_release_resource(dev, sc->irq_res);
 		sc->irq_res = NULL;
 	}
 
 	/* Release memory resource. */
 	if (sc->mem_res != NULL) {
-		bus_release_resource(dev, SYS_RES_MEMORY,
-		    rman_get_rid(sc->mem_res), sc->mem_res);
+		bus_release_resource(dev, sc->mem_res);
 		sc->mem_res = NULL;
 	}
 

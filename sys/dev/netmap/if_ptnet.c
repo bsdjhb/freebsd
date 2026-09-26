@@ -287,7 +287,7 @@ ptnet_attach(device_t dev)
 	struct ptnet_softc *sc;
 	if_t ifp;
 	uint32_t macreg;
-	int err, rid;
+	int err;
 	int i;
 
 	sc = device_get_softc(dev);
@@ -296,9 +296,8 @@ ptnet_attach(device_t dev)
 	/* Setup PCI resources. */
 	pci_enable_busmaster(dev);
 
-	rid = PCIR_BAR(PTNETMAP_IO_PCI_BAR);
-	sc->iomem = bus_alloc_resource_any(dev, SYS_RES_IOPORT, &rid,
-					   RF_ACTIVE);
+	sc->iomem = bus_alloc_resource_any(dev, SYS_RES_IOPORT,
+	    PCIR_BAR(PTNETMAP_IO_PCI_BAR), RF_ACTIVE);
 	if (sc->iomem == NULL) {
 		device_printf(dev, "Failed to map I/O BAR\n");
 		return (ENXIO);
@@ -559,8 +558,7 @@ ptnet_detach(device_t dev)
 	}
 
 	if (sc->iomem) {
-		bus_release_resource(dev, SYS_RES_IOPORT,
-				     PCIR_BAR(PTNETMAP_IO_PCI_BAR), sc->iomem);
+		bus_release_resource(dev, sc->iomem);
 		sc->iomem = NULL;
 	}
 
@@ -604,7 +602,6 @@ ptnet_shutdown(device_t dev)
 static int
 ptnet_irqs_init(struct ptnet_softc *sc)
 {
-	int rid = PCIR_BAR(PTNETMAP_MSIX_PCI_BAR);
 	int nvecs = sc->num_rings;
 	device_t dev = sc->dev;
 	int err = ENOSPC;
@@ -617,7 +614,7 @@ ptnet_irqs_init(struct ptnet_softc *sc)
 	}
 
 	sc->msix_mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-					      &rid, RF_ACTIVE);
+	    PCIR_BAR(PTNETMAP_MSIX_PCI_BAR), RF_ACTIVE);
 	if (sc->msix_mem == NULL) {
 		device_printf(dev, "Failed to allocate MSIX PCI BAR\n");
 		return (ENXIO);
@@ -637,8 +634,7 @@ ptnet_irqs_init(struct ptnet_softc *sc)
 	for (i = 0; i < nvecs; i++) {
 		struct ptnet_queue *pq = sc->queues + i;
 
-		rid = i + 1;
-		pq->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+		pq->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, i + 1,
 						 RF_ACTIVE);
 		if (pq->irq == NULL) {
 			device_printf(dev, "Failed to allocate interrupt "
@@ -716,7 +712,7 @@ ptnet_irqs_fini(struct ptnet_softc *sc)
 		}
 
 		if (pq->irq) {
-			bus_release_resource(dev, SYS_RES_IRQ, i + 1, pq->irq);
+			bus_release_resource(dev, pq->irq);
 			pq->irq = NULL;
 		}
 	}
@@ -724,9 +720,7 @@ ptnet_irqs_fini(struct ptnet_softc *sc)
 	if (sc->msix_mem) {
 		pci_release_msi(dev);
 
-		bus_release_resource(dev, SYS_RES_MEMORY,
-				     PCIR_BAR(PTNETMAP_MSIX_PCI_BAR),
-				     sc->msix_mem);
+		bus_release_resource(dev, sc->msix_mem);
 		sc->msix_mem = NULL;
 	}
 }

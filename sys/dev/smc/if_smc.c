@@ -221,20 +221,19 @@ smc_barrier(struct smc_softc *sc, bus_size_t offset, bus_size_t length,
 int
 smc_probe(device_t dev)
 {
-	int			rid, type, error;
+	int			type, error;
 	uint16_t		val;
 	struct smc_softc	*sc;
 	struct resource		*reg;
 
 	sc = device_get_softc(dev);
-	rid = 0;
 	type = SYS_RES_IOPORT;
 	error = 0;
 
 	if (sc->smc_usemem)
 		type = SYS_RES_MEMORY;
 
-	reg = bus_alloc_resource_anywhere(dev, type, &rid, 16, RF_ACTIVE);
+	reg = bus_alloc_resource_anywhere(dev, type, 0, 16, RF_ACTIVE);
 	if (reg == NULL) {
 		if (bootverbose)
 			device_printf(dev,
@@ -294,7 +293,7 @@ smc_probe(device_t dev)
 	device_set_desc(dev, smc_chip_ids[val]);
 
 done:
-	bus_release_resource(dev, type, rid, reg);
+	bus_release_resource(dev, reg);
 	return (error);
 }
 
@@ -323,16 +322,14 @@ smc_attach(device_t dev)
 	if (sc->smc_usemem)
 		type = SYS_RES_MEMORY;
 
-	sc->smc_reg_rid = 0;
-	sc->smc_reg = bus_alloc_resource_anywhere(dev, type, &sc->smc_reg_rid,
-	    16, RF_ACTIVE);
+	sc->smc_reg = bus_alloc_resource_anywhere(dev, type, 0, 16, RF_ACTIVE);
 	if (sc->smc_reg == NULL) {
 		error = ENXIO;
 		goto done;
 	}
 
-	sc->smc_irq = bus_alloc_resource_anywhere(dev, SYS_RES_IRQ,
-	    &sc->smc_irq_rid, 1, RF_ACTIVE | RF_SHAREABLE);
+	sc->smc_irq = bus_alloc_resource_anywhere(dev, SYS_RES_IRQ, 0, 1,
+	    RF_ACTIVE | RF_SHAREABLE);
 	if (sc->smc_irq == NULL) {
 		error = ENXIO;
 		goto done;
@@ -457,13 +454,11 @@ smc_detach(device_t dev)
 		if (sc->smc_usemem)
 			type = SYS_RES_MEMORY;
 
-		bus_release_resource(sc->smc_dev, type, sc->smc_reg_rid,
-		    sc->smc_reg);
+		bus_release_resource(sc->smc_dev, sc->smc_reg);
 	}
 
 	if (sc->smc_irq != NULL)
-		bus_release_resource(sc->smc_dev, SYS_RES_IRQ, sc->smc_irq_rid,
-		   sc->smc_irq);
+		bus_release_resource(sc->smc_dev, sc->smc_irq);
 
 	if (mtx_initialized(&sc->smc_mtx))
 		mtx_destroy(&sc->smc_mtx);

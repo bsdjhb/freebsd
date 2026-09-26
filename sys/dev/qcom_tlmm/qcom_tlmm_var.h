@@ -190,9 +190,7 @@ struct qcom_tlmm_softc {
 	device_t		busdev;
 	struct mtx		gpio_mtx;
 	struct resource		*gpio_mem_res;
-	int			gpio_mem_rid;
 	struct resource		*gpio_irq_res;
-	int			gpio_irq_rid;
 	void			*gpio_ih;
 	int			gpio_npins;
 	struct gpio_pin		*gpio_pins;

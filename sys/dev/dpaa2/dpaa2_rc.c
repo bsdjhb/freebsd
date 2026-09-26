@@ -296,8 +296,7 @@ dpaa2_rc_child_deleted(device_t rcdev, device_t child)
 				    "type=%d, rid=%d, addr=%lx\n", __func__,
 				    rle->type, rle->rid,
 				    rman_get_start(rle->res));
-				bus_release_resource(child, rle->type, rle->rid,
-				    rle->res);
+				bus_release_resource(child, rle->res);
 			}
 			resource_list_unreserve(rl, rcdev, child, rle->type,
 			    rle->rid);

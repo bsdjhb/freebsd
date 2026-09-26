@@ -118,9 +118,6 @@ typedef struct ips_softc{
         struct intr_config_hook ips_ich;
         int                     configured;
         int                     state;
-        int                     iotype;
-        int                     rid;
-        int                     irqrid;
         void *                  irqcookie;
 	bus_dma_tag_t	        adapter_dmatag;
 	bus_dma_tag_t		command_dmatag;

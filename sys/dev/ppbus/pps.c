@@ -106,10 +106,10 @@ ppsattach(device_t dev)
 	struct pps_data *sc = DEVTOSOFTC(dev);
 	device_t ppbus = device_get_parent(dev);
 	struct cdev *d;
-	int error, i, unit, rid = 0;
+	int error, i, unit;
 
 	/* declare our interrupt handler */
-	sc->intr_resource = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->intr_resource = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_SHAREABLE);
 
 	/* interrupts seem mandatory */
@@ -122,7 +122,7 @@ ppsattach(device_t dev)
 	    INTR_TYPE_TTY | INTR_MPSAFE, NULL, ppsintr,
 	    sc, &sc->intr_cookie);
 	if (error) {
-		bus_release_resource(dev, SYS_RES_IRQ, 0, sc->intr_resource);
+		bus_release_resource(dev, sc->intr_resource);
 		device_printf(dev, "Unable to register interrupt handler\n");
 		return (error);
 	}

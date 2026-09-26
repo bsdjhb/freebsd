@@ -204,7 +204,5 @@ os_resource_free(pqisrc_softstate_t *softs)
 
 	if (softs->os_specific.pqi_regs_res0 != NULL)
                 bus_release_resource(softs->os_specific.pqi_dev,
-				SYS_RES_MEMORY,
-				softs->os_specific.pqi_regs_rid0,
 				softs->os_specific.pqi_regs_res0);
 }

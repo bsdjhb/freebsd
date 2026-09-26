@@ -2053,21 +2053,17 @@ noadminq:
 		bus_teardown_intr(ctrlr->dev, ctrlr->res, ctrlr->tag);
 
 	if (ctrlr->res)
-		bus_release_resource(ctrlr->dev, SYS_RES_IRQ,
-		    rman_get_rid(ctrlr->res), ctrlr->res);
+		bus_release_resource(ctrlr->dev, ctrlr->res);
 
 	if (ctrlr->msix_table_resource != NULL) {
-		bus_release_resource(dev, SYS_RES_MEMORY,
-		    ctrlr->msix_table_resource_id, ctrlr->msix_table_resource);
+		bus_release_resource(dev, ctrlr->msix_table_resource);
 	}
 
 	if (ctrlr->msix_pba_resource != NULL) {
-		bus_release_resource(dev, SYS_RES_MEMORY,
-		    ctrlr->msix_pba_resource_id, ctrlr->msix_pba_resource);
+		bus_release_resource(dev, ctrlr->msix_pba_resource);
 	}
 
-	bus_release_resource(dev, SYS_RES_MEMORY,
-	    ctrlr->resource_id, ctrlr->resource);
+	bus_release_resource(dev, ctrlr->resource);
 
 nores:
 	if (ctrlr->alignment_splits)

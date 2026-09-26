@@ -819,18 +819,16 @@ int
 nm_os_pt_memdev_iomap(struct ptnetmap_memdev *ptn_dev, vm_paddr_t *nm_paddr,
 		      void **nm_addr, uint64_t *mem_size)
 {
-	int rid;
-
 	nm_prinf("ptn_memdev_driver iomap");
 
-	rid = PCIR_BAR(PTNETMAP_MEM_PCI_BAR);
 	*mem_size = bus_read_4(ptn_dev->pci_io, PTNET_MDEV_IO_MEMSIZE_HI);
 	*mem_size = bus_read_4(ptn_dev->pci_io, PTNET_MDEV_IO_MEMSIZE_LO) |
 			(*mem_size << 32);
 
 	/* map memory allocator */
-	ptn_dev->pci_mem = bus_alloc_resource(ptn_dev->dev, SYS_RES_MEMORY,
-			&rid, 0, ~0, *mem_size, RF_ACTIVE);
+	ptn_dev->pci_mem = bus_alloc_resource_anywhere(ptn_dev->dev,
+	    SYS_RES_MEMORY, PCIR_BAR(PTNETMAP_MEM_PCI_BAR), *mem_size,
+	    RF_ACTIVE);
 	if (ptn_dev->pci_mem == NULL) {
 		*nm_paddr = 0;
 		*nm_addr = NULL;
@@ -861,8 +859,7 @@ nm_os_pt_memdev_iounmap(struct ptnetmap_memdev *ptn_dev)
 	nm_prinf("ptn_memdev_driver iounmap");
 
 	if (ptn_dev->pci_mem) {
-		bus_release_resource(ptn_dev->dev, SYS_RES_MEMORY,
-			PCIR_BAR(PTNETMAP_MEM_PCI_BAR), ptn_dev->pci_mem);
+		bus_release_resource(ptn_dev->dev, ptn_dev->pci_mem);
 		ptn_dev->pci_mem = NULL;
 	}
 }
@@ -887,7 +884,6 @@ static int
 ptn_memdev_attach(device_t dev)
 {
 	struct ptnetmap_memdev *ptn_dev;
-	int rid;
 	uint16_t mem_id;
 
 	ptn_dev = device_get_softc(dev);
@@ -895,9 +891,8 @@ ptn_memdev_attach(device_t dev)
 
 	pci_enable_busmaster(dev);
 
-	rid = PCIR_BAR(PTNETMAP_IO_PCI_BAR);
-	ptn_dev->pci_io = bus_alloc_resource_any(dev, SYS_RES_IOPORT, &rid,
-						 RF_ACTIVE);
+	ptn_dev->pci_io = bus_alloc_resource_any(dev, SYS_RES_IOPORT,
+	    PCIR_BAR(PTNETMAP_IO_PCI_BAR), RF_ACTIVE);
 	if (ptn_dev->pci_io == NULL) {
 	        device_printf(dev, "cannot map I/O space\n");
 	        return (ENXIO);
@@ -933,13 +928,11 @@ ptn_memdev_detach(device_t dev)
 		ptn_dev->nm_mem = NULL;
 	}
 	if (ptn_dev->pci_mem) {
-		bus_release_resource(dev, SYS_RES_MEMORY,
-			PCIR_BAR(PTNETMAP_MEM_PCI_BAR), ptn_dev->pci_mem);
+		bus_release_resource(dev, ptn_dev->pci_mem);
 		ptn_dev->pci_mem = NULL;
 	}
 	if (ptn_dev->pci_io) {
-		bus_release_resource(dev, SYS_RES_IOPORT,
-			PCIR_BAR(PTNETMAP_IO_PCI_BAR), ptn_dev->pci_io);
+		bus_release_resource(dev, ptn_dev->pci_io);
 		ptn_dev->pci_io = NULL;
 	}
 

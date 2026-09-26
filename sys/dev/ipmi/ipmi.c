@@ -1070,12 +1070,10 @@ ipmi_release_resources(device_t dev)
 	if (sc->ipmi_irq)
 		bus_teardown_intr(dev, sc->ipmi_irq_res, sc->ipmi_irq);
 	if (sc->ipmi_irq_res)
-		bus_release_resource(dev, SYS_RES_IRQ, sc->ipmi_irq_rid,
-		    sc->ipmi_irq_res);
+		bus_release_resource(dev, sc->ipmi_irq_res);
 	for (i = 0; i < MAX_RES; i++)
 		if (sc->ipmi_io_res[i])
-			bus_release_resource(dev, sc->ipmi_io_type,
-			    sc->ipmi_io_rid + i, sc->ipmi_io_res[i]);
+			bus_release_resource(dev, sc->ipmi_io_res[i]);
 }
 
 /* XXX: Why? */

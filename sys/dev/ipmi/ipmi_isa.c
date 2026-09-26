@@ -212,12 +212,10 @@ ipmi_isa_attach(device_t dev)
 	else
 		type = SYS_RES_MEMORY;
 
-	sc->ipmi_io_type = type;
 	sc->ipmi_io_spacing = info.offset;
 	if (info.offset == 1) {
-		sc->ipmi_io_rid = 0;
-		sc->ipmi_io_res[0] = bus_alloc_resource(dev, type,
-		    &sc->ipmi_io_rid, info.address, info.address + count - 1,
+		sc->ipmi_io_res[0] = bus_alloc_resource(dev, type, 0,
+		    info.address, info.address + count - 1,
 		    count, RF_ACTIVE);
 		if (sc->ipmi_io_res[0] == NULL) {
 			device_printf(dev, "couldn't configure I/O resource\n");
@@ -225,25 +223,21 @@ ipmi_isa_attach(device_t dev)
 		}
 	} else {
 		for (i = 0; i < count; i++) {
-			sc->ipmi_io_rid = i;
-			sc->ipmi_io_res[i] = bus_alloc_resource(dev, type,
-			    &sc->ipmi_io_rid, info.address + i * info.offset,
+			sc->ipmi_io_res[i] = bus_alloc_resource(dev, type, i,
+			    info.address + i * info.offset,
 			    info.address + i * info.offset, 1, RF_ACTIVE);
 			if (sc->ipmi_io_res[i] == NULL) {
 				device_printf(dev,
 				    "couldn't configure I/O resource\n");
 				error = ENXIO;
-				sc->ipmi_io_rid = 0;
 				goto bad;
 			}
 		}
-		sc->ipmi_io_rid = 0;
 	}
 
 	if (info.irq != 0) {
-		sc->ipmi_irq_rid = 0;
-		sc->ipmi_irq_res = bus_alloc_resource(dev, SYS_RES_IRQ,
-		    &sc->ipmi_irq_rid, info.irq, info.irq, 1,
+		sc->ipmi_irq_res = bus_alloc_resource(dev, SYS_RES_IRQ, 0,
+		    info.irq, info.irq, 1,
 		    RF_SHAREABLE | RF_ACTIVE);
 	}
 

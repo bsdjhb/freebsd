@@ -125,10 +125,8 @@ ipmi_pci_attach(device_t dev)
 	else
 		type = SYS_RES_MEMORY;
 
-	sc->ipmi_io_rid = PCIR_BAR(0);
-	sc->ipmi_io_res[0] = bus_alloc_resource_any(dev, type,
-	    &sc->ipmi_io_rid, RF_ACTIVE);
-	sc->ipmi_io_type = type;
+	sc->ipmi_io_res[0] = bus_alloc_resource_any(dev, type, PCIR_BAR(0),
+	    RF_ACTIVE);
 	sc->ipmi_io_spacing = info.offset;
 
 	if (sc->ipmi_io_res[0] == NULL) {
@@ -136,9 +134,8 @@ ipmi_pci_attach(device_t dev)
 		return (ENXIO);
 	}
 
-	sc->ipmi_irq_rid = 0;
-	sc->ipmi_irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-	    &sc->ipmi_irq_rid, RF_SHAREABLE | RF_ACTIVE);
+	sc->ipmi_irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
+	    RF_SHAREABLE | RF_ACTIVE);
 
 	error = ENXIO;
 	switch (info.iface_type) {
@@ -222,23 +219,20 @@ ipmi2_pci_attach(device_t dev)
 	}
 
 	/* Check the BAR to determine our resource type. */
-	sc->ipmi_io_rid = PCIR_BAR(0);
 	if (PCI_BAR_IO(pci_read_config(dev, PCIR_BAR(0), 4)))
 		type = SYS_RES_IOPORT;
 	else
 		type = SYS_RES_MEMORY;
-	sc->ipmi_io_type = type;
 	sc->ipmi_io_spacing = 1;
 	sc->ipmi_io_res[0] = bus_alloc_resource_any(dev, type,
-	    &sc->ipmi_io_rid, RF_ACTIVE);
+	    PCIR_BAR(0), RF_ACTIVE);
 	if (sc->ipmi_io_res[0] == NULL) {
 		device_printf(dev, "couldn't map ports/memory\n");
 		return (ENXIO);
 	}
 
-	sc->ipmi_irq_rid = 0;
-	sc->ipmi_irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-	    &sc->ipmi_irq_rid, RF_SHAREABLE | RF_ACTIVE);
+	sc->ipmi_irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
+	    RF_SHAREABLE | RF_ACTIVE);
 
 	error = ENXIO;
 	switch (iface) {

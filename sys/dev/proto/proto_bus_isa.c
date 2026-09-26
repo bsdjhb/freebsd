@@ -62,20 +62,15 @@ static int
 proto_isa_probe(device_t dev)
 {
 	struct resource *res;
-	int rid, type;
 
-	rid = 0;
-	type = SYS_RES_IOPORT;
-	res = bus_alloc_resource_any(dev, type, &rid, RF_ACTIVE);
-	if (res == NULL) {
-		type = SYS_RES_MEMORY;
-		res = bus_alloc_resource_any(dev, type, &rid, RF_ACTIVE);
-	}
+	res = bus_alloc_resource_any(dev, SYS_RES_IOPORT, 0, RF_ACTIVE);
+	if (res == NULL)
+		res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0, RF_ACTIVE);
 	if (res == NULL)
 		return (ENODEV);
 
 	device_set_descf(dev, "%s:%#jx", proto_isa_prefix, rman_get_start(res));
-	bus_release_resource(dev, type, rid, res);
+	bus_release_resource(dev, res);
 	return (proto_probe(dev, proto_isa_prefix, &proto_isa_devnames));
 }
 
@@ -89,7 +84,7 @@ proto_isa_alloc(device_t dev, int type, int nrids)
 	sc = device_get_softc(dev);
 	count = 0;
 	for (rid = 0; rid < nrids; rid++) {
-		res = bus_alloc_resource_any(dev, type, &rid, RF_ACTIVE);
+		res = bus_alloc_resource_any(dev, type, rid, RF_ACTIVE);
 		if (res == NULL)
 			break;
 		proto_add_resource(sc, type, rid, res);

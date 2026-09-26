@@ -362,19 +362,17 @@ alloc_ranges(rman_res_t start, rman_res_t end, void *arg)
 {
 	struct alloc_state *as;
 	struct pcib_window *w;
-	int rid;
 
 	as = arg;
 	if (as->error != 0)
 		return;
 
 	w = &as->sc->io;
-	rid = w->reg;
 	if (bootverbose)
 		device_printf(as->sc->dev,
 		    "allocating non-ISA range %#jx-%#jx\n", start, end);
 	as->res[as->count] = bus_alloc_resource(as->sc->dev, SYS_RES_IOPORT,
-	    &rid, start, end, end - start + 1, RF_ACTIVE | RF_UNMAPPED);
+	    w->reg, start, end, end - start + 1, RF_ACTIVE | RF_UNMAPPED);
 	if (as->res[as->count] == NULL)
 		as->error = ENXIO;
 	else
@@ -400,8 +398,7 @@ pcib_alloc_nonisa_ranges(struct pcib_softc *sc, rman_res_t start, rman_res_t end
 	pcib_walk_nonisa_ranges(start, end, alloc_ranges, &as);
 	if (as.error != 0) {
 		for (i = 0; i < as.count; i++)
-			bus_release_resource(sc->dev, SYS_RES_IOPORT,
-			    sc->io.reg, as.res[i]);
+			bus_release_resource(sc->dev, as.res[i]);
 		free(as.res, M_DEVBUF);
 		return (as.error);
 	}
@@ -419,7 +416,7 @@ pcib_alloc_window(struct pcib_softc *sc, struct pcib_window *w, int type,
 {
 	struct resource *res;
 	char buf[64];
-	int error, rid;
+	int error;
 
 	if (max_address != (rman_res_t)max_address)
 		max_address = ~0;
@@ -463,9 +460,9 @@ pcib_alloc_window(struct pcib_softc *sc, struct pcib_window *w, int type,
 	if (type == SYS_RES_IOPORT && sc->bridgectl & PCIB_BCR_ISA_ENABLE)
 		(void)pcib_alloc_nonisa_ranges(sc, w->base, w->limit);
 	else {
-		rid = w->reg;
-		res = bus_alloc_resource(sc->dev, type, &rid, w->base, w->limit,
-		    w->limit - w->base + 1, flags | RF_ACTIVE | RF_UNMAPPED);
+		res = bus_alloc_resource(sc->dev, type, w->reg, w->base,
+		    w->limit, w->limit - w->base + 1, flags | RF_ACTIVE |
+		    RF_UNMAPPED);
 		if (res != NULL)
 			pcib_add_window_resources(w, &res, 1);
 	}
@@ -631,7 +628,7 @@ void
 pcib_setup_secbus(device_t dev, struct pcib_secbus *bus, int min_count)
 {
 	char buf[64];
-	int error, rid, sec_reg;
+	int error, sec_reg;
 
 	switch (pci_read_config(dev, PCIR_HDRTYPE, 1) & PCIM_HDRTYPE) {
 	case PCIM_HDRTYPE_BRIDGE:
@@ -662,22 +659,21 @@ pcib_setup_secbus(device_t dev, struct pcib_secbus *bus, int min_count)
 	 * Allocate a bus range.  This will return an existing bus range
 	 * if one exists, or a new bus range if one does not.
 	 */
-	rid = 0;
-	bus->res = bus_alloc_resource_anywhere(dev, PCI_RES_BUS, &rid,
+	bus->res = bus_alloc_resource_anywhere(dev, PCI_RES_BUS, 0,
 	    min_count, RF_ACTIVE);
 	if (bus->res == NULL) {
 		/*
 		 * Fall back to just allocating a range of a single bus
 		 * number.
 		 */
-		bus->res = bus_alloc_resource_anywhere(dev, PCI_RES_BUS, &rid,
+		bus->res = bus_alloc_resource_anywhere(dev, PCI_RES_BUS, 0,
 		    1, RF_ACTIVE);
 	} else if (rman_get_size(bus->res) < min_count)
 		/*
 		 * Attempt to grow the existing range to satisfy the
 		 * minimum desired count.
 		 */
-		(void)bus_adjust_resource(dev, PCI_RES_BUS, bus->res,
+		(void)bus_adjust_resource(dev, bus->res,
 		    rman_get_start(bus->res), rman_get_start(bus->res) +
 		    min_count - 1);
 
@@ -746,7 +742,7 @@ pcib_grow_subbus(struct pcib_secbus *bus, rman_res_t new_end)
 
 	old_end = rman_get_end(bus->res);
 	KASSERT(new_end > old_end, ("attempt to shrink subbus"));
-	error = bus_adjust_resource(bus->dev, PCI_RES_BUS, bus->res,
+	error = bus_adjust_resource(bus->dev, bus->res,
 	    rman_get_start(bus->res), new_end);
 	if (error)
 		return (error);
@@ -1227,7 +1223,7 @@ pcib_alloc_pcie_irq(struct pcib_softc *sc)
 	if (count == 1) {
 		mem_rid = pci_msix_table_bar(dev);
 		sc->pcie_mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-		    &mem_rid, RF_ACTIVE);
+		    mem_rid, RF_ACTIVE);
 		if (sc->pcie_mem == NULL) {
 			device_printf(dev,
 			    "Failed to allocate BAR for MSI-X table\n");
@@ -1248,7 +1244,7 @@ pcib_alloc_pcie_irq(struct pcib_softc *sc)
 	if (rid < 0)
 		rid = 0;
 
-	sc->pcie_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->pcie_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, rid,
 	    RF_ACTIVE | RF_SHAREABLE);
 	if (sc->pcie_irq == NULL) {
 		device_printf(dev,
@@ -1262,7 +1258,7 @@ pcib_alloc_pcie_irq(struct pcib_softc *sc)
 	    NULL, pcib_pcie_intr_hotplug, sc, &sc->pcie_ihand);
 	if (error) {
 		device_printf(dev, "Failed to setup PCI-e interrupt handler\n");
-		bus_release_resource(dev, SYS_RES_IRQ, rid, sc->pcie_irq);
+		bus_release_resource(dev, sc->pcie_irq);
 		if (rid > 0)
 			pci_release_msi(dev);
 		return (error);
@@ -1701,7 +1697,7 @@ pcib_suballoc_resource(struct pcib_softc *sc, struct pcib_window *w,
 	rman_set_type(res, type);
 
 	if (flags & RF_ACTIVE) {
-		if (bus_activate_resource(child, type, rid, res) != 0) {
+		if (bus_activate_resource(child, res) != 0) {
 			rman_release_resource(res);
 			return (NULL);
 		}
@@ -1717,7 +1713,6 @@ pcib_alloc_new_window(struct pcib_softc *sc, struct pcib_window *w, int type,
 {
 	struct resource *res;
 	rman_res_t base, limit, wmask;
-	int rid;
 
 	/*
 	 * If this is an I/O window on a bridge with ISA enable set
@@ -1771,8 +1766,7 @@ pcib_alloc_new_window(struct pcib_softc *sc, struct pcib_window *w, int type,
 	start &= ~wmask;
 	end |= wmask;
 	count = roundup2(count, (rman_res_t)1 << w->step);
-	rid = w->reg;
-	res = bus_alloc_resource(sc->dev, type, &rid, start, end, count,
+	res = bus_alloc_resource(sc->dev, type, w->reg, start, end, count,
 	    flags | RF_ACTIVE | RF_UNMAPPED);
 	if (res == NULL)
 		return (ENOSPC);
@@ -1856,7 +1850,7 @@ pcib_expand_window(struct pcib_softc *sc, struct pcib_window *w, int type,
 		force_64k_base = 0;
 	}
 
-	error = bus_adjust_resource(sc->dev, type, res, force_64k_base ?
+	error = bus_adjust_resource(sc->dev, res, force_64k_base ?
 	    rman_get_start(res) : base, limit);
 	if (error)
 		return (error);
@@ -1873,7 +1867,7 @@ pcib_expand_window(struct pcib_softc *sc, struct pcib_window *w, int type,
 		if (bootverbose)
 			device_printf(sc->dev,
 			    "failed to expand %s resource manager\n", w->name);
-		(void)bus_adjust_resource(sc->dev, type, res, force_64k_base ?
+		(void)bus_adjust_resource(sc->dev, res, force_64k_base ?
 		    rman_get_start(res) : w->base, w->limit);
 	}
 	return (error);

@@ -108,7 +108,6 @@ struct via_info {
 	bus_addr_t sgd_addr;
 
 	struct resource *reg, *irq;
-	int regid, irqid;
 	void *ih;
 	struct ac97_info *codec;
 
@@ -1188,8 +1187,7 @@ via_attach(device_t dev)
 	pci_set_powerstate(dev, PCI_POWERSTATE_D0);
 	pci_enable_busmaster(dev);
 
-	via->regid = PCIR_BAR(0);
-	via->reg = bus_alloc_resource_any(dev, SYS_RES_IOPORT, &via->regid,
+	via->reg = bus_alloc_resource_any(dev, SYS_RES_IOPORT, PCIR_BAR(0),
 					  RF_ACTIVE);
 	if (!via->reg) {
 		device_printf(dev, "cannot allocate bus resource.");
@@ -1198,8 +1196,7 @@ via_attach(device_t dev)
 	via->st = rman_get_bustag(via->reg);
 	via->sh = rman_get_bushandle(via->reg);
 
-	via->irqid = 0;
-	via->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &via->irqid,
+	via->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_ACTIVE | RF_SHAREABLE);
 	if (!via->irq ||
 	    snd_setup_intr(dev, via->irq, INTR_MPSAFE,
@@ -1375,11 +1372,11 @@ bad:
 	if (via->codec)
 		ac97_destroy(via->codec);
 	if (via->reg)
-		bus_release_resource(dev, SYS_RES_IOPORT, via->regid, via->reg);
+		bus_release_resource(dev, via->reg);
 	if (via->ih)
 		bus_teardown_intr(dev, via->irq, via->ih);
 	if (via->irq)
-		bus_release_resource(dev, SYS_RES_IRQ, via->irqid, via->irq);
+		bus_release_resource(dev, via->irq);
 	if (via->parent_dmat)
 		bus_dma_tag_destroy(via->parent_dmat);
 	if (via->sgd_addr)
@@ -1413,9 +1410,9 @@ via_detach(device_t dev)
 		callout_drain(&via->poll_timer);
 	}
 
-	bus_release_resource(dev, SYS_RES_IOPORT, via->regid, via->reg);
+	bus_release_resource(dev, via->reg);
 	bus_teardown_intr(dev, via->irq, via->ih);
-	bus_release_resource(dev, SYS_RES_IRQ, via->irqid, via->irq);
+	bus_release_resource(dev, via->irq);
 	bus_dma_tag_destroy(via->parent_dmat);
 	bus_dmamap_unload(via->sgd_dmat, via->sgd_dmamap);
 	bus_dmamem_free(via->sgd_dmat, via->sgd_table, via->sgd_dmamap);

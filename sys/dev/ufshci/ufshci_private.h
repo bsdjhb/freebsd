@@ -347,7 +347,6 @@ struct ufshci_controller {
 
 	bus_space_tag_t bus_tag;
 	bus_space_handle_t bus_handle;
-	int resource_id;
 	struct resource *resource;
 
 	/* Currently, there is no UFSHCI that supports MSI, MSI-X.  */
@@ -360,7 +359,6 @@ struct ufshci_controller {
 	struct taskqueue *taskqueue;
 
 	/* For shared legacy interrupt. */
-	int rid;
 	struct resource *res;
 	void *tag;
 

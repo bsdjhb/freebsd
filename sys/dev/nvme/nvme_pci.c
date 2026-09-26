@@ -167,12 +167,9 @@ nvme_pci_probe (device_t device)
 static int
 nvme_ctrlr_allocate_bar(struct nvme_controller *ctrlr)
 {
-	int error;
+	int error, pba_bar, table_bar;
 
-	ctrlr->resource_id = PCIR_BAR(0);
-	ctrlr->msix_table_resource_id = -1;
 	ctrlr->msix_table_resource = NULL;
-	ctrlr->msix_pba_resource_id = -1;
 	ctrlr->msix_pba_resource = NULL;
 
 	/*
@@ -182,7 +179,7 @@ nvme_ctrlr_allocate_bar(struct nvme_controller *ctrlr)
 	 * bus_activate_resource() after all the BARs have been programmed.
 	 */
 	ctrlr->resource = bus_alloc_resource_any(ctrlr->dev, SYS_RES_MEMORY,
-	    &ctrlr->resource_id, 0);
+	    PCIR_BAR(0), 0);
 
 	if (ctrlr->resource == NULL) {
 		nvme_printf(ctrlr, "unable to allocate pci resource\n");
@@ -194,23 +191,20 @@ nvme_ctrlr_allocate_bar(struct nvme_controller *ctrlr)
 	 *  BAR 4 and/or 5, separate from the control/doorbell registers.
 	 */
 
-	ctrlr->msix_table_resource_id = pci_msix_table_bar(ctrlr->dev);
-	ctrlr->msix_pba_resource_id = pci_msix_pba_bar(ctrlr->dev);
+	table_bar = pci_msix_table_bar(ctrlr->dev);
+	pba_bar = pci_msix_pba_bar(ctrlr->dev);
 
-	if (ctrlr->msix_table_resource_id >= 0 &&
-	    ctrlr->msix_table_resource_id != ctrlr->resource_id) {
+	if (table_bar >= 0 && table_bar != PCIR_BAR(0)) {
 		ctrlr->msix_table_resource = bus_alloc_resource_any(ctrlr->dev,
-		    SYS_RES_MEMORY, &ctrlr->msix_table_resource_id, 0);
+		    SYS_RES_MEMORY, table_bar, 0);
 		if (ctrlr->msix_table_resource == NULL) {
 			nvme_printf(ctrlr, "unable to allocate msi-x table resource\n");
 			return (ENOMEM);
 		}
 	}
-	if (ctrlr->msix_pba_resource_id >= 0 &&
-	    ctrlr->msix_pba_resource_id != ctrlr->resource_id &&
-	    ctrlr->msix_pba_resource_id != ctrlr->msix_table_resource_id) {
+	if (pba_bar >= 0 && pba_bar != PCIR_BAR(0) && pba_bar != table_bar) {
 		ctrlr->msix_pba_resource = bus_alloc_resource_any(ctrlr->dev,
-		    SYS_RES_MEMORY, &ctrlr->msix_pba_resource_id, 0);
+		    SYS_RES_MEMORY, pba_bar, 0);
 		if (ctrlr->msix_pba_resource == NULL) {
 			nvme_printf(ctrlr, "unable to allocate msi-x pba resource\n");
 			return (ENOMEM);
@@ -259,26 +253,22 @@ nvme_pci_attach(device_t dev)
 	return nvme_attach(dev);
 bad:
 	if (ctrlr->resource != NULL) {
-		bus_release_resource(dev, SYS_RES_MEMORY,
-		    ctrlr->resource_id, ctrlr->resource);
+		bus_release_resource(dev, ctrlr->resource);
 	}
 
 	if (ctrlr->msix_table_resource != NULL) {
-		bus_release_resource(dev, SYS_RES_MEMORY,
-		    ctrlr->msix_table_resource_id, ctrlr->msix_table_resource);
+		bus_release_resource(dev, ctrlr->msix_table_resource);
 	}
 
 	if (ctrlr->msix_pba_resource != NULL) {
-		bus_release_resource(dev, SYS_RES_MEMORY,
-		    ctrlr->msix_pba_resource_id, ctrlr->msix_pba_resource);
+		bus_release_resource(dev, ctrlr->msix_pba_resource);
 	}
 
 	if (ctrlr->tag)
 		bus_teardown_intr(dev, ctrlr->res, ctrlr->tag);
 
 	if (ctrlr->res)
-		bus_release_resource(dev, SYS_RES_IRQ,
-		    rman_get_rid(ctrlr->res), ctrlr->res);
+		bus_release_resource(dev, ctrlr->res);
 
 	if (ctrlr->msi_count > 0)
 		pci_release_msi(dev);
@@ -305,9 +295,8 @@ nvme_ctrlr_setup_shared(struct nvme_controller *ctrlr, int rid)
 	int error;
 
 	ctrlr->num_io_queues = 1;
-	ctrlr->rid = rid;
-	ctrlr->res = bus_alloc_resource_any(ctrlr->dev, SYS_RES_IRQ,
-	    &ctrlr->rid, RF_SHAREABLE | RF_ACTIVE);
+	ctrlr->res = bus_alloc_resource_any(ctrlr->dev, SYS_RES_IRQ, rid,
+	    RF_SHAREABLE | RF_ACTIVE);
 	if (ctrlr->res == NULL) {
 		nvme_printf(ctrlr, "unable to allocate shared interrupt\n");
 		return (ENOMEM);

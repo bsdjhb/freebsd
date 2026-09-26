@@ -70,7 +70,6 @@ struct gpioc_pin_intr {
 	gpio_pin_t					pin;
 	uint32_t					intr_mode;
 	bool						config_locked;
-	int						intr_rid;
 	struct resource					*intr_res;
 	void						*intr_cookie;
 	struct mtx					mtx;
@@ -207,8 +206,8 @@ gpioc_allocate_pin_intr(struct gpioc_softc *sc,
 	if (err != 0)
 		goto error_exit;
 
-	intr_conf->intr_res = gpio_alloc_intr_resource(sc->sc_dev,
-	    intr_conf->intr_rid, RF_ACTIVE, intr_conf->pin, flags);
+	intr_conf->intr_res = gpio_alloc_intr_resource(sc->sc_dev, 0,
+	    RF_ACTIVE, intr_conf->pin, flags);
 	if (intr_conf->intr_res == NULL) {
 		err = ENXIO;
 		goto error_pin;
@@ -256,14 +255,11 @@ gpioc_release_pin_intr(struct gpioc_softc *sc, struct gpioc_pin_intr *intr_conf)
 	}
 
 	if (intr_conf->intr_res != NULL) {
-		err = bus_release_resource(sc->sc_dev, SYS_RES_IRQ,
-		    intr_conf->intr_rid, intr_conf->intr_res);
+		err = bus_release_resource(sc->sc_dev, intr_conf->intr_res);
 		if (err != 0)
 			goto error_exit;
-		else {
-			intr_conf->intr_rid = 0;
+		else
 			intr_conf->intr_res = NULL;
-		}
 	}
 
 	gpio_pin_release(intr_conf->pin);

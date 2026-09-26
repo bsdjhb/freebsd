@@ -203,7 +203,7 @@ mfi_pci_attach(device_t dev)
 {
 	struct mfi_softc *sc;
 	struct mfi_ident *m;
-	int count, error;
+	int count, error, rid;
 
 	sc = device_get_softc(dev);
 	sc->mfi_dev = dev;
@@ -217,16 +217,17 @@ mfi_pci_attach(device_t dev)
 	if ((sc->mfi_flags & MFI_FLAGS_1064R) ||
 	    (sc->mfi_flags & MFI_FLAGS_1078)) {
 		/* 1068/1078: Memory mapped BAR is at offset 0x10 */
-		sc->mfi_regs_rid = PCIR_BAR(0);
-	}
-	else if ((sc->mfi_flags & MFI_FLAGS_GEN2) ||
-		 (sc->mfi_flags & MFI_FLAGS_SKINNY) ||
-		(sc->mfi_flags & MFI_FLAGS_TBOLT)) { 
+		rid = PCIR_BAR(0);
+	} else {
+		MPASS((sc->mfi_flags & MFI_FLAGS_GEN2) ||
+		    (sc->mfi_flags & MFI_FLAGS_SKINNY) ||
+		    (sc->mfi_flags & MFI_FLAGS_TBOLT));
+
 		/* Gen2/Skinny: Memory mapped BAR is at offset 0x14 */
-		sc->mfi_regs_rid = PCIR_BAR(1);
+		rid = PCIR_BAR(1);
 	}
 	if ((sc->mfi_regs_resource = bus_alloc_resource_any(sc->mfi_dev,
-	    SYS_RES_MEMORY, &sc->mfi_regs_rid, RF_ACTIVE)) == NULL) {
+	    SYS_RES_MEMORY, rid, RF_ACTIVE)) == NULL) {
 		device_printf(dev, "Cannot allocate PCI registers\n");
 		return (ENXIO);
 	}
@@ -252,14 +253,15 @@ mfi_pci_attach(device_t dev)
 	}
 
 	/* Allocate IRQ resource. */
-	sc->mfi_irq_rid = 0;
+	rid = 0;
 	count = 1;
 	if (mfi_msi && pci_alloc_msi(sc->mfi_dev, &count) == 0) {
 		device_printf(sc->mfi_dev, "Using MSI\n");
-		sc->mfi_irq_rid = 1;
+		sc->mfi_msi = true;
+		rid = 1;
 	}
 	if ((sc->mfi_irq = bus_alloc_resource_any(sc->mfi_dev, SYS_RES_IRQ,
-	    &sc->mfi_irq_rid, RF_SHAREABLE | RF_ACTIVE)) == NULL) {
+	    rid, RF_SHAREABLE | RF_ACTIVE)) == NULL) {
 		device_printf(sc->mfi_dev, "Cannot allocate interrupt\n");
 		error = EINVAL;
 		goto out;
@@ -313,10 +315,9 @@ mfi_pci_free(struct mfi_softc *sc)
 {
 
 	if (sc->mfi_regs_resource != NULL) {
-		bus_release_resource(sc->mfi_dev, SYS_RES_MEMORY,
-		    sc->mfi_regs_rid, sc->mfi_regs_resource);
+		bus_release_resource(sc->mfi_dev, sc->mfi_regs_resource);
 	}
-	if (sc->mfi_irq_rid != 0)
+	if (sc->mfi_msi)
 		pci_release_msi(sc->mfi_dev);
 
 	return;

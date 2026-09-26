@@ -37,12 +37,10 @@ struct quicc_softc {
 	device_t	sc_dev;
 
 	struct resource	*sc_rres;	/* Register resource. */
-	int		sc_rrid;
 	int		sc_rtype;	/* SYS_RES_{IOPORT|MEMORY}. */
 
 	struct resource *sc_ires;	/* Interrupt resource. */
 	void		*sc_icookie;
-	int		sc_irid;
 
 	struct rman	sc_rman;
 	struct quicc_device *sc_device;

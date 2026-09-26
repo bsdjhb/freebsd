@@ -264,7 +264,6 @@ enum {
 typedef struct oce_intr_info {
 	void *tag;		/* cookie returned by bus_setup_intr */
 	struct resource *intr_res;	/* PCI resource container */
-	int irq_rr;		/* resource id for the interrupt */
 	struct oce_softc *sc;	/* pointer to the parent soft c */
 	struct oce_eq *eq;	/* pointer to the connected EQ */
 	struct taskqueue *tq;	/* Associated task queue */

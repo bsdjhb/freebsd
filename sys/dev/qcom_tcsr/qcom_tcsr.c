@@ -90,7 +90,7 @@ static int
 qcom_tcsr_attach(device_t dev)
 {
 	struct qcom_tcsr_softc *sc = device_get_softc(dev);
-	int rid, ret;
+	int ret;
 	uint32_t val;
 
 	sc->sc_dev = dev;
@@ -103,8 +103,7 @@ qcom_tcsr_attach(device_t dev)
 
 	mtx_init(&sc->sc_mtx, device_get_nameunit(dev), NULL, MTX_DEF);
 
-	rid = 0;
-	sc->sc_mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	sc->sc_mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 	    RF_ACTIVE);
 	if (!sc->sc_mem_res) {
 		device_printf(dev, "ERROR: Could not map memory\n");
@@ -192,7 +191,7 @@ qcom_tcsr_attach(device_t dev)
 
 error:
 	if (sc->sc_mem_res)
-		bus_release_resource(dev, SYS_RES_MEMORY, 0, sc->sc_mem_res);
+		bus_release_resource(dev, sc->sc_mem_res);
 	mtx_destroy(&sc->sc_mtx);
 	return (ret);
 }
@@ -203,7 +202,7 @@ qcom_tcsr_detach(device_t dev)
 	struct qcom_tcsr_softc *sc = device_get_softc(dev);
 
 	if (sc->sc_mem_res)
-		bus_release_resource(dev, SYS_RES_MEMORY, 0, sc->sc_mem_res);
+		bus_release_resource(dev, sc->sc_mem_res);
 
 	mtx_destroy(&sc->sc_mtx);
 

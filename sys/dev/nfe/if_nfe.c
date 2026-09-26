@@ -289,24 +289,19 @@ nfe_probe(device_t dev)
 static void
 nfe_alloc_msix(struct nfe_softc *sc, int count)
 {
-	int rid;
-
-	rid = PCIR_BAR(2);
 	sc->nfe_msix_res = bus_alloc_resource_any(sc->nfe_dev, SYS_RES_MEMORY,
-	    &rid, RF_ACTIVE);
+	    PCIR_BAR(2), RF_ACTIVE);
 	if (sc->nfe_msix_res == NULL) {
 		device_printf(sc->nfe_dev,
 		    "couldn't allocate MSIX table resource\n");
 		return;
 	}
-	rid = PCIR_BAR(3);
 	sc->nfe_msix_pba_res = bus_alloc_resource_any(sc->nfe_dev,
-	    SYS_RES_MEMORY, &rid, RF_ACTIVE);
+	    SYS_RES_MEMORY, PCIR_BAR(3), RF_ACTIVE);
 	if (sc->nfe_msix_pba_res == NULL) {
 		device_printf(sc->nfe_dev,
 		    "couldn't allocate MSIX PBA resource\n");
-		bus_release_resource(sc->nfe_dev, SYS_RES_MEMORY, PCIR_BAR(2),
-		    sc->nfe_msix_res);
+		bus_release_resource(sc->nfe_dev, sc->nfe_msix_res);
 		sc->nfe_msix_res = NULL;
 		return;
 	}
@@ -322,10 +317,8 @@ nfe_alloc_msix(struct nfe_softc *sc, int count)
 				device_printf(sc->nfe_dev,
 				    "couldn't allocate MSIX\n");
 			pci_release_msi(sc->nfe_dev);
-			bus_release_resource(sc->nfe_dev, SYS_RES_MEMORY,
-			    PCIR_BAR(3), sc->nfe_msix_pba_res);
-			bus_release_resource(sc->nfe_dev, SYS_RES_MEMORY,
-			    PCIR_BAR(2), sc->nfe_msix_res);
+			bus_release_resource(sc->nfe_dev, sc->nfe_msix_pba_res);
+			bus_release_resource(sc->nfe_dev, sc->nfe_msix_res);
 			sc->nfe_msix_pba_res = NULL;
 			sc->nfe_msix_res = NULL;
 		}
@@ -361,7 +354,7 @@ nfe_attach(device_t dev)
 	struct nfe_softc *sc;
 	if_t ifp;
 	bus_addr_t dma_addr_max;
-	int error = 0, i, msic, phyloc, reg, rid;
+	int error = 0, i, msic, phyloc, reg;
 
 	sc = device_get_softc(dev);
 	sc->nfe_dev = dev;
@@ -372,9 +365,8 @@ nfe_attach(device_t dev)
 
 	pci_enable_busmaster(dev);
 
-	rid = PCIR_BAR(0);
-	sc->nfe_res[0] = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
-	    RF_ACTIVE);
+	sc->nfe_res[0] = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
+	    PCIR_BAR(0), RF_ACTIVE);
 	if (sc->nfe_res[0] == NULL) {
 		device_printf(dev, "couldn't map memory resources\n");
 		mtx_destroy(&sc->nfe_mtx);
@@ -428,8 +420,7 @@ nfe_attach(device_t dev)
 	}
 
 	if (sc->nfe_msix == 0 && sc->nfe_msi == 0) {
-		rid = 0;
-		sc->nfe_irq[0] = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+		sc->nfe_irq[0] = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 		    RF_SHAREABLE | RF_ACTIVE);
 		if (sc->nfe_irq[0] == NULL) {
 			device_printf(dev, "couldn't allocate IRQ resources\n");
@@ -437,13 +428,13 @@ nfe_attach(device_t dev)
 			goto fail;
 		}
 	} else {
-		for (i = 0, rid = 1; i < NFE_MSI_MESSAGES; i++, rid++) {
+		for (i = 0; i < NFE_MSI_MESSAGES; i++) {
 			sc->nfe_irq[i] = bus_alloc_resource_any(dev,
-			    SYS_RES_IRQ, &rid, RF_ACTIVE);
+			    SYS_RES_IRQ, i + 1, RF_ACTIVE);
 			if (sc->nfe_irq[i] == NULL) {
 				device_printf(dev,
 				    "couldn't allocate IRQ resources for "
-				    "message %d\n", rid);
+				    "message %d\n", i + 1);
 				error = ENXIO;
 				goto fail;
 			}
@@ -681,7 +672,7 @@ nfe_detach(device_t dev)
 	struct nfe_softc *sc;
 	if_t ifp;
 	uint8_t eaddr[ETHER_ADDR_LEN];
-	int i, rid;
+	int i;
 
 	sc = device_get_softc(dev);
 	KASSERT(mtx_initialized(&sc->nfe_mtx), ("nfe mutex not initialized"));
@@ -728,31 +719,26 @@ nfe_detach(device_t dev)
 
 	if (sc->nfe_msi == 0 && sc->nfe_msix == 0) {
 		if (sc->nfe_irq[0] != NULL)
-			bus_release_resource(dev, SYS_RES_IRQ, 0,
-			    sc->nfe_irq[0]);
+			bus_release_resource(dev, sc->nfe_irq[0]);
 	} else {
-		for (i = 0, rid = 1; i < NFE_MSI_MESSAGES; i++, rid++) {
+		for (i = 0; i < NFE_MSI_MESSAGES; i++) {
 			if (sc->nfe_irq[i] != NULL) {
-				bus_release_resource(dev, SYS_RES_IRQ, rid,
-				    sc->nfe_irq[i]);
+				bus_release_resource(dev, sc->nfe_irq[i]);
 				sc->nfe_irq[i] = NULL;
 			}
 		}
 		pci_release_msi(dev);
 	}
 	if (sc->nfe_msix_pba_res != NULL) {
-		bus_release_resource(dev, SYS_RES_MEMORY, PCIR_BAR(3),
-		    sc->nfe_msix_pba_res);
+		bus_release_resource(dev, sc->nfe_msix_pba_res);
 		sc->nfe_msix_pba_res = NULL;
 	}
 	if (sc->nfe_msix_res != NULL) {
-		bus_release_resource(dev, SYS_RES_MEMORY, PCIR_BAR(2),
-		    sc->nfe_msix_res);
+		bus_release_resource(dev, sc->nfe_msix_res);
 		sc->nfe_msix_res = NULL;
 	}
 	if (sc->nfe_res[0] != NULL) {
-		bus_release_resource(dev, SYS_RES_MEMORY, PCIR_BAR(0),
-		    sc->nfe_res[0]);
+		bus_release_resource(dev, sc->nfe_res[0]);
 		sc->nfe_res[0] = NULL;
 	}
 

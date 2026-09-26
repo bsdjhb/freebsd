@@ -912,7 +912,7 @@ sdhci_fsl_fdt_attach(device_t dev)
 	uintptr_t ocd_data;
 	uint64_t clk_hz;
 	phandle_t node;
-	int rid, ret;
+	int ret;
 	clk_t clk;
 
 	node = ofw_bus_get_node(dev);
@@ -922,7 +922,6 @@ sdhci_fsl_fdt_attach(device_t dev)
 	sc->dev = dev;
 	sc->flags = 0;
 	host = &sc->slot.host;
-	rid = 0;
 
 	/*
 	 * LX2160A needs its own soc_data in order to apply SoC
@@ -938,7 +937,7 @@ sdhci_fsl_fdt_attach(device_t dev)
 	sc->slot.quirks &= ~sdhci_quirk_clear;
 	sc->slot.quirks |= sdhci_quirk_set;
 
-	sc->mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	sc->mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 	    RF_ACTIVE);
 	if (sc->mem_res == NULL) {
 		device_printf(dev,
@@ -946,8 +945,7 @@ sdhci_fsl_fdt_attach(device_t dev)
 		return (ENOMEM);
 	}
 
-	rid = 0;
-	sc->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_ACTIVE);
 	if (sc->irq_res == NULL) {
 		device_printf(dev,

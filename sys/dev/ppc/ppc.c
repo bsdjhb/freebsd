@@ -1646,13 +1646,11 @@ ppc_probe(device_t dev, int rid)
 	ppc = DEVTOSOFTC(dev);
 	bzero(ppc, sizeof(struct ppc_data));
 
-	ppc->rid_ioport = rid;
-
 	/* IO port is mandatory */
 
 	/* Try "extended" IO port range...*/
 	ppc->res_ioport = bus_alloc_resource_anywhere(dev, SYS_RES_IOPORT,
-						      &ppc->rid_ioport,
+						      rid,
 						      IO_LPTSIZE_EXTENDED,
 						      RF_ACTIVE);
 
@@ -1663,7 +1661,7 @@ ppc_probe(device_t dev, int rid)
 		/* Failed? If so, then try the "normal" IO port range... */
 		 ppc->res_ioport = bus_alloc_resource_anywhere(dev,
 		 	 				       SYS_RES_IOPORT,
-							       &ppc->rid_ioport,
+							       rid,
 							       IO_LPTSIZE_NORMAL,
 							       RF_ACTIVE);
 		if (ppc->res_ioport != 0) {
@@ -1681,11 +1679,9 @@ ppc_probe(device_t dev, int rid)
 	ppc->ppc_flags = device_get_flags(dev);
 
 	if (!(ppc->ppc_flags & 0x20)) {
-		ppc->res_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-						      &ppc->rid_irq,
+		ppc->res_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 						      RF_SHAREABLE);
-		ppc->res_drq = bus_alloc_resource_any(dev, SYS_RES_DRQ,
-						      &ppc->rid_drq,
+		ppc->res_drq = bus_alloc_resource_any(dev, SYS_RES_DRQ, 0,
 						      RF_ACTIVE);
 	}
 
@@ -1712,16 +1708,13 @@ ppc_probe(device_t dev, int rid)
 
 error:
 	if (ppc->res_irq != 0) {
-		bus_release_resource(dev, SYS_RES_IRQ, ppc->rid_irq,
-				     ppc->res_irq);
+		bus_release_resource(dev, ppc->res_irq);
 	}
 	if (ppc->res_ioport != 0) {
-		bus_release_resource(dev, SYS_RES_IOPORT, ppc->rid_ioport,
-				     ppc->res_ioport);
+		bus_release_resource(dev, ppc->res_ioport);
 	}
 	if (ppc->res_drq != 0) {
-		bus_release_resource(dev, SYS_RES_DRQ, ppc->rid_drq,
-				     ppc->res_drq);
+		bus_release_resource(dev, ppc->res_drq);
 	}
 	return (ENXIO);
 }
@@ -1784,16 +1777,13 @@ ppc_detach(device_t dev)
 
 	if (ppc->res_irq != 0) {
 		bus_teardown_intr(dev, ppc->res_irq, ppc->intr_cookie);
-		bus_release_resource(dev, SYS_RES_IRQ, ppc->rid_irq,
-				     ppc->res_irq);
+		bus_release_resource(dev, ppc->res_irq);
 	}
 	if (ppc->res_ioport != 0) {
-		bus_release_resource(dev, SYS_RES_IOPORT, ppc->rid_ioport,
-				     ppc->res_ioport);
+		bus_release_resource(dev, ppc->res_ioport);
 	}
 	if (ppc->res_drq != 0) {
-		bus_release_resource(dev, SYS_RES_DRQ, ppc->rid_drq,
-				     ppc->res_drq);
+		bus_release_resource(dev, ppc->res_drq);
 	}
 
 	mtx_destroy(&ppc->ppc_lock);

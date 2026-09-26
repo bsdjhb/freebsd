@@ -166,7 +166,7 @@ adf_request_irqs(struct adf_accel_dev *accel_dev)
 	struct adf_accel_pci *info_pci_dev = &accel_dev->accel_pci_dev;
 	struct adf_hw_device_data *hw_data = accel_dev->hw_device;
 	struct msix_entry *msixe = info_pci_dev->msix_entries.entries;
-	int ret = 0, rid = 0, i = 0;
+	int ret = 0, i = 0;
 	struct adf_etr_data *etr_data = accel_dev->transport;
 	int computed_core = 0;
 
@@ -175,11 +175,10 @@ adf_request_irqs(struct adf_accel_dev *accel_dev)
 		for (i = 0; i < hw_data->num_banks; i++) {
 			struct adf_etr_bank_data *bank = &etr_data->banks[i];
 
-			rid = i + 1;
 			msixe[i].irq =
 			    bus_alloc_resource_any(info_pci_dev->pci_dev,
 						   SYS_RES_IRQ,
-						   &rid,
+						   i + 1,
 						   RF_ACTIVE);
 			if (msixe[i].irq == NULL) {
 				device_printf(
@@ -202,8 +201,6 @@ adf_request_irqs(struct adf_accel_dev *accel_dev)
 				    "failed to enable IRQ for bundle %d\n",
 				    i);
 				bus_release_resource(info_pci_dev->pci_dev,
-						     SYS_RES_IRQ,
-						     rid,
 						     msixe[i].irq);
 				msixe[i].irq = NULL;
 				return ret;
@@ -222,10 +219,9 @@ adf_request_irqs(struct adf_accel_dev *accel_dev)
 	}
 
 	/* Request msix irq for AE */
-	rid = hw_data->num_banks + 1;
 	msixe[i].irq = bus_alloc_resource_any(info_pci_dev->pci_dev,
 					      SYS_RES_IRQ,
-					      &rid,
+					      hw_data->num_banks + 1,
 					      RF_ACTIVE);
 	if (msixe[i].irq == NULL) {
 		device_printf(GET_DEV(accel_dev),
@@ -244,8 +240,6 @@ adf_request_irqs(struct adf_accel_dev *accel_dev)
 		device_printf(GET_DEV(accel_dev),
 			      "failed to enable IRQ for ae-cluster\n");
 		bus_release_resource(info_pci_dev->pci_dev,
-				     SYS_RES_IRQ,
-				     rid,
 				     msixe[i].irq);
 		msixe[i].irq = NULL;
 		return ret;

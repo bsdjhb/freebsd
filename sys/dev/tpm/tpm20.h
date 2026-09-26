@@ -120,8 +120,6 @@ struct tpm_sc {
 
 	struct resource	*mem_res;
 	struct resource	*irq_res;
-	int		mem_rid;
-	int		irq_rid;
 
 	struct cdev	*sc_cdev;
 

@@ -72,10 +72,9 @@ tpm_isa_probe(device_t dev)
 	bus_space_tag_t iot;
 	bus_space_handle_t ioh;
 	struct resource *mem_res;
-	int rv, mem_rid;
+	int rv;
 
-	mem_rid = 0;
-	mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &mem_rid,
+	mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 	    RF_ACTIVE);
 	if (mem_res == NULL)
 		return (ENXIO);
@@ -85,7 +84,7 @@ tpm_isa_probe(device_t dev)
 	if ((rv = tpm_tis12_probe(iot, ioh)))
 		device_set_desc(dev, "Trusted Platform Module");
 
-	bus_release_resource(dev, SYS_RES_MEMORY, mem_rid, mem_res);
+	bus_release_resource(dev, mem_res);
 	return rv ? 0 : ENXIO;
 }
 

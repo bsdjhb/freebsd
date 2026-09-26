@@ -285,7 +285,7 @@ static int
 qcom_spi_attach(device_t dev)
 {
 	struct qcom_spi_softc *sc = device_get_softc(dev);
-	int rid, ret, i, val;
+	int ret, i, val;
 
 	sc->sc_dev = dev;
 
@@ -297,8 +297,7 @@ qcom_spi_attach(device_t dev)
 
 	mtx_init(&sc->sc_mtx, device_get_nameunit(dev), NULL, MTX_DEF);
 
-	rid = 0;
-	sc->sc_mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	sc->sc_mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 	    RF_ACTIVE);
 	if (!sc->sc_mem_res) {
 		device_printf(dev, "ERROR: Could not map memory\n");
@@ -306,8 +305,7 @@ qcom_spi_attach(device_t dev)
 		goto error;
 	}
 
-	rid = 0;
-	sc->sc_irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->sc_irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_ACTIVE | RF_SHAREABLE);
 	if (!sc->sc_irq_res) {
 		device_printf(dev, "ERROR: Could not map interrupt\n");
@@ -435,9 +433,9 @@ error:
 	if (sc->sc_irq_h)
 		bus_teardown_intr(dev, sc->sc_irq_res, sc->sc_irq_h);
 	if (sc->sc_mem_res)
-		bus_release_resource(dev, SYS_RES_MEMORY, 0, sc->sc_mem_res);
+		bus_release_resource(dev, sc->sc_mem_res);
 	if (sc->sc_irq_res)
-		bus_release_resource(dev, SYS_RES_IRQ, 0, sc->sc_irq_res);
+		bus_release_resource(dev, sc->sc_irq_res);
 	if (sc->clk_core) {
 		clk_disable(sc->clk_core);
 		clk_release(sc->clk_core);
@@ -859,9 +857,9 @@ qcom_spi_detach(device_t dev)
 	}
 
 	if (sc->sc_mem_res)
-		bus_release_resource(dev, SYS_RES_MEMORY, 0, sc->sc_mem_res);
+		bus_release_resource(dev, sc->sc_mem_res);
 	if (sc->sc_irq_res)
-		bus_release_resource(dev, SYS_RES_IRQ, 0, sc->sc_irq_res);
+		bus_release_resource(dev, sc->sc_irq_res);
 
 	mtx_destroy(&sc->sc_mtx);
 

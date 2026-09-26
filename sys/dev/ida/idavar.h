@@ -133,11 +133,8 @@ struct ida_softc {
 	struct callout	ch;
 	struct cdev *ida_dev_t;
 
-	int		regs_res_type;
-	int		regs_res_id;
 	struct 		resource *regs;
 
-	int		irq_res_type;
 	struct		resource *irq;
 	void		*ih;
 

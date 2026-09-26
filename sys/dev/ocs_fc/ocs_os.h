@@ -1020,7 +1020,6 @@ extern int32_t ocs_thread_getcpu(void);
  * @brief tracks mapped PCI memory regions
  */
 typedef struct ocs_pci_reg_s {
-	uint32_t		rid;
 	struct resource		*res;
 	bus_space_tag_t		btag;
 	bus_space_handle_t	bhandle;

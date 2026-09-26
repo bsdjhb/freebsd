@@ -52,11 +52,10 @@ isci_interrupt_setup_legacy(struct isci_softc *isci)
 	    0, &isci->handlers[0]);
 
 	interrupt_info->handlers = &isci->handlers[0];
-	interrupt_info->rid = 0;
 	interrupt_info->interrupt_target_handle = (void *)isci;
 
 	interrupt_info->res = bus_alloc_resource_any(isci->device, SYS_RES_IRQ,
-	    &interrupt_info->rid, RF_SHAREABLE|RF_ACTIVE);
+	    0, RF_SHAREABLE|RF_ACTIVE);
 
 	if (interrupt_info->res == NULL) {
 		isci_log_message(0, "ISCI", "bus_alloc_resource failed\n");
@@ -92,15 +91,16 @@ isci_interrupt_setup_msix(struct isci_softc *isci)
 		    msix_index++) {
 			struct ISCI_INTERRUPT_INFO *info =
 			    &isci->interrupt_info[base_index+msix_index];
+			int rid;
 
 			info->handlers = &isci->handlers[msix_index];
 			info->interrupt_target_handle =
 			    &isci->controllers[controller_index];
 
-			info->rid = base_index+msix_index+1;
+			rid = base_index+msix_index+1;
 
 			info->res = bus_alloc_resource_any(isci->device,
-			    SYS_RES_IRQ, &info->rid, RF_ACTIVE);
+			    SYS_RES_IRQ, rid, RF_ACTIVE);
 			if (info->res == NULL) {
 				isci_log_message(0, "ISCI",
 				    "bus_alloc_resource failed\n");

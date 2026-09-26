@@ -1157,8 +1157,7 @@ mfi_free(struct mfi_softc *sc)
 	if (sc->mfi_intr)
 		bus_teardown_intr(sc->mfi_dev, sc->mfi_irq, sc->mfi_intr);
 	if (sc->mfi_irq != NULL)
-		bus_release_resource(sc->mfi_dev, SYS_RES_IRQ, sc->mfi_irq_rid,
-		    sc->mfi_irq);
+		bus_release_resource(sc->mfi_dev, sc->mfi_irq);
 
 	if (sc->mfi_sense_busaddr != 0)
 		bus_dmamap_unload(sc->mfi_sense_dmat, sc->mfi_sense_dmamap);

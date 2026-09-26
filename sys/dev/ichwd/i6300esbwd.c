@@ -32,7 +32,6 @@
 
 struct i6300esbwd_softc {
 	device_t dev;
-	int res_id;
 	struct resource *res;
 	eventhandler_tag ev_tag;
 	bool locked;
@@ -183,8 +182,7 @@ i6300esbwd_attach(device_t dev)
 	uint16_t regval;
 
 	sc->dev = dev;
-	sc->res_id = PCIR_BAR(0);
-	sc->res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &sc->res_id,
+	sc->res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, PCIR_BAR(0),
 	    RF_ACTIVE);
 	if (sc->res == NULL) {
 		device_printf(dev, "unable to map memory region\n");
@@ -224,7 +222,7 @@ i6300esbwd_detach(device_t dev)
 		EVENTHANDLER_DEREGISTER(watchdog_list, sc->ev_tag);
 
 	if (sc->res)
-		bus_release_resource(dev, SYS_RES_MEMORY, sc->res_id, sc->res);
+		bus_release_resource(dev, sc->res);
 
 	return (0);
 }

@@ -602,12 +602,10 @@ static int
 vmxnet3_alloc_resources(struct vmxnet3_softc *sc)
 {
 	device_t dev;
-	int rid;
 
 	dev = sc->vmx_dev;
 
-	rid = PCIR_BAR(0);
-	sc->vmx_res0 = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	sc->vmx_res0 = bus_alloc_resource_any(dev, SYS_RES_MEMORY, PCIR_BAR(0),
 	    RF_ACTIVE);
 	if (sc->vmx_res0 == NULL) {
 		device_printf(dev,
@@ -618,8 +616,7 @@ vmxnet3_alloc_resources(struct vmxnet3_softc *sc)
 	sc->vmx_iot0 = rman_get_bustag(sc->vmx_res0);
 	sc->vmx_ioh0 = rman_get_bushandle(sc->vmx_res0);
 
-	rid = PCIR_BAR(1);
-	sc->vmx_res1 = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	sc->vmx_res1 = bus_alloc_resource_any(dev, SYS_RES_MEMORY, PCIR_BAR(1),
 	    RF_ACTIVE);
 	if (sc->vmx_res1 == NULL) {
 		device_printf(dev,
@@ -641,14 +638,12 @@ vmxnet3_free_resources(struct vmxnet3_softc *sc)
 	dev = sc->vmx_dev;
 
 	if (sc->vmx_res0 != NULL) {
-		bus_release_resource(dev, SYS_RES_MEMORY,
-		    rman_get_rid(sc->vmx_res0), sc->vmx_res0);
+		bus_release_resource(dev, sc->vmx_res0);
 		sc->vmx_res0 = NULL;
 	}
 
 	if (sc->vmx_res1 != NULL) {
-		bus_release_resource(dev, SYS_RES_MEMORY,
-		    rman_get_rid(sc->vmx_res1), sc->vmx_res1);
+		bus_release_resource(dev, sc->vmx_res1);
 		sc->vmx_res1 = NULL;
 	}
 }

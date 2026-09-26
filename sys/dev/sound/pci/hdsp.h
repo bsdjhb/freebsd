@@ -233,12 +233,10 @@ struct sc_info {
 
 	/* Control/Status register */
 	struct resource		*cs;
-	int			csid;
 	bus_space_tag_t		cst;
 	bus_space_handle_t	csh;
 
 	struct resource		*irq;
-	int			rid;
 	void			*ih;
 	bus_dma_tag_t		dmat;
 

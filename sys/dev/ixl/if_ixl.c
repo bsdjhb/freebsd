@@ -390,12 +390,10 @@ ixl_allocate_pci_resources(struct ixl_pf *pf)
 {
 	device_t dev = iflib_get_dev(pf->vsi.ctx);
 	struct i40e_hw *hw = &pf->hw;
-	int             rid;
 
 	/* Map BAR0 */
-	rid = PCIR_BAR(0);
-	pf->pci_mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-	    &rid, RF_ACTIVE);
+	pf->pci_mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY, PCIR_BAR(0),
+	    RF_ACTIVE);
 
 	if (!(pf->pci_mem)) {
 		device_printf(dev, "Unable to allocate bus resource: PCI memory\n");

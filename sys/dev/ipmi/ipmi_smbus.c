@@ -90,10 +90,8 @@ ipmi_smbus_attach(device_t dev)
 	sc->ipmi_dev = dev;
 
 	if (info.irq != 0) {
-		sc->ipmi_irq_rid = 0;
-		sc->ipmi_irq_res = bus_alloc_resource(dev, SYS_RES_IRQ,
-		    &sc->ipmi_irq_rid, info.irq, info.irq, 1,
-		    RF_SHAREABLE | RF_ACTIVE);
+		sc->ipmi_irq_res = bus_alloc_resource(dev, SYS_RES_IRQ, 0,
+		    info.irq, info.irq, 1, RF_SHAREABLE | RF_ACTIVE);
 	}
 
 	device_printf(dev, "SSIF mode found at address 0x%llx on %s\n",

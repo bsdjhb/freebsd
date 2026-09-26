@@ -181,8 +181,7 @@ dpaa2_mcp_attach(device_t dev)
 	/* Map MC portal memory resource. */
 	resource_init_map_request(&req);
 	req.memattr = VM_MEMATTR_DEVICE;
-	error = bus_map_resource(sc->dev, SYS_RES_MEMORY, sc->res[0], &req,
-	    &sc->map[0]);
+	error = bus_map_resource(sc->dev, sc->res[0], &req, &sc->map[0]);
 	if (error) {
 		device_printf(dev, "%s: failed to map MC portal memory\n",
 		    __func__);

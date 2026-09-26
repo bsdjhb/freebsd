@@ -784,12 +784,10 @@ int bnxt_mpc_irq_setup(struct bnxt_softc *softc)
 	for (i = mpc_base_idx, j = 0; j < mpc_cp_rings_count; i++, j++) {
 		struct bnxt_cp_ring *nqr = &mpc->mpc_nq_rings[j];
 		struct resource *irq_res;
-		int rid;
 
 		nqr->msix_vec = softc->irq_tbl[i].vector;
 
-		rid = 1 + i;
-		irq_res = bus_alloc_resource_any(softc->dev, SYS_RES_IRQ, &rid,
+		irq_res = bus_alloc_resource_any(softc->dev, SYS_RES_IRQ, i + 1,
 		    RF_ACTIVE);
 		if (irq_res == NULL) {
 			/* Release any IRQs already set up for j' < j. */
@@ -805,7 +803,7 @@ int bnxt_mpc_irq_setup(struct bnxt_softc *softc)
 			device_printf(softc->dev,
 			    "%s: Failed to setup IRQ for msix_vec %d, MPC notification ring %d, rc=%d\n",
 			    __func__, nqr->msix_vec, j, rc);
-			bus_release_resource(softc->dev, SYS_RES_IRQ, rid, irq_res);
+			bus_release_resource(softc->dev, irq_res);
 			nqr->irq_res = NULL;
 			/* Release any IRQs already set up for j' < j. */
 			bnxt_mpc_irq_cleanup(softc);
@@ -826,14 +824,11 @@ void bnxt_mpc_irq_cleanup(struct bnxt_softc *softc)
 
 	for (j = 0; j < mpc->mpc_cp_rings_count; j++) {
 		struct bnxt_cp_ring *nqr = &mpc->mpc_nq_rings[j];
-		int rid;
 
 		if (nqr->irq_res != NULL) {
 			bus_teardown_intr(softc->dev, nqr->irq_res, nqr->irq_cookie);
 			nqr->irq_cookie = NULL;
-			rid = rman_get_rid(nqr->irq_res);
-			bus_release_resource(softc->dev, SYS_RES_IRQ, rid,
-			    nqr->irq_res);
+			bus_release_resource(softc->dev, nqr->irq_res);
 			nqr->irq_res = NULL;
 		}
 	}

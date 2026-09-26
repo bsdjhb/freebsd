@@ -757,13 +757,11 @@ ichsmb_release_resources(sc_p sc)
 		sc->irq_handle = NULL;
 	}
 	if (sc->irq_res != NULL) {
-		bus_release_resource(dev,
-		    SYS_RES_IRQ, sc->irq_rid, sc->irq_res);
+		bus_release_resource(dev, sc->irq_res);
 		sc->irq_res = NULL;
 	}
 	if (sc->io_res != NULL) {
-		bus_release_resource(dev,
-		    SYS_RES_IOPORT, sc->io_rid, sc->io_res);
+		bus_release_resource(dev, sc->io_res);
 		sc->io_res = NULL;
 	}
 }

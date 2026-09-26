@@ -571,7 +571,6 @@ typedef struct efsys_bar_s {
 	char			esb_lock_name[SFXGE_LOCK_NAME_MAX];
 	bus_space_tag_t		esb_tag;
 	bus_space_handle_t	esb_handle;
-	int			esb_rid;
 	struct resource		*esb_res;
 } efsys_bar_t;
 

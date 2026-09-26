@@ -119,8 +119,7 @@ pci_host_generic_core_attach(device_t dev)
 		(void)bus_dma_tag_set_domain(sc->dmat, domain);
 
 	if ((sc->quirks & PCIE_CUSTOM_CONFIG_SPACE_QUIRK) == 0) {
-		rid = 0;
-		sc->res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+		sc->res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 		    PCI_RF_FLAGS | RF_ACTIVE);
 		if (sc->res == NULL) {
 			device_printf(dev, "could not allocate memory.\n");
@@ -130,8 +129,7 @@ pci_host_generic_core_attach(device_t dev)
 #ifdef PCI_UNMAPPED
 		resource_init_map_request(&req);
 		req.memattr = VM_MEMATTR_DEVICE_NP;
-		error = bus_map_resource(dev, SYS_RES_MEMORY, sc->res, &req,
-		    &map);
+		error = bus_map_resource(dev, sc->res, &req, &map);
 		if (error != 0) {
 			device_printf(dev, "could not map memory.\n");
 			return (error);
@@ -214,9 +212,8 @@ pci_host_generic_core_attach(device_t dev)
 			    error);
 			continue;
 		}
-		sc->ranges[tuple].rid = rid;
 		sc->ranges[tuple].res = bus_alloc_resource_any(dev,
-		    SYS_RES_MEMORY, &rid, RF_ACTIVE | RF_UNMAPPED | flags);
+		    SYS_RES_MEMORY, rid, RF_ACTIVE | RF_UNMAPPED | flags);
 		if (sc->ranges[tuple].res == NULL) {
 			device_printf(dev,
 			    "failed to allocate resource for range %d\n", tuple);
@@ -241,7 +238,7 @@ err_pmem_rman:
 	free(__DECONST(char *, sc->mem_rman.rm_descr), M_DEVBUF);
 	free(__DECONST(char *, sc->pmem_rman.rm_descr), M_DEVBUF);
 	if (sc->res != NULL)
-		bus_release_resource(dev, SYS_RES_MEMORY, 0, sc->res);
+		bus_release_resource(dev, sc->res);
 err_resource:
 	bus_dma_tag_destroy(sc->dmat);
 	return (error);
@@ -267,13 +264,11 @@ pci_host_generic_core_free(device_t dev)
 
 	sc = device_get_softc(dev);
 	for (tuple = 0; tuple < MAX_RANGES_TUPLES; tuple++) {
-		rid = sc->ranges[tuple].rid;
 		if (sc->ranges[tuple].size == 0) {
 			MPASS(sc->ranges[tuple].res == NULL);
 			continue; /* empty range element */
 		}
 
-		MPASS(rid != -1);
 		switch (FLAG_TYPE(sc->ranges[tuple].flags)) {
 		case FLAG_TYPE_PMEM:
 		case FLAG_TYPE_MEM:
@@ -283,8 +278,8 @@ pci_host_generic_core_free(device_t dev)
 			continue;
 		}
 		if (sc->ranges[tuple].res != NULL)
-			bus_release_resource(dev, SYS_RES_MEMORY, rid,
-			    sc->ranges[tuple].res);
+			bus_release_resource(dev, sc->ranges[tuple].res);
+		rid = RANGE_RID(tuple);
 		bus_delete_resource(dev, SYS_RES_MEMORY, rid);
 	}
 	rman_fini(&sc->io_rman);
@@ -294,7 +289,7 @@ pci_host_generic_core_free(device_t dev)
 	free(__DECONST(char *, sc->mem_rman.rm_descr), M_DEVBUF);
 	free(__DECONST(char *, sc->pmem_rman.rm_descr), M_DEVBUF);
 	if (sc->res != NULL)
-		bus_release_resource(dev, SYS_RES_MEMORY, 0, sc->res);
+		bus_release_resource(dev, sc->res);
 	bus_dma_tag_destroy(sc->dmat);
 
 	return (0);

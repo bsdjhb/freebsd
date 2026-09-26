@@ -113,9 +113,8 @@ ufshci_acpi_probe(device_t dev)
 static int
 ufshci_acpi_allocate_memory(struct ufshci_controller *ctrlr)
 {
-	ctrlr->resource_id = 0;
-	ctrlr->resource = bus_alloc_resource_any(ctrlr->dev, SYS_RES_MEMORY,
-	    &ctrlr->resource_id, RF_ACTIVE);
+	ctrlr->resource = bus_alloc_resource_any(ctrlr->dev, SYS_RES_MEMORY, 0,
+	    RF_ACTIVE);
 
 	if (ctrlr->resource == NULL) {
 		ufshci_printf(ctrlr, "unable to allocate acpi resource\n");
@@ -135,9 +134,8 @@ ufshci_acpi_setup_shared(struct ufshci_controller *ctrlr)
 	int error;
 
 	ctrlr->num_io_queues = 1;
-	ctrlr->rid = 0;
-	ctrlr->res = bus_alloc_resource_any(ctrlr->dev, SYS_RES_IRQ,
-	    &ctrlr->rid, RF_SHAREABLE | RF_ACTIVE);
+	ctrlr->res = bus_alloc_resource_any(ctrlr->dev, SYS_RES_IRQ, 0,
+	    RF_SHAREABLE | RF_ACTIVE);
 	if (ctrlr->res == NULL) {
 		ufshci_printf(ctrlr, "unable to allocate shared interrupt\n");
 		return (ENOMEM);
@@ -205,16 +203,14 @@ ufshci_acpi_attach(device_t dev)
 	return (ufshci_attach(dev));
 bad:
 	if (ctrlr->resource != NULL) {
-		bus_release_resource(dev, SYS_RES_MEMORY, ctrlr->resource_id,
-		    ctrlr->resource);
+		bus_release_resource(dev, ctrlr->resource);
 	}
 
 	if (ctrlr->tag)
 		bus_teardown_intr(dev, ctrlr->res, ctrlr->tag);
 
 	if (ctrlr->res)
-		bus_release_resource(dev, SYS_RES_IRQ, rman_get_rid(ctrlr->res),
-		    ctrlr->res);
+		bus_release_resource(dev, ctrlr->res);
 
 	return (status);
 }

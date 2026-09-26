@@ -1002,7 +1002,7 @@ bhndb_alloc_resource(device_t dev, device_t child, int type,
 
 	/* Activate */
 	if (flags & RF_ACTIVE) {
-		error = bus_activate_resource(child, type, rid, rv);
+		error = bus_activate_resource(child, rv);
 		if (error) {
 			device_printf(dev,
 			    "failed to activate entry %#x type %d for "

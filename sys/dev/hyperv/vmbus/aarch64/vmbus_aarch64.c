@@ -111,13 +111,13 @@ vmbus_setup_intr1(struct vmbus_softc *sc)
 
 	dev =  devclass_get_device(devclass_find("vmbus_res"), 0);
 	sc->ires = bus_alloc_resource_any(dev,
-	    SYS_RES_IRQ, &sc->vector, RF_ACTIVE | RF_SHAREABLE);
+	    SYS_RES_IRQ, 0, RF_ACTIVE | RF_SHAREABLE);
 	if (sc->ires == NULL) {
 		device_printf(sc->vmbus_dev, "bus_alloc_resouce_any failed\n");
 		return (ENXIO);
 	} else {
 		device_printf(sc->vmbus_dev, "irq 0x%lx, vector %d end 0x%lx\n",
-		    (uint64_t)rman_get_start(sc->ires), sc->vector,
+		    (uint64_t)rman_get_start(sc->ires), 0,
 		    (uint64_t)rman_get_end(sc->ires));
 	}
 	err = bus_setup_intr(sc->vmbus_dev, sc->ires, INTR_TYPE_MISC | INTR_MPSAFE,

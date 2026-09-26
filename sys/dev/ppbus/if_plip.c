@@ -233,7 +233,7 @@ lp_attach(device_t dev)
 {
 	struct lp_data *lp = DEVTOSOFTC(dev);
 	if_t ifp;
-	int error, rid = 0;
+	int error;
 
 	lp->sc_dev = dev;
 
@@ -241,7 +241,7 @@ lp_attach(device_t dev)
 	 * Reserve the interrupt resource.  If we don't have one, the
 	 * attach fails.
 	 */
-	lp->res_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	lp->res_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_SHAREABLE);
 	if (lp->res_irq == NULL) {
 		device_printf(dev, "cannot reserve interrupt, failed.\n");
@@ -269,7 +269,7 @@ lp_attach(device_t dev)
 	if (error) {
 		bpfdetach(ifp);
 		if_detach(ifp);
-		bus_release_resource(dev, SYS_RES_IRQ, 0, lp->res_irq);
+		bus_release_resource(dev, lp->res_irq);
 		device_printf(dev, "Unable to register interrupt handler\n");
 		return (error);
 	}
@@ -289,7 +289,7 @@ lp_detach(device_t dev)
 	bpfdetach(sc->sc_ifp);
 	if_detach(sc->sc_ifp);
 	bus_teardown_intr(dev, sc->res_irq, sc->sc_intr_cookie);
-	bus_release_resource(dev, SYS_RES_IRQ, 0, sc->res_irq);
+	bus_release_resource(dev, sc->res_irq);
 	return (0);
 }
 

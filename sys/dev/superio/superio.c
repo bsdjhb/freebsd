@@ -81,7 +81,6 @@ struct siosc {
 	STAILQ_HEAD(, superio_devinfo)	devlist;
 	struct resource*		io_res;
 	struct cdev			*chardev;
-	int				io_rid;
 	uint16_t			io_port;
 	const struct sio_conf_methods	*methods;
 	const struct sio_device		*known_devices;
@@ -522,7 +521,6 @@ superio_detect(device_t dev, bool claim, struct siosc *sc)
 	uint16_t devid;
 	uint8_t revid;
 	int error;
-	int rid;
 	int i, m;
 	int prefer;
 
@@ -541,8 +539,7 @@ superio_detect(device_t dev, bool claim, struct siosc *sc)
 	 * the resources were used by another device
 	 * in which case the probe would have failed anyhow.
 	 */
-	rid = 0;
-	res = bus_alloc_resource_any(dev, SYS_RES_IOPORT, &rid, RF_ACTIVE);
+	res = bus_alloc_resource_any(dev, SYS_RES_IOPORT, 0, RF_ACTIVE);
 	if (res == NULL) {
 		if (claim)
 			device_printf(dev, "failed to allocate I/O resource\n");
@@ -595,7 +592,7 @@ superio_detect(device_t dev, bool claim, struct siosc *sc)
 	else
 		error = 0;
 	if (!claim || error != 0) {
-		bus_release_resource(dev, SYS_RES_IOPORT, rid, res);
+		bus_release_resource(dev, res);
 		return (error);
 	}
 
@@ -603,7 +600,6 @@ superio_detect(device_t dev, bool claim, struct siosc *sc)
 	sc->vendor = sc->methods->vendor;
 	sc->known_devices = superio_table[i].devices;
 	sc->io_res = res;
-	sc->io_rid = rid;
 	sc->io_port = port;
 	sc->devid = devid;
 	sc->revid = revid;
@@ -745,7 +741,7 @@ superio_detach(device_t dev)
 		return (error);
 	if (sc->chardev != NULL)
 		destroy_dev(sc->chardev);
-	bus_release_resource(dev, SYS_RES_IOPORT, sc->io_rid, sc->io_res);
+	bus_release_resource(dev, sc->io_res);
 	mtx_destroy(&sc->conf_lock);
 	return (0);
 }

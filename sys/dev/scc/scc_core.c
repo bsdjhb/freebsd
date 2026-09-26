@@ -130,7 +130,7 @@ scc_bfe_attach(device_t dev, u_int ipc)
 	 * collected by scc_bfe_probe() intact.
 	 */
 	sc->sc_rres = bus_alloc_resource_anywhere(dev, sc->sc_rtype,
-	    &sc->sc_rrid, cl->cl_channels * size, RF_ACTIVE);
+	    sc->sc_rrid, cl->cl_channels * size, RF_ACTIVE);
 	if (sc->sc_rres == NULL)
 		return (ENXIO);
 	sc->sc_bas.bsh = rman_get_bushandle(sc->sc_rres);
@@ -151,9 +151,8 @@ scc_bfe_attach(device_t dev, u_int ipc)
 		 * 1 interrupt per channel and we don't use the 2nd and
 		 * 3rd, because we don't support DMA yet.
 		 */
-		ch->ch_irid = c * ipc;
 		ch->ch_ires = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-		    &ch->ch_irid, RF_ACTIVE | RF_SHAREABLE);
+		    c * ipc, RF_ACTIVE | RF_SHAREABLE);
 		if (ipc == 0)
 			break;
 	}
@@ -245,8 +244,7 @@ scc_bfe_attach(device_t dev, u_int ipc)
 
 		if (error) {
 			device_printf(dev, "could not activate interrupt\n");
-			bus_release_resource(dev, SYS_RES_IRQ, ch->ch_irid,
-			    ch->ch_ires);
+			bus_release_resource(dev, ch->ch_ires);
 			ch->ch_ires = NULL;
 		}
 	}
@@ -293,10 +291,9 @@ scc_bfe_attach(device_t dev, u_int ipc)
 		ch = &sc->sc_chan[c];
 		if (ch->ch_ires == NULL)
 			continue;
-		bus_release_resource(dev, SYS_RES_IRQ, ch->ch_irid,
-		    ch->ch_ires);
+		bus_release_resource(dev, ch->ch_ires);
 	}
-	bus_release_resource(dev, sc->sc_rtype, sc->sc_rrid, sc->sc_rres);
+	bus_release_resource(dev, sc->sc_rres);
 	return (error);
 }
 
@@ -335,10 +332,9 @@ scc_bfe_detach(device_t dev)
 		if (ch->ch_ires == NULL)
 			continue;
 		bus_teardown_intr(dev, ch->ch_ires, ch->ch_icookie);
-		bus_release_resource(dev, SYS_RES_IRQ, ch->ch_irid,
-		    ch->ch_ires);
+		bus_release_resource(dev, ch->ch_ires);
 	}
-	bus_release_resource(dev, sc->sc_rtype, sc->sc_rrid, sc->sc_rres);
+	bus_release_resource(dev, sc->sc_rres);
 
 	free(sc->sc_chan, M_SCC);
 
@@ -379,12 +375,12 @@ scc_bfe_probe(device_t dev, u_int regshft, u_int rclk, u_int rid)
 	sc->sc_rrid = rid;
 	sc->sc_rtype = SYS_RES_MEMORY;
 	sc->sc_rres = bus_alloc_resource_anywhere(dev, sc->sc_rtype,
-	    &sc->sc_rrid, cl->cl_channels * size, RF_ACTIVE);
+	    sc->sc_rrid, cl->cl_channels * size, RF_ACTIVE);
 	if (sc->sc_rres == NULL) {
 		sc->sc_rrid = rid;
 		sc->sc_rtype = SYS_RES_IOPORT;
 		sc->sc_rres = bus_alloc_resource_anywhere(dev, sc->sc_rtype,
-		    &sc->sc_rrid, cl->cl_channels * size, RF_ACTIVE);
+		    sc->sc_rrid, cl->cl_channels * size, RF_ACTIVE);
 		if (sc->sc_rres == NULL)
 			return (ENXIO);
 	}
@@ -401,7 +397,7 @@ scc_bfe_probe(device_t dev, u_int regshft, u_int rclk, u_int rid)
 	sc->sc_bas.regshft = regshft;
 
 	error = SCC_PROBE(sc);
-	bus_release_resource(dev, sc->sc_rtype, sc->sc_rrid, sc->sc_rres);
+	bus_release_resource(dev, sc->sc_rres);
 	return ((error == 0) ? BUS_PROBE_DEFAULT : error);
 }
 

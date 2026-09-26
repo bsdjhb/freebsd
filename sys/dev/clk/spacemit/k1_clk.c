@@ -90,7 +90,7 @@ k1_clk_attach(device_t dev)
 {
 	struct k1_clkdev_softc *sc;
 	clknode_class_t class;
-	int error, rid, i;
+	int error, i;
 
 	sc = device_get_softc(dev);
 	mtx_init(&sc->mtx, device_get_nameunit(dev), NULL, MTX_DEF);
@@ -104,9 +104,7 @@ k1_clk_attach(device_t dev)
 		return (ENXIO);
 	}
 
-	rid = 0;
-	sc->res = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-	    &rid, RF_ACTIVE);
+	sc->res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0, RF_ACTIVE);
 	if (sc->res == NULL) {
 		device_printf(dev, "Can't allocate memory\n");
 		return (ENXIO);

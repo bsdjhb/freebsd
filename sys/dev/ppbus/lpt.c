@@ -361,7 +361,7 @@ lpt_attach(device_t dev)
 {
 	device_t ppbus = device_get_parent(dev);
 	struct lpt_data *sc = DEVTOSOFTC(dev);
-	int rid = 0, unit = device_get_unit(dev);
+	int unit = device_get_unit(dev);
 	int error;
 
 	sc->sc_primed = 0;	/* not primed yet */
@@ -379,15 +379,14 @@ lpt_attach(device_t dev)
 	ppb_unlock(ppbus);
 
 	/* declare our interrupt handler */
-	sc->sc_intr_resource = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->sc_intr_resource = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_SHAREABLE);
 	if (sc->sc_intr_resource) {
 		error = bus_setup_intr(dev, sc->sc_intr_resource,
 		    INTR_TYPE_TTY | INTR_MPSAFE, NULL, lptintr, sc,
 		    &sc->sc_intr_cookie);
 		if (error) {
-			bus_release_resource(dev, SYS_RES_IRQ, rid,
-			    sc->sc_intr_resource);
+			bus_release_resource(dev, sc->sc_intr_resource);
 			device_printf(dev,
 			    "Unable to register interrupt handler\n");
 			return (error);
@@ -429,7 +428,7 @@ lpt_detach(device_t dev)
 	if (sc->sc_intr_resource != NULL) {
 		bus_teardown_intr(dev, sc->sc_intr_resource,
 		    sc->sc_intr_cookie);
-		bus_release_resource(dev, SYS_RES_IRQ, 0, sc->sc_intr_resource);
+		bus_release_resource(dev, sc->sc_intr_resource);
 	}
 	free(sc->sc_inbuf, M_DEVBUF);
 	free(sc->sc_statbuf, M_DEVBUF);

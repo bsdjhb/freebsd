@@ -137,9 +137,8 @@ nhi_pci_attach(device_t dev)
 		    device_get_nameunit(sc->ufp));
 
 	/* Allocate BAR0 DMA registers */
-	sc->regs_rid = PCIR_BAR(0);
 	if ((sc->regs_resource = bus_alloc_resource_any(dev,
-	    SYS_RES_MEMORY, &sc->regs_rid, RF_ACTIVE)) == NULL) {
+	    SYS_RES_MEMORY, PCIR_BAR(0), RF_ACTIVE)) == NULL) {
 		tb_printf(sc, "Cannot allocate PCI registers\n");
 		return (ENXIO);
 	}
@@ -203,8 +202,7 @@ nhi_pci_free(struct nhi_softc *sc)
 	}
 
 	if (sc->regs_resource != NULL) {
-		bus_release_resource(sc->dev, SYS_RES_MEMORY,
-		    sc->regs_rid, sc->regs_resource);
+		bus_release_resource(sc->dev, sc->regs_resource);
 		sc->regs_resource = NULL;
 	}
 
@@ -214,18 +212,18 @@ nhi_pci_free(struct nhi_softc *sc)
 static int
 nhi_pci_allocate_interrupts(struct nhi_softc *sc)
 {
-	int msgs, error = 0;
+	int msgs, pba_rid, table_rid, error = 0;
 
 	/* Map the Pending Bit Array and Vector Table BARs for MSI-X */
-	sc->irq_pba_rid = pci_msix_pba_bar(sc->dev);
-	sc->irq_table_rid = pci_msix_table_bar(sc->dev);
+	pba_rid = pci_msix_pba_bar(sc->dev);
+	table_rid = pci_msix_table_bar(sc->dev);
 
-	if (sc->irq_pba_rid != -1)
+	if (pba_rid != -1)
 		sc->irq_pba = bus_alloc_resource_any(sc->dev, SYS_RES_MEMORY,
-		    &sc->irq_pba_rid, RF_ACTIVE);
-	if (sc->irq_table_rid != -1)
+		    pba_rid, RF_ACTIVE);
+	if (table_rid != -1)
 		sc->irq_table = bus_alloc_resource_any(sc->dev, SYS_RES_MEMORY,
-		    &sc->irq_table_rid, RF_ACTIVE);
+		    table_rid, RF_ACTIVE);
 
 	msgs = pci_msix_count(sc->dev);
 	tb_debug(sc, DBG_INIT|DBG_INTR|DBG_FULL,
@@ -256,8 +254,7 @@ nhi_pci_free_interrupts(struct nhi_softc *sc)
 
 	for (i = 0; i < sc->msix_count; i++) {
 		bus_teardown_intr(sc->dev, sc->irqs[i], sc->intrhand[i]);
-		bus_release_resource(sc->dev, SYS_RES_IRQ, sc->irq_rid[i],
-		    sc->irqs[i]);
+		bus_release_resource(sc->dev, sc->irqs[i]);
 	}
 
 	pci_release_msi(sc->dev);
@@ -267,14 +264,12 @@ static void
 nhi_pci_free_resources(struct nhi_softc *sc)
 {
 	if (sc->irq_table != NULL) {
-		bus_release_resource(sc->dev, SYS_RES_MEMORY,
-		    sc->irq_table_rid, sc->irq_table);
+		bus_release_resource(sc->dev, sc->irq_table);
 		sc->irq_table = NULL;
 	}
 
 	if (sc->irq_pba != NULL) {
-		bus_release_resource(sc->dev, SYS_RES_MEMORY,
-		    sc->irq_pba_rid, sc->irq_pba);
+		bus_release_resource(sc->dev, sc->irq_pba);
 		sc->irq_pba = NULL;
 	}
 
@@ -305,20 +300,18 @@ nhi_pci_configure_interrupts(struct nhi_softc *sc)
 		trkr->ring = NULL;
 		trkr->vector = i;
 
-		sc->irq_rid[i] = rid;
 		sc->irqs[i] = bus_alloc_resource_any(sc->dev, SYS_RES_IRQ,
-			&sc->irq_rid[i], RF_ACTIVE);
+			rid, RF_ACTIVE);
 		if (sc->irqs[i] == NULL) {
 			tb_debug(sc, DBG_INIT,
-			    "Cannot allocate interrupt RID %d\n",
-			    sc->irq_rid[i]);
+			    "Cannot allocate interrupt RID %d\n", rid);
 			break;
 		}
 		error = bus_setup_intr(sc->dev, sc->irqs[i], INTR_TYPE_BIO |
 		    INTR_MPSAFE, NULL, nhi_intr, trkr, &sc->intrhand[i]);
 		if (error) {
 			tb_debug(sc, DBG_INIT,
-			    "cannot setup interrupt RID %d\n", sc->irq_rid[i]);
+			    "cannot setup interrupt RID %d\n", rid);
 			break;
 		}
 	}

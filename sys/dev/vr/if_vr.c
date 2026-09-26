@@ -606,7 +606,7 @@ vr_attach(device_t dev)
 	if_t			ifp;
 	const struct vr_type	*t;
 	uint8_t			eaddr[ETHER_ADDR_LEN];
-	int			error, rid;
+	int			error;
 	int			i, phy;
 
 	sc = device_get_softc(dev);
@@ -633,10 +633,8 @@ vr_attach(device_t dev)
 	sc->vr_revid = pci_get_revid(dev);
 	device_printf(dev, "Revision: 0x%x\n", sc->vr_revid);
 
-	sc->vr_res_id = PCIR_BAR(0);
-	sc->vr_res_type = SYS_RES_IOPORT;
-	sc->vr_res = bus_alloc_resource_any(dev, sc->vr_res_type,
-	    &sc->vr_res_id, RF_ACTIVE);
+	sc->vr_res = bus_alloc_resource_any(dev, SYS_RES_IOPORT, PCIR_BAR(0),
+	    RF_ACTIVE);
 	if (sc->vr_res == NULL) {
 		device_printf(dev, "couldn't map ports\n");
 		error = ENXIO;
@@ -644,8 +642,7 @@ vr_attach(device_t dev)
 	}
 
 	/* Allocate interrupt. */
-	rid = 0;
-	sc->vr_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->vr_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_SHAREABLE | RF_ACTIVE);
 
 	if (sc->vr_irq == NULL) {
@@ -842,10 +839,9 @@ vr_detach(device_t dev)
 	if (sc->vr_intrhand)
 		bus_teardown_intr(dev, sc->vr_irq, sc->vr_intrhand);
 	if (sc->vr_irq)
-		bus_release_resource(dev, SYS_RES_IRQ, 0, sc->vr_irq);
+		bus_release_resource(dev, sc->vr_irq);
 	if (sc->vr_res)
-		bus_release_resource(dev, sc->vr_res_type, sc->vr_res_id,
-		    sc->vr_res);
+		bus_release_resource(dev, sc->vr_res);
 
 	if (ifp)
 		if_free(ifp);

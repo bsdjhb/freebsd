@@ -141,7 +141,6 @@ struct fm801_info {
 	uint32_t		unit;
 
 	struct resource		*reg, *irq;
-	int			regtype, regid, irqid;
 	void			*ih;
 
 	uint32_t		play_flip,
@@ -581,16 +580,13 @@ fm801_pci_attach(device_t dev)
 	pci_enable_busmaster(dev);
 
 	for (i = 0; (mapped == 0) && (i < PCI_MAXMAPS_0); i++) {
-		fm801->regid = PCIR_BAR(i);
-		fm801->regtype = SYS_RES_MEMORY;
-		fm801->reg = bus_alloc_resource_any(dev, fm801->regtype,
-						    &fm801->regid, RF_ACTIVE);
+		fm801->reg = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
+						    PCIR_BAR(i), RF_ACTIVE);
 		if(!fm801->reg)
 		{
-			fm801->regtype = SYS_RES_IOPORT;
 			fm801->reg = bus_alloc_resource_any(dev,
-							    fm801->regtype,
-							    &fm801->regid,
+							    SYS_RES_IOPORT,
+							    PCIR_BAR(i),
 							    RF_ACTIVE);
 		}
 
@@ -616,8 +612,7 @@ fm801_pci_attach(device_t dev)
 	pcm_init(dev, fm801);
 	if (mixer_init(dev, ac97_getmixerclass(), codec) == -1) goto oops;
 
-	fm801->irqid = 0;
-	fm801->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &fm801->irqid,
+	fm801->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 					    RF_ACTIVE | RF_SHAREABLE);
 	if (!fm801->irq ||
 	    snd_setup_intr(dev, fm801->irq, 0, fm801_intr, fm801, &fm801->ih)) {
@@ -638,7 +633,7 @@ fm801_pci_attach(device_t dev)
 	}
 
 	snprintf(status, SND_STATUSLEN, "%s 0x%jx irq %jd on %s",
-		(fm801->regtype == SYS_RES_IOPORT)? "port" : "mem",
+		rman_get_type(fm801->reg) == SYS_RES_IOPORT ? "port" : "mem",
 		rman_get_start(fm801->reg), rman_get_start(fm801->irq),
 		device_get_nameunit(device_get_parent(dev)));
 
@@ -655,9 +650,9 @@ fm801_pci_attach(device_t dev)
 
 oops:
 	if (codec) ac97_destroy(codec);
-	if (fm801->reg) bus_release_resource(dev, fm801->regtype, fm801->regid, fm801->reg);
+	if (fm801->reg) bus_release_resource(dev, fm801->reg);
 	if (fm801->ih) bus_teardown_intr(dev, fm801->irq, fm801->ih);
-	if (fm801->irq) bus_release_resource(dev, SYS_RES_IRQ, fm801->irqid, fm801->irq);
+	if (fm801->irq) bus_release_resource(dev, fm801->irq);
 	if (fm801->parent_dmat) bus_dma_tag_destroy(fm801->parent_dmat);
 	free(fm801, M_DEVBUF);
 	return ENXIO;
@@ -681,9 +676,9 @@ fm801_pci_detach(device_t dev)
 	if (r)
 		return r;
 
-	bus_release_resource(dev, fm801->regtype, fm801->regid, fm801->reg);
+	bus_release_resource(dev, fm801->reg);
 	bus_teardown_intr(dev, fm801->irq, fm801->ih);
-	bus_release_resource(dev, SYS_RES_IRQ, fm801->irqid, fm801->irq);
+	bus_release_resource(dev, fm801->irq);
 	bus_dma_tag_destroy(fm801->parent_dmat);
 	free(fm801, M_DEVBUF);
 	return 0;

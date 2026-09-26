@@ -56,7 +56,6 @@ struct qla_ivec {
 	void			*ha;
 	struct resource		*irq;
 	void			*handle;
-	int			irq_rid;
 };
 typedef struct qla_ivec qla_ivec_t;
 
@@ -269,10 +268,8 @@ struct qla_host {
 
 	/* register mapping */
 	struct resource		*pci_reg;
-	int			reg_rid;
 
 	struct resource		*pci_reg1;
-	int			reg_rid1;
 
 	int			msix_count;
 	qla_ivec_t              irq_vec[MAX_RX_RINGS];

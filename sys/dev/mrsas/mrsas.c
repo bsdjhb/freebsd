@@ -764,9 +764,8 @@ mrsas_setup_msix(struct mrsas_softc *sc)
 	for (i = 0; i < sc->msix_vectors; i++) {
 		sc->irq_context[i].sc = sc;
 		sc->irq_context[i].MSIxIndex = i;
-		sc->irq_id[i] = i + 1;
 		sc->mrsas_irq[i] = bus_alloc_resource_any
-		    (sc->mrsas_dev, SYS_RES_IRQ, &sc->irq_id[i]
+		    (sc->mrsas_dev, SYS_RES_IRQ, i + 1
 		    ,RF_ACTIVE);
 		if (sc->mrsas_irq[i] == NULL) {
 			device_printf(sc->mrsas_dev, "Can't allocate MSI-x\n");
@@ -823,6 +822,7 @@ mrsas_attach(device_t dev)
 {
 	struct mrsas_softc *sc = device_get_softc(dev);
 	uint32_t cmd, error;
+	int rid;
 
 	memset(sc, 0, sizeof(struct mrsas_softc));
 
@@ -874,12 +874,12 @@ mrsas_attach(device_t dev)
 
 	/* For Ventura/Aero system registers are mapped to BAR0 */
 	if (sc->is_ventura || sc->is_aero)
-		sc->reg_res_id = PCIR_BAR(0);	/* BAR0 offset */
+		rid = PCIR_BAR(0);	/* BAR0 offset */
 	else
-		sc->reg_res_id = PCIR_BAR(1);	/* BAR1 offset */
+		rid = PCIR_BAR(1);	/* BAR1 offset */
 
 	if ((sc->reg_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-	    &(sc->reg_res_id), RF_ACTIVE))
+	    rid, RF_ACTIVE))
 	    == NULL) {
 		device_printf(dev, "Cannot allocate PCI registers\n");
 		goto attach_fail;
@@ -968,8 +968,7 @@ attach_fail_fw:
 	mtx_destroy(&sc->stream_lock);
 attach_fail:
 	if (sc->reg_res) {
-		bus_release_resource(sc->mrsas_dev, SYS_RES_MEMORY,
-		    sc->reg_res_id, sc->reg_res);
+		bus_release_resource(sc->mrsas_dev, sc->reg_res);
 	}
 	return (ENXIO);
 }
@@ -1125,8 +1124,7 @@ mrsas_detach(device_t dev)
 	sema_destroy(&sc->ioctl_count_sema);
 
 	if (sc->reg_res) {
-		bus_release_resource(sc->mrsas_dev,
-		    SYS_RES_MEMORY, sc->reg_res_id, sc->reg_res);
+		bus_release_resource(sc->mrsas_dev, sc->reg_res);
 	}
 	if (sc->sysctl_tree != NULL)
 		sysctl_ctx_free(&sc->sysctl_ctx);
@@ -1346,8 +1344,7 @@ mrsas_teardown_intr(struct mrsas_softc *sc)
 		if (sc->intr_handle[0])
 			bus_teardown_intr(sc->mrsas_dev, sc->mrsas_irq[0], sc->intr_handle[0]);
 		if (sc->mrsas_irq[0] != NULL)
-			bus_release_resource(sc->mrsas_dev, SYS_RES_IRQ,
-			    sc->irq_id[0], sc->mrsas_irq[0]);
+			bus_release_resource(sc->mrsas_dev, sc->mrsas_irq[0]);
 		sc->intr_handle[0] = NULL;
 	} else {
 		for (i = 0; i < sc->msix_vectors; i++) {
@@ -1356,8 +1353,8 @@ mrsas_teardown_intr(struct mrsas_softc *sc)
 				    sc->intr_handle[i]);
 
 			if (sc->mrsas_irq[i] != NULL)
-				bus_release_resource(sc->mrsas_dev, SYS_RES_IRQ,
-				    sc->irq_id[i], sc->mrsas_irq[i]);
+				bus_release_resource(sc->mrsas_dev,
+				    sc->mrsas_irq[i]);
 
 			sc->intr_handle[i] = NULL;
 		}
@@ -1571,9 +1568,8 @@ mrsas_setup_irq(struct mrsas_softc *sc)
 		device_printf(sc->mrsas_dev, "Fall back to legacy interrupt\n");
 		sc->irq_context[0].sc = sc;
 		sc->irq_context[0].MSIxIndex = 0;
-		sc->irq_id[0] = 0;
 		sc->mrsas_irq[0] = bus_alloc_resource_any(sc->mrsas_dev,
-		    SYS_RES_IRQ, &sc->irq_id[0], RF_SHAREABLE | RF_ACTIVE);
+		    SYS_RES_IRQ, 0, RF_SHAREABLE | RF_ACTIVE);
 		if (sc->mrsas_irq[0] == NULL) {
 			device_printf(sc->mrsas_dev, "Cannot allocate legcay"
 			    "interrupt\n");

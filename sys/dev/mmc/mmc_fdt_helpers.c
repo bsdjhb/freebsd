@@ -310,7 +310,7 @@ mmc_fdt_gpio_teardown(struct mmc_helper *helper)
 	if (helper->cd_pin != NULL)
 		gpio_pin_release(helper->cd_pin);
 	if (helper->cd_ires != NULL)
-		bus_release_resource(helper->dev, SYS_RES_IRQ, 0, helper->cd_ires);
+		bus_release_resource(helper->dev, helper->cd_ires);
 
 	taskqueue_drain_timeout(taskqueue_bus, &helper->cd_delayed_task);
 }

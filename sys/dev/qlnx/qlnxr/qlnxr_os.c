@@ -373,8 +373,6 @@ qlnxr_release_irqs(struct qlnxr_dev *dev)
 
                 if (dev->cnq_array[i].irq)
                         (void) bus_release_resource(dev->ha->pci_dev,
-				SYS_RES_IRQ,
-                                dev->cnq_array[i].irq_rid,
 				dev->cnq_array[i].irq);
 	}
 	QL_DPRINT12(ha, "exit\n");
@@ -385,7 +383,7 @@ static int
 qlnxr_setup_irqs(struct qlnxr_dev *dev)
 {
 	int start_irq_rid;
-	int i;
+	int i, rid;
 	qlnx_host_t *ha;
 
 	ha = dev->ha;
@@ -396,17 +394,16 @@ qlnxr_setup_irqs(struct qlnxr_dev *dev)
 		start_irq_rid, dev->ha->num_rss);
 
         for (i = 0; i < dev->num_cnq; i++) {
-		dev->cnq_array[i].irq_rid = start_irq_rid + i;
+		rid = start_irq_rid + i;
 
 		dev->cnq_array[i].irq = bus_alloc_resource_any(dev->ha->pci_dev,
-						SYS_RES_IRQ,
-						&dev->cnq_array[i].irq_rid,
+						SYS_RES_IRQ, rid,
 						(RF_ACTIVE | RF_SHAREABLE));
 
 		if (dev->cnq_array[i].irq == NULL) {
 			QL_DPRINT11(ha,
 				"bus_alloc_resource_any failed irq_rid = %d\n",
-				dev->cnq_array[i].irq_rid);
+				rid);
 
 			goto qlnxr_setup_irqs_err;
 		}
@@ -420,7 +417,7 @@ qlnxr_setup_irqs(struct qlnxr_dev *dev)
 			goto qlnxr_setup_irqs_err;
                 }
 		QL_DPRINT12(ha, "irq_rid = %d irq = %p irq_handle = %p\n",
-			dev->cnq_array[i].irq_rid, dev->cnq_array[i].irq,
+			rid, dev->cnq_array[i].irq,
 			dev->cnq_array[i].irq_handle);
 	}
 

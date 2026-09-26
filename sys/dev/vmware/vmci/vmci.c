@@ -302,12 +302,9 @@ vmci_shutdown(device_t dev)
 static int
 vmci_map_bars(struct vmci_softc *sc)
 {
-	int rid;
-
 	/* Map the PCI I/O BAR: BAR0 */
-	rid = PCIR_BAR(0);
 	sc->vmci_res0 = bus_alloc_resource_any(sc->vmci_dev, SYS_RES_IOPORT,
-	    &rid, RF_ACTIVE);
+	    PCIR_BAR(0), RF_ACTIVE);
 	if (sc->vmci_res0 == NULL) {
 		VMCI_LOG_ERROR(LGPFX"Could not map: BAR0\n");
 		return (ENXIO);
@@ -318,9 +315,8 @@ vmci_map_bars(struct vmci_softc *sc)
 	sc->vmci_ioaddr = rman_get_start(sc->vmci_res0);
 
 	/* Map the PCI MMIO BAR: BAR1 */
-	rid = PCIR_BAR(1);
 	sc->vmci_res1 = bus_alloc_resource_any(sc->vmci_dev, SYS_RES_MEMORY,
-	    &rid, RF_ACTIVE);
+	    PCIR_BAR(1), RF_ACTIVE);
 	if (sc->vmci_res1 == NULL) {
 		VMCI_LOG_ERROR(LGPFX"Could not map: BAR1\n");
 		return (ENXIO);
@@ -351,19 +347,13 @@ vmci_map_bars(struct vmci_softc *sc)
 static void
 vmci_unmap_bars(struct vmci_softc *sc)
 {
-	int rid;
-
 	if (sc->vmci_res0 != NULL) {
-		rid = PCIR_BAR(0);
-		bus_release_resource(sc->vmci_dev, SYS_RES_IOPORT, rid,
-		    sc->vmci_res0);
+		bus_release_resource(sc->vmci_dev, sc->vmci_res0);
 		sc->vmci_res0 = NULL;
 	}
 
 	if (sc->vmci_res1 != NULL) {
-		rid = PCIR_BAR(1);
-		bus_release_resource(sc->vmci_dev, SYS_RES_MEMORY, rid,
-		    sc->vmci_res1);
+		bus_release_resource(sc->vmci_dev, sc->vmci_res1);
 		sc->vmci_res1 = NULL;
 	}
 }
@@ -802,12 +792,11 @@ vmci_allocate_interrupt_resources(struct vmci_softc *sc)
 	rid = (sc->vmci_intr_type == VMCI_INTR_TYPE_INTX) ? 0 : 1;
 
 	for (i = 0; i < sc->vmci_num_intr; i++, rid++) {
-		irq = bus_alloc_resource_any(sc->vmci_dev, SYS_RES_IRQ, &rid,
+		irq = bus_alloc_resource_any(sc->vmci_dev, SYS_RES_IRQ, rid,
 		    flags);
 		if (irq == NULL)
 			return (ENXIO);
 		sc->vmci_intrs[i].vmci_irq = irq;
-		sc->vmci_intrs[i].vmci_rid = rid;
 	}
 
 	return (0);
@@ -1020,10 +1009,8 @@ vmci_dismantle_interrupts(struct vmci_softc *sc)
 			intr->vmci_handler = NULL;
 		}
 		if (intr->vmci_irq != NULL) {
-			bus_release_resource(sc->vmci_dev, SYS_RES_IRQ,
-			    intr->vmci_rid, intr->vmci_irq);
+			bus_release_resource(sc->vmci_dev, intr->vmci_irq);
 			intr->vmci_irq = NULL;
-			intr->vmci_rid = -1;
 		}
 	}
 

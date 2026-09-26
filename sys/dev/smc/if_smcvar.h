@@ -38,8 +38,6 @@ struct smc_softc {
 
 	/* Resources */
 	int			smc_usemem;
-	int			smc_reg_rid;
-	int			smc_irq_rid;
 	struct resource		*smc_reg;
 	struct resource		*smc_irq;
 	void			*smc_ih;

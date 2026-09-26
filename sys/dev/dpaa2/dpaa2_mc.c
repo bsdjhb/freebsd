@@ -147,8 +147,8 @@ dpaa2_mc_attach(device_t dev)
 	if (sc->res[1]) {
 		resource_init_map_request(&req);
 		req.memattr = VM_MEMATTR_DEVICE;
-		error = bus_map_resource(sc->dev, SYS_RES_MEMORY, sc->res[1],
-		    &req, &sc->map[1]);
+		error = bus_map_resource(sc->dev, sc->res[1], &req,
+		    &sc->map[1]);
 		if (error) {
 			device_printf(dev, "%s: failed to map control "
 			    "registers\n", __func__);
@@ -199,8 +199,7 @@ dpaa2_mc_attach(device_t dev)
 	/* Map MC portal memory resource. */
 	resource_init_map_request(&req);
 	req.memattr = VM_MEMATTR_DEVICE;
-	error = bus_map_resource(sc->dev, SYS_RES_MEMORY, sc->res[0],
-	    &req, &sc->map[0]);
+	error = bus_map_resource(sc->dev, sc->res[0], &req, &sc->map[0]);
 	if (error) {
 		device_printf(dev, "Failed to map MC portal memory\n");
 		dpaa2_mc_detach(dev);

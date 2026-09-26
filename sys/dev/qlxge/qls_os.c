@@ -347,8 +347,7 @@ qls_pci_attach(device_t dev)
 
 	pci_enable_busmaster(dev);
 
-	ha->reg_rid = PCIR_BAR(1);
-	ha->pci_reg = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &ha->reg_rid,
+	ha->pci_reg = bus_alloc_resource_any(dev, SYS_RES_MEMORY, PCIR_BAR(1),
 				RF_ACTIVE);
 
         if (ha->pci_reg == NULL) {
@@ -356,9 +355,8 @@ qls_pci_attach(device_t dev)
                 goto qls_pci_attach_err;
         }
 
-	ha->reg_rid1 = PCIR_BAR(3);
-	ha->pci_reg1 = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-			&ha->reg_rid1, RF_ACTIVE);
+	ha->pci_reg1 = bus_alloc_resource_any(dev, SYS_RES_MEMORY, PCIR_BAR(3),
+			RF_ACTIVE);
 
         if (ha->pci_reg1 == NULL) {
                 device_printf(dev, "unable to map any ports\n");
@@ -397,11 +395,9 @@ qls_pci_attach(device_t dev)
         for (i = 0; i < ha->num_rx_rings; i++) {
                 ha->irq_vec[i].cq_idx = i;
                 ha->irq_vec[i].ha = ha;
-                ha->irq_vec[i].irq_rid = 1 + i;
 
                 ha->irq_vec[i].irq = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-                                &ha->irq_vec[i].irq_rid,
-                                (RF_ACTIVE | RF_SHAREABLE));
+                                1 + i, (RF_ACTIVE | RF_SHAREABLE));
 
                 if (ha->irq_vec[i].irq == NULL) {
                         device_printf(dev, "could not allocate interrupt\n");
@@ -547,9 +543,7 @@ qls_release(qla_host_t *ha)
                 }
 
                 if (ha->irq_vec[i].irq) {
-                        (void)bus_release_resource(dev, SYS_RES_IRQ,
-                                ha->irq_vec[i].irq_rid,
-                                ha->irq_vec[i].irq);
+                        (void)bus_release_resource(dev, ha->irq_vec[i].irq);
                 }
         }
 
@@ -562,12 +556,10 @@ qls_release(qla_host_t *ha)
 	}
 
         if (ha->pci_reg)
-                (void) bus_release_resource(dev, SYS_RES_MEMORY, ha->reg_rid,
-				ha->pci_reg);
+                (void) bus_release_resource(dev, ha->pci_reg);
 
         if (ha->pci_reg1)
-                (void) bus_release_resource(dev, SYS_RES_MEMORY, ha->reg_rid1,
-				ha->pci_reg1);
+                (void) bus_release_resource(dev, ha->pci_reg1);
 }
 
 /*

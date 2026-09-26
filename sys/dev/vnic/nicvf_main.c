@@ -183,7 +183,7 @@ static int
 nicvf_attach(device_t dev)
 {
 	struct nicvf *nic;
-	int rid, qcount;
+	int qcount;
 	int err = 0;
 	uint8_t hwaddr[ETHER_ADDR_LEN];
 	uint8_t zeromac[] = {[0 ... (ETHER_ADDR_LEN - 1)] = 0};
@@ -197,9 +197,8 @@ nicvf_attach(device_t dev)
 	if (!pass1_silicon(dev))
 		nic->hw_tso = TRUE;
 
-	rid = VNIC_VF_REG_RID;
-	nic->reg_base = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
-	    RF_ACTIVE);
+	nic->reg_base = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
+	    VNIC_VF_REG_RID, RF_ACTIVE);
 	if (nic->reg_base == NULL) {
 		device_printf(dev, "Could not allocate registers memory\n");
 		return (ENXIO);
@@ -268,8 +267,7 @@ err_free_ifnet:
 err_release_intr:
 	nicvf_release_all_interrupts(nic);
 err_free_res:
-	bus_release_resource(dev, SYS_RES_MEMORY, rman_get_rid(nic->reg_base),
-	    nic->reg_base);
+	bus_release_resource(dev, nic->reg_base);
 
 	return (err);
 }
@@ -290,8 +288,7 @@ nicvf_detach(device_t dev)
 	nicvf_release_all_interrupts(nic);
 	/* Release memory resource */
 	if (nic->reg_base != NULL) {
-		bus_release_resource(dev, SYS_RES_MEMORY,
-		    rman_get_rid(nic->reg_base), nic->reg_base);
+		bus_release_resource(dev, nic->reg_base);
 	}
 
 	/* Remove all ifmedia configurations */
@@ -1197,7 +1194,7 @@ nicvf_enable_msix(struct nicvf *nic)
 
 	rid = pci_msix_table_bar(nic->dev);
 	nic->msix_table_res =
-	    bus_alloc_resource_any(nic->dev, SYS_RES_MEMORY, &rid, RF_ACTIVE);
+	    bus_alloc_resource_any(nic->dev, SYS_RES_MEMORY, rid, RF_ACTIVE);
 	if (nic->msix_table_res == NULL) {
 		device_printf(nic->dev,
 		    "Could not allocate memory for MSI-X table\n");
@@ -1251,8 +1248,7 @@ nicvf_release_all_interrupts(struct nicvf *nic)
 			nic->msix_entries[irq].handle = NULL;
 		}
 
-		bus_release_resource(nic->dev, SYS_RES_IRQ,
-			    rman_get_rid(res), nic->msix_entries[irq].irq_res);
+		bus_release_resource(nic->dev, nic->msix_entries[irq].irq_res);
 		nic->msix_entries[irq].irq_res = NULL;
 	}
 	/* Disable MSI-X */
@@ -1267,7 +1263,7 @@ static int
 nicvf_allocate_misc_interrupt(struct nicvf *nic)
 {
 	struct resource *res;
-	int irq, rid;
+	int irq;
 	int ret = 0;
 
 	/* Return if mailbox interrupt is already registered */
@@ -1279,9 +1275,8 @@ nicvf_allocate_misc_interrupt(struct nicvf *nic)
 		return (ENXIO);
 
 	irq = NICVF_INTR_ID_MISC;
-	rid = irq + 1;
 	nic->msix_entries[irq].irq_res = bus_alloc_resource_any(nic->dev,
-	    SYS_RES_IRQ, &rid, (RF_SHAREABLE | RF_ACTIVE));
+	    SYS_RES_IRQ, irq + 1, (RF_SHAREABLE | RF_ACTIVE));
 	if (nic->msix_entries[irq].irq_res == NULL) {
 		device_printf(nic->dev,
 		    "Could not allocate Mbox interrupt for VF%d\n",
@@ -1294,8 +1289,7 @@ nicvf_allocate_misc_interrupt(struct nicvf *nic)
 	    &nic->msix_entries[irq].handle);
 	if (ret != 0) {
 		res = nic->msix_entries[irq].irq_res;
-		bus_release_resource(nic->dev, SYS_RES_IRQ,
-			    rman_get_rid(res), res);
+		bus_release_resource(nic->dev, res);
 		nic->msix_entries[irq].irq_res = NULL;
 		return (ret);
 	}
@@ -1343,8 +1337,7 @@ nicvf_release_net_interrupts(struct nicvf *nic)
 		}
 
 		/* Release resource */
-		bus_release_resource(nic->dev, SYS_RES_IRQ, rman_get_rid(res),
-		    res);
+		bus_release_resource(nic->dev, res);
 		nic->msix_entries[irq].irq_res = NULL;
 	}
 
@@ -1365,8 +1358,7 @@ nicvf_release_net_interrupts(struct nicvf *nic)
 		}
 
 		/* Release resource */
-		bus_release_resource(nic->dev, SYS_RES_IRQ, rman_get_rid(res),
-		    res);
+		bus_release_resource(nic->dev, res);
 		nic->msix_entries[irq].irq_res = NULL;
 	}
 
@@ -1386,8 +1378,7 @@ nicvf_release_net_interrupts(struct nicvf *nic)
 		}
 
 		/* Release resource */
-		bus_release_resource(nic->dev, SYS_RES_IRQ, rman_get_rid(res),
-		    res);
+		bus_release_resource(nic->dev, res);
 		nic->msix_entries[irq].irq_res = NULL;
 	}
 }
@@ -1396,7 +1387,7 @@ static int
 nicvf_allocate_net_interrupts(struct nicvf *nic)
 {
 	u_int cpuid;
-	int irq, rid;
+	int irq;
 	int qidx;
 	int ret = 0;
 
@@ -1413,9 +1404,8 @@ nicvf_allocate_net_interrupts(struct nicvf *nic)
 			break;
 
 		qidx = irq - NICVF_INTR_ID_CQ;
-		rid = irq + 1;
 		nic->msix_entries[irq].irq_res = bus_alloc_resource_any(nic->dev,
-		    SYS_RES_IRQ, &rid, (RF_SHAREABLE | RF_ACTIVE));
+		    SYS_RES_IRQ, irq + 1, (RF_SHAREABLE | RF_ACTIVE));
 		if (nic->msix_entries[irq].irq_res == NULL) {
 			device_printf(nic->dev,
 			    "Could not allocate CQ interrupt %d for VF%d\n",
@@ -1453,9 +1443,8 @@ nicvf_allocate_net_interrupts(struct nicvf *nic)
 		if (irq >= (NICVF_INTR_ID_RBDR + nic->qs->rbdr_cnt))
 			break;
 
-		rid = irq + 1;
 		nic->msix_entries[irq].irq_res = bus_alloc_resource_any(nic->dev,
-		    SYS_RES_IRQ, &rid, (RF_SHAREABLE | RF_ACTIVE));
+		    SYS_RES_IRQ, irq + 1, (RF_SHAREABLE | RF_ACTIVE));
 		if (nic->msix_entries[irq].irq_res == NULL) {
 			device_printf(nic->dev,
 			    "Could not allocate RBDR interrupt %d for VF%d\n",
@@ -1479,9 +1468,8 @@ nicvf_allocate_net_interrupts(struct nicvf *nic)
 
 	/* Register QS error interrupt */
 	irq = NICVF_INTR_ID_QS_ERR;
-	rid = irq + 1;
 	nic->msix_entries[irq].irq_res = bus_alloc_resource_any(nic->dev,
-	    SYS_RES_IRQ, &rid, (RF_SHAREABLE | RF_ACTIVE));
+	    SYS_RES_IRQ, irq + 1, (RF_SHAREABLE | RF_ACTIVE));
 	if (nic->msix_entries[irq].irq_res == NULL) {
 		device_printf(nic->dev,
 		    "Could not allocate QS Error interrupt for VF%d\n",

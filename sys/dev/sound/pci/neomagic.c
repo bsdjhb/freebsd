@@ -64,7 +64,6 @@ struct sc_info {
 	uint32_t	type;
 
 	struct resource *reg, *irq, *buf;
-	int		regid, irqid, bufid;
 	void		*ih;
 
 	uint32_t	ac97_base, ac97_status, ac97_busy;
@@ -616,9 +615,8 @@ nm_pci_probe(device_t dev)
 				return ENXIO;
 			}
 
-			sc->regid = PCIR_BAR(1);
 			sc->reg = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-							 &sc->regid,
+							 PCIR_BAR(1),
 							 RF_ACTIVE);
 
 			if (!sc->reg) {
@@ -639,8 +637,7 @@ nm_pci_probe(device_t dev)
 				DEB(device_printf(dev, "subdev = 0x%x - badcard?\n",
 				    subdev));
 			}
-			bus_release_resource(dev, SYS_RES_MEMORY, sc->regid,
-					     sc->reg);
+			bus_release_resource(dev, sc->reg);
 			free(sc, M_DEVBUF);
 		}
 
@@ -673,11 +670,9 @@ nm_pci_attach(device_t dev)
 
 	pci_enable_busmaster(dev);
 
-	sc->bufid = PCIR_BAR(0);
-	sc->buf = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &sc->bufid,
+	sc->buf = bus_alloc_resource_any(dev, SYS_RES_MEMORY, PCIR_BAR(0),
 					 RF_ACTIVE);
-	sc->regid = PCIR_BAR(1);
-	sc->reg = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &sc->regid,
+	sc->reg = bus_alloc_resource_any(dev, SYS_RES_MEMORY, PCIR_BAR(1),
 					 RF_ACTIVE);
 
 	if (!sc->buf || !sc->reg) {
@@ -695,8 +690,7 @@ nm_pci_attach(device_t dev)
 	pcm_init(dev, sc);
 	if (mixer_init(dev, ac97_getmixerclass(), codec) == -1) goto bad;
 
-	sc->irqid = 0;
-	sc->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &sc->irqid,
+	sc->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 					 RF_ACTIVE | RF_SHAREABLE);
 	if (!sc->irq || snd_setup_intr(dev, sc->irq, 0, nm_intr, sc, &sc->ih)) {
 		device_printf(dev, "unable to map interrupt\n");
@@ -717,10 +711,10 @@ nm_pci_attach(device_t dev)
 
 bad:
 	if (codec) ac97_destroy(codec);
-	if (sc->buf) bus_release_resource(dev, SYS_RES_MEMORY, sc->bufid, sc->buf);
-	if (sc->reg) bus_release_resource(dev, SYS_RES_MEMORY, sc->regid, sc->reg);
+	if (sc->buf) bus_release_resource(dev, sc->buf);
+	if (sc->reg) bus_release_resource(dev, sc->reg);
 	if (sc->ih) bus_teardown_intr(dev, sc->irq, sc->ih);
-	if (sc->irq) bus_release_resource(dev, SYS_RES_IRQ, sc->irqid, sc->irq);
+	if (sc->irq) bus_release_resource(dev, sc->irq);
 	free(sc, M_DEVBUF);
 	return ENXIO;
 }
@@ -736,10 +730,10 @@ nm_pci_detach(device_t dev)
 		return r;
 
 	sc = pcm_getdevinfo(dev);
-	bus_release_resource(dev, SYS_RES_MEMORY, sc->bufid, sc->buf);
-	bus_release_resource(dev, SYS_RES_MEMORY, sc->regid, sc->reg);
+	bus_release_resource(dev, sc->buf);
+	bus_release_resource(dev, sc->reg);
 	bus_teardown_intr(dev, sc->irq, sc->ih);
-	bus_release_resource(dev, SYS_RES_IRQ, sc->irqid, sc->irq);
+	bus_release_resource(dev, sc->irq);
 	free(sc, M_DEVBUF);
 
 	return 0;

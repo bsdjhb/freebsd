@@ -137,7 +137,6 @@ struct ntb_hw_info {
 struct ntb_pci_bar_info {
 	bus_space_tag_t		pci_bus_tag;
 	bus_space_handle_t	pci_bus_handle;
-	int			pci_resource_id;
 	struct resource		*pci_resource;
 	vm_paddr_t		pbase;
 	caddr_t			vbase;
@@ -152,7 +151,6 @@ struct ntb_pci_bar_info {
 
 struct ntb_int_info {
 	struct resource	*res;
-	int		rid;
 	void		*tag;
 };
 
@@ -312,10 +310,11 @@ static int intel_ntb_map_pci_bars(struct ntb_softc *ntb);
 static int intel_ntb_mw_set_wc_internal(struct ntb_softc *, unsigned idx,
     vm_memattr_t);
 static void print_map_success(struct ntb_softc *, struct ntb_pci_bar_info *,
-    const char *);
-static int map_mmr_bar(struct ntb_softc *ntb, struct ntb_pci_bar_info *bar);
+    int, const char *);
+static int map_mmr_bar(struct ntb_softc *ntb, struct ntb_pci_bar_info *bar,
+    int idx);
 static int map_memory_window_bar(struct ntb_softc *ntb,
-    struct ntb_pci_bar_info *bar);
+    struct ntb_pci_bar_info *bar, int idx);
 static void intel_ntb_unmap_pci_bar(struct ntb_softc *ntb);
 static int intel_ntb_remap_msix(device_t, uint32_t desired, uint32_t avail);
 static int intel_ntb_init_isr(struct ntb_softc *ntb);
@@ -858,8 +857,7 @@ intel_ntb_map_pci_bars(struct ntb_softc *ntb)
 	int rc;
 
 	bar = &ntb->bar_info[NTB_CONFIG_BAR];
-	bar->pci_resource_id = PCIR_BAR(0);
-	rc = map_mmr_bar(ntb, bar);
+	rc = map_mmr_bar(ntb, bar, 0);
 	if (rc != 0)
 		goto out;
 
@@ -887,8 +885,7 @@ intel_ntb_map_pci_bars(struct ntb_softc *ntb)
 	}
 
 	bar = &ntb->bar_info[NTB_B2B_BAR_1];
-	bar->pci_resource_id = PCIR_BAR(2);
-	rc = map_memory_window_bar(ntb, bar);
+	rc = map_memory_window_bar(ntb, bar, 2);
 	if (rc != 0)
 		goto out;
 	if (ntb->type == NTB_XEON_GEN3) {
@@ -906,8 +903,7 @@ intel_ntb_map_pci_bars(struct ntb_softc *ntb)
 	}
 
 	bar = &ntb->bar_info[NTB_B2B_BAR_2];
-	bar->pci_resource_id = PCIR_BAR(4);
-	rc = map_memory_window_bar(ntb, bar);
+	rc = map_memory_window_bar(ntb, bar, 4);
 	if (rc != 0)
 		goto out;
 	if (ntb->type == NTB_XEON_GEN3) {
@@ -934,8 +930,7 @@ intel_ntb_map_pci_bars(struct ntb_softc *ntb)
 	}
 
 	bar = &ntb->bar_info[NTB_B2B_BAR_3];
-	bar->pci_resource_id = PCIR_BAR(5);
-	rc = map_memory_window_bar(ntb, bar);
+	rc = map_memory_window_bar(ntb, bar, 5);
 	bar->psz_off = XEON_PBAR5SZ_OFFSET;
 	bar->ssz_off = XEON_SBAR5SZ_OFFSET;
 	bar->pbarxlat_off = XEON_PBAR5XLAT_OFFSET;
@@ -948,42 +943,43 @@ out:
 }
 
 static void
-print_map_success(struct ntb_softc *ntb, struct ntb_pci_bar_info *bar,
+print_map_success(struct ntb_softc *ntb, struct ntb_pci_bar_info *bar, int idx,
     const char *kind)
 {
 
 	device_printf(ntb->device,
 	    "Mapped BAR%d v:[%p-%p] p:[0x%jx-0x%jx] (0x%jx bytes) (%s)\n",
-	    PCI_RID2BAR(bar->pci_resource_id), bar->vbase,
+	    idx, bar->vbase,
 	    (char *)bar->vbase + bar->size - 1,
 	    (uintmax_t)bar->pbase, (uintmax_t)(bar->pbase + bar->size - 1),
 	    (uintmax_t)bar->size, kind);
 }
 
 static int
-map_mmr_bar(struct ntb_softc *ntb, struct ntb_pci_bar_info *bar)
+map_mmr_bar(struct ntb_softc *ntb, struct ntb_pci_bar_info *bar, int idx)
 {
 
 	bar->pci_resource = bus_alloc_resource_any(ntb->device, SYS_RES_MEMORY,
-	    &bar->pci_resource_id, RF_ACTIVE);
+	    PCIR_BAR(idx), RF_ACTIVE);
 	if (bar->pci_resource == NULL)
 		return (ENXIO);
 
 	save_bar_parameters(bar);
 	bar->map_mode = VM_MEMATTR_UNCACHEABLE;
-	print_map_success(ntb, bar, "mmr");
+	print_map_success(ntb, bar, idx, "mmr");
 	return (0);
 }
 
 static int
-map_memory_window_bar(struct ntb_softc *ntb, struct ntb_pci_bar_info *bar)
+map_memory_window_bar(struct ntb_softc *ntb, struct ntb_pci_bar_info *bar,
+    int idx)
 {
 	int rc;
 	vm_memattr_t mapmode;
 	uint8_t bar_size_bits = 0;
 
 	bar->pci_resource = bus_alloc_resource_any(ntb->device, SYS_RES_MEMORY,
-	    &bar->pci_resource_id, RF_ACTIVE);
+	    PCIR_BAR(idx), RF_ACTIVE);
 
 	if (bar->pci_resource == NULL)
 		return (ENXIO);
@@ -999,21 +995,21 @@ map_memory_window_bar(struct ntb_softc *ntb, struct ntb_pci_bar_info *bar)
 	 *
 	 * Ideally I could have just specified the size when I allocated the
 	 * resource like:
-	 *  bus_alloc_resource(ntb->device,
-	 *	SYS_RES_MEMORY, &bar->pci_resource_id, 0ul, ~0ul,
+	 *  bus_alloc_resource_anywhere(ntb->device,
+	 *	SYS_RES_MEMORY, PCIR_BAR(idx),
 	 *	1ul << bar_size_bits, RF_ACTIVE);
 	 * but the PCI driver does not honor the size in this call, so we have
 	 * to modify it after the fact.
 	 */
 	if (HAS_FEATURE(ntb, NTB_BAR_SIZE_4K)) {
-		if (bar->pci_resource_id == PCIR_BAR(2))
+		if (idx == 2)
 			bar_size_bits = pci_read_config(ntb->device,
 			    XEON_PBAR23SZ_OFFSET, 1);
 		else
 			bar_size_bits = pci_read_config(ntb->device,
 			    XEON_PBAR45SZ_OFFSET, 1);
 
-		rc = bus_adjust_resource(ntb->device, SYS_RES_MEMORY,
+		rc = bus_adjust_resource(ntb->device,
 		    bar->pci_resource, bar->pbase,
 		    bar->pbase + (1ul << bar_size_bits) - 1);
 		if (rc != 0) {
@@ -1026,7 +1022,7 @@ map_memory_window_bar(struct ntb_softc *ntb, struct ntb_pci_bar_info *bar)
 	}
 
 	bar->map_mode = VM_MEMATTR_UNCACHEABLE;
-	print_map_success(ntb, bar, "mw");
+	print_map_success(ntb, bar, idx, "mw");
 
 	/*
 	 * Optionally, mark MW BARs as anything other than UC to improve
@@ -1042,7 +1038,7 @@ map_memory_window_bar(struct ntb_softc *ntb, struct ntb_pci_bar_info *bar)
 		device_printf(ntb->device,
 		    "Marked BAR%d v:[%p-%p] p:[0x%jx-0x%jx] as "
 		    "%s.\n",
-		    PCI_RID2BAR(bar->pci_resource_id), bar->vbase,
+		    idx, bar->vbase,
 		    (char *)bar->vbase + bar->size - 1,
 		    (uintmax_t)bar->pbase,
 		    (uintmax_t)(bar->pbase + bar->size - 1),
@@ -1051,7 +1047,7 @@ map_memory_window_bar(struct ntb_softc *ntb, struct ntb_pci_bar_info *bar)
 		device_printf(ntb->device,
 		    "Unable to mark BAR%d v:[%p-%p] p:[0x%jx-0x%jx] as "
 		    "%s: %d\n",
-		    PCI_RID2BAR(bar->pci_resource_id), bar->vbase,
+		    idx, bar->vbase,
 		    (char *)bar->vbase + bar->size - 1,
 		    (uintmax_t)bar->pbase,
 		    (uintmax_t)(bar->pbase + bar->size - 1),
@@ -1075,8 +1071,7 @@ intel_ntb_unmap_pci_bar(struct ntb_softc *ntb)
 	for (i = 0; i < NTB_MAX_BARS; i++) {
 		bar = &ntb->bar_info[i];
 		if (bar->pci_resource != NULL)
-			bus_release_resource(ntb->device, SYS_RES_MEMORY,
-			    bar->pci_resource_id, bar->pci_resource);
+			bus_release_resource(ntb->device, bar->pci_resource);
 	}
 }
 
@@ -1087,9 +1082,8 @@ intel_ntb_setup_msix(struct ntb_softc *ntb, uint32_t num_vectors)
 	int rc;
 
 	for (i = 0; i < num_vectors; i++) {
-		ntb->int_info[i].rid = i + 1;
 		ntb->int_info[i].res = bus_alloc_resource_any(ntb->device,
-		    SYS_RES_IRQ, &ntb->int_info[i].rid, RF_ACTIVE);
+		    SYS_RES_IRQ, i + 1, RF_ACTIVE);
 		if (ntb->int_info[i].res == NULL) {
 			device_printf(ntb->device,
 			    "bus_alloc_resource failed\n");
@@ -1341,9 +1335,8 @@ intel_ntb_setup_legacy_interrupt(struct ntb_softc *ntb)
 {
 	int rc;
 
-	ntb->int_info[0].rid = 0;
 	ntb->int_info[0].res = bus_alloc_resource_any(ntb->device, SYS_RES_IRQ,
-	    &ntb->int_info[0].rid, RF_SHAREABLE|RF_ACTIVE);
+	    0, RF_SHAREABLE|RF_ACTIVE);
 	if (ntb->int_info[0].res == NULL) {
 		device_printf(ntb->device, "bus_alloc_resource failed\n");
 		return (ENOMEM);
@@ -1376,8 +1369,7 @@ intel_ntb_teardown_interrupts(struct ntb_softc *ntb)
 			    current_int->tag);
 
 		if (current_int->res != NULL)
-			bus_release_resource(ntb->device, SYS_RES_IRQ,
-			    rman_get_rid(current_int->res), current_int->res);
+			bus_release_resource(ntb->device, current_int->res);
 	}
 
 	intel_ntb_free_msix_vec(ntb);

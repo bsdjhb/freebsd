@@ -300,8 +300,7 @@ asmc_mmio_detach(device_t dev, struct asmc_softc *sc)
 {
 
 	if (sc->sc_iomem != NULL) {
-		bus_release_resource(dev, SYS_RES_MEMORY, sc->sc_rid_mem,
-		    sc->sc_iomem);
+		bus_release_resource(dev, sc->sc_iomem);
 		sc->sc_iomem = NULL;
 	}
 	sc->sc_is_mmio = false;

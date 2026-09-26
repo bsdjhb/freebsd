@@ -279,7 +279,6 @@ cbb_pci_attach(device_t brdev)
 	struct cbb_softc *sc = (struct cbb_softc *)device_get_softc(brdev);
 	struct sysctl_ctx_list *sctx;
 	struct sysctl_oid *soid;
-	int rid;
 	device_t parent;
 
 	parent = device_get_parent(brdev);
@@ -293,9 +292,8 @@ cbb_pci_attach(device_t brdev)
 	pcib_setup_secbus(brdev, &sc->bus, 1);
 	SLIST_INIT(&sc->rl);
 
-	rid = CBBR_SOCKBASE;
-	sc->base_res = bus_alloc_resource_any(brdev, SYS_RES_MEMORY, &rid,
-	    RF_ACTIVE);
+	sc->base_res = bus_alloc_resource_any(brdev, SYS_RES_MEMORY,
+	    CBBR_SOCKBASE, RF_ACTIVE);
 	if (!sc->base_res) {
 		device_printf(brdev, "Could not map register memory\n");
 		mtx_destroy(&sc->mtx);
@@ -343,8 +341,7 @@ cbb_pci_attach(device_t brdev)
 #endif
 
 	/* Map and establish the interrupt. */
-	rid = 0;
-	sc->irq_res = bus_alloc_resource_any(brdev, SYS_RES_IRQ, &rid,
+	sc->irq_res = bus_alloc_resource_any(brdev, SYS_RES_IRQ, 0,
 	    RF_SHAREABLE | RF_ACTIVE);
 	if (sc->irq_res == NULL) {
 		device_printf(brdev, "Unable to map IRQ...\n");
@@ -382,10 +379,9 @@ cbb_pci_attach(device_t brdev)
 	return (0);
 err:
 	if (sc->irq_res)
-		bus_release_resource(brdev, SYS_RES_IRQ, 0, sc->irq_res);
+		bus_release_resource(brdev, sc->irq_res);
 	if (sc->base_res) {
-		bus_release_resource(brdev, SYS_RES_MEMORY, CBBR_SOCKBASE,
-		    sc->base_res);
+		bus_release_resource(brdev, sc->base_res);
 	}
 	mtx_destroy(&sc->mtx);
 	return (ENOMEM);

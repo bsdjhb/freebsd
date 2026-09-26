@@ -193,7 +193,6 @@ enum sfxge_intr_state {
 };
 
 struct sfxge_intr_hdl {
-	int			eih_rid;
 	void			*eih_tag;
 	struct resource		*eih_res;
 };

@@ -127,16 +127,15 @@ ocs_map_g7_bars(device_t dev, struct ocs_softc *ocs)
 			/* no address */
 			continue;
 		}
-		ocs->reg[r].rid = PCIR_BAR(i);
 		ocs->reg[r].res = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-				&ocs->reg[r].rid, RF_ACTIVE);
+		    PCIR_BAR(i), RF_ACTIVE);
 		if (ocs->reg[r].res) {
 			ocs->reg[r].btag = rman_get_bustag(ocs->reg[r].res);
 			ocs->reg[r].bhandle = rman_get_bushandle(ocs->reg[r].res);
 			r++;
 		} else {
 			device_printf(dev, "bus_alloc_resource failed rid=%#x\n",
-			ocs->reg[r].rid);
+			    PCIR_BAR(i));
 			ocs_release_bus(ocs);
 			return ENXIO;
 		}
@@ -161,13 +160,12 @@ ocs_map_bars(device_t dev, struct ocs_softc *ocs)
 	 * Map PCI BAR0 register into the CPU's space.
 	 */
 
-	ocs->reg[0].rid = PCIR_BAR(PCI_64BIT_BAR0);
 	ocs->reg[0].res = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-			&ocs->reg[0].rid, RF_ACTIVE);
+	    PCIR_BAR(PCI_64BIT_BAR0), RF_ACTIVE);
 
 	if (ocs->reg[0].res == NULL) {
 		device_printf(dev, "bus_alloc_resource failed rid=%#x\n",
-				ocs->reg[0].rid);
+		    PCIR_BAR(PCI_64BIT_BAR0));
 		return ENXIO;
 	}
 
@@ -739,8 +737,7 @@ ocs_release_bus(struct ocs_softc *ocs)
 		ocs_intr_teardown(ocs);
 
 		if (ocs->irq) {
-			bus_release_resource(ocs->dev, SYS_RES_IRQ,
-					rman_get_rid(ocs->irq), ocs->irq);
+			bus_release_resource(ocs->dev, ocs->irq);
 
 			if (ocs->n_vec) {
 				pci_release_msi(ocs->dev);
@@ -754,9 +751,7 @@ ocs_release_bus(struct ocs_softc *ocs)
 
 		for (i = 0; i < PCI_MAX_BAR; i++) {
 			if (ocs->reg[i].res) {
-				bus_release_resource(ocs->dev, SYS_RES_MEMORY,
-						ocs->reg[i].rid,
-						ocs->reg[i].res);
+				bus_release_resource(ocs->dev, ocs->reg[i].res);
 			}
 		}
 	}
@@ -772,21 +767,22 @@ ocs_release_bus(struct ocs_softc *ocs)
 static int32_t
 ocs_intr_alloc(struct ocs_softc *ocs)
 {
+	int irqid;
 
 	ocs->n_vec = 1;
 	if (pci_alloc_msix(ocs->dev, &ocs->n_vec)) {
 		device_printf(ocs->dev, "MSI-X allocation failed\n");
 		if (pci_alloc_msi(ocs->dev, &ocs->n_vec)) {
 			device_printf(ocs->dev, "MSI allocation failed \n");
-			ocs->irqid = 0;
+			irqid = 0;
 			ocs->n_vec = 0;
 		} else 
-			ocs->irqid = 1;
+			irqid = 1;
 	} else {
-		ocs->irqid = 1;
+		irqid = 1;
 	}
 
-	ocs->irq = bus_alloc_resource_any(ocs->dev, SYS_RES_IRQ, &ocs->irqid,
+	ocs->irq = bus_alloc_resource_any(ocs->dev, SYS_RES_IRQ, irqid,
 			RF_ACTIVE | RF_SHAREABLE);
 	if (NULL == ocs->irq) {
 		device_printf(ocs->dev, "could not allocate interrupt\n");

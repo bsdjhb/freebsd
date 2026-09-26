@@ -395,15 +395,13 @@ struct siis_channel {
 /* structure describing a SIIS controller */
 struct siis_controller {
 	device_t		dev;
-	int			r_grid;
 	struct resource		*r_gmem;
-	int			r_rid;
 	struct resource		*r_mem;
 	struct rman		sc_iomem;
 	struct siis_controller_irq {
 		struct resource		*r_irq;
 		void			*handle;
-		int			r_irq_rid;
+		bool			msi;
 	} irq;
 	int			quirks;
 	int			channels;

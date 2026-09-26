@@ -222,7 +222,6 @@ safe_attach(device_t dev)
 	struct safe_softc *sc = device_get_softc(dev);
 	u_int32_t raddr;
 	u_int32_t i;
-	int rid;
 
 	bzero(sc, sizeof (*sc));
 	sc->sc_dev = dev;
@@ -234,8 +233,7 @@ safe_attach(device_t dev)
 	/* 
 	 * Setup memory-mapping of PCI registers.
 	 */
-	rid = BS_BAR;
-	sc->sc_sr = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	sc->sc_sr = bus_alloc_resource_any(dev, SYS_RES_MEMORY, BS_BAR,
 					   RF_ACTIVE);
 	if (sc->sc_sr == NULL) {
 		device_printf(dev, "cannot map register space\n");
@@ -247,8 +245,7 @@ safe_attach(device_t dev)
 	/*
 	 * Arrange interrupt line.
 	 */
-	rid = 0;
-	sc->sc_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->sc_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 					    RF_SHAREABLE|RF_ACTIVE);
 	if (sc->sc_irq == NULL) {
 		device_printf(dev, "could not map interrupt\n");
@@ -432,9 +429,9 @@ bad4:
 bad3:
 	bus_teardown_intr(dev, sc->sc_irq, sc->sc_ih);
 bad2:
-	bus_release_resource(dev, SYS_RES_IRQ, 0, sc->sc_irq);
+	bus_release_resource(dev, sc->sc_irq);
 bad1:
-	bus_release_resource(dev, SYS_RES_MEMORY, BS_BAR, sc->sc_sr);
+	bus_release_resource(dev, sc->sc_sr);
 bad:
 	return (ENXIO);
 }
@@ -467,11 +464,11 @@ safe_detach(device_t dev)
 	safe_dma_free(sc, &sc->sc_ringalloc);
 
 	bus_teardown_intr(dev, sc->sc_irq, sc->sc_ih);
-	bus_release_resource(dev, SYS_RES_IRQ, 0, sc->sc_irq);
+	bus_release_resource(dev, sc->sc_irq);
 
 	bus_dma_tag_destroy(sc->sc_srcdmat);
 	bus_dma_tag_destroy(sc->sc_dstdmat);
-	bus_release_resource(dev, SYS_RES_MEMORY, BS_BAR, sc->sc_sr);
+	bus_release_resource(dev, sc->sc_sr);
 
 	return (0);
 }

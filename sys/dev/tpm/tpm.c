@@ -280,8 +280,7 @@ tpm_attach(device_t dev)
 	sc->sc_harvest_registered = false;
 #endif
 
-	sc->mem_rid = 0;
-	sc->mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &sc->mem_rid,
+	sc->mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 	    RF_ACTIVE);
 	if (sc->mem_res == NULL) {
 		error = ENXIO;
@@ -291,8 +290,7 @@ tpm_attach(device_t dev)
 	sc->sc_bt = rman_get_bustag(sc->mem_res);
 	sc->sc_bh = rman_get_bushandle(sc->mem_res);
 
-	sc->irq_rid = 0;
-	sc->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, &sc->irq_rid,
+	sc->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_ACTIVE);
 	if (tpm_legacy_probe(sc->sc_bt, sc->sc_bh)) {
 		sc->sc_init = tpm_legacy_init;
@@ -470,13 +468,11 @@ tpm_detach(device_t dev)
 		sc->intr_cookie = NULL;
 	}
 	if (sc->mem_res != NULL) {
-		bus_release_resource(dev, SYS_RES_MEMORY, sc->mem_rid,
-		    sc->mem_res);
+		bus_release_resource(dev, sc->mem_res);
 		sc->mem_res = NULL;
 	}
 	if (sc->irq_res != NULL) {
-		bus_release_resource(dev, SYS_RES_IRQ,
-		    sc->irq_rid, sc->irq_res);
+		bus_release_resource(dev, sc->irq_res);
 		sc->irq_res = NULL;
 	}
 	cv_destroy(&sc->sc_intr_cv);
@@ -694,8 +690,8 @@ tpm_tis12_fallback(struct tpm_softc *sc)
 			device_printf(sc->sc_dev,
 			    "interrupts unavailable; using polling\n");
 	}
-	if (sc->irq_res != NULL && bus_release_resource(sc->sc_dev, SYS_RES_IRQ,
-	    sc->irq_rid, sc->irq_res) == 0)
+	if (sc->irq_res != NULL &&
+	    bus_release_resource(sc->sc_dev, sc->irq_res) == 0)
 		sc->irq_res = NULL;
 	sc->sc_irq_usable = false;
 	return (error);

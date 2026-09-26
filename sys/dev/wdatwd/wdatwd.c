@@ -570,8 +570,7 @@ wdat_release_resource(device_t dev)
 
 	TAILQ_FOREACH(res, &sc->res, link)
 		if (res->res != NULL) {
-			bus_release_resource(dev, res->type,
-			    res->rid, res->res);
+			bus_release_resource(dev, res->res);
 			bus_delete_resource(dev, res->type, res->rid);
 			res->res = NULL;
 		}
@@ -611,7 +610,7 @@ wdatwd_probe(device_t dev)
 		    &((ACPI_WDAT_ENTRY *)(wdat + 1))->RegisterRegion,
 		    &res, 0))
 			return (ENXIO);
-		bus_release_resource(dev, type, rid, res);
+		bus_release_resource(dev, res);
 		bus_delete_resource(dev, type, rid);
 	}
 
@@ -724,7 +723,7 @@ wdatwd_attach(device_t dev)
 		bus_set_resource(dev, res->type, res->rid,
 		    res->start, res->end - res->start);
 		res->res = bus_alloc_resource_any(
-		    dev, res->type, &res->rid, RF_ACTIVE);
+		    dev, res->type, res->rid, RF_ACTIVE);
 		if (res->res == NULL) {
 			bus_delete_resource(dev, res->type, res->rid);
 			device_printf(dev, "%s at 0x%llx (%lld byte(s)): "

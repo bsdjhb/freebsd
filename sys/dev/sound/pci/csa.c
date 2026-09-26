@@ -210,19 +210,16 @@ csa_attach(device_t dev)
 	scp->card = csa_findsubcard(dev);
 	scp->binfo.card = scp->card;
 	printf("csa: card is %s\n", scp->card->name);
-	resp->io_rid = PCIR_BAR(0);
 	resp->io = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-		&resp->io_rid, RF_ACTIVE);
+		PCIR_BAR(0), RF_ACTIVE);
 	if (resp->io == NULL)
 		return (ENXIO);
-	resp->mem_rid = PCIR_BAR(1);
 	resp->mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-		&resp->mem_rid, RF_ACTIVE);
+		PCIR_BAR(1), RF_ACTIVE);
 	if (resp->mem == NULL)
 		goto err_io;
-	resp->irq_rid = 0;
-	resp->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-		&resp->irq_rid, RF_ACTIVE | RF_SHAREABLE);
+	resp->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
+		RF_ACTIVE | RF_SHAREABLE);
 	if (resp->irq == NULL)
 		goto err_mem;
 
@@ -262,11 +259,11 @@ csa_attach(device_t dev)
 err_teardown:
 	bus_teardown_intr(dev, resp->irq, scp->ih);
 err_intr:
-	bus_release_resource(dev, SYS_RES_IRQ, resp->irq_rid, resp->irq);
+	bus_release_resource(dev, resp->irq);
 err_mem:
-	bus_release_resource(dev, SYS_RES_MEMORY, resp->mem_rid, resp->mem);
+	bus_release_resource(dev, resp->mem);
 err_io:
-	bus_release_resource(dev, SYS_RES_MEMORY, resp->io_rid, resp->io);
+	bus_release_resource(dev, resp->io);
 	return (error);
 }
 
@@ -285,9 +282,9 @@ csa_detach(device_t dev)
 		return err;
 
 	bus_teardown_intr(dev, resp->irq, scp->ih);
-	bus_release_resource(dev, SYS_RES_IRQ, resp->irq_rid, resp->irq);
-	bus_release_resource(dev, SYS_RES_MEMORY, resp->mem_rid, resp->mem);
-	bus_release_resource(dev, SYS_RES_MEMORY, resp->io_rid, resp->io);
+	bus_release_resource(dev, resp->irq);
+	bus_release_resource(dev, resp->mem);
+	bus_release_resource(dev, resp->io);
 
 	return (0);
 }

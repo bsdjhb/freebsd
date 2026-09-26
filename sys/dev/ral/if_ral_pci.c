@@ -216,8 +216,7 @@ ral_pci_attach(device_t dev)
 		break;
 	}
 
-	rid = PCIR_BAR(0);
-	psc->mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	psc->mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY, PCIR_BAR(0),
 	    RF_ACTIVE);
 	if (psc->mem == NULL) {
 		device_printf(dev, "could not allocate memory resource\n");
@@ -234,13 +233,12 @@ ral_pci_attach(device_t dev)
 		if (pci_alloc_msi(dev, &count) == 0)
 			rid = 1;
 	}
-	psc->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid, RF_ACTIVE |
+	psc->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, rid, RF_ACTIVE |
 	    (rid != 0 ? 0 : RF_SHAREABLE));
 	if (psc->irq == NULL) {
 		device_printf(dev, "could not allocate interrupt resource\n");
 		pci_release_msi(dev);
-		bus_release_resource(dev, SYS_RES_MEMORY,
-		    rman_get_rid(psc->mem), psc->mem);
+		bus_release_resource(dev, psc->mem);
 		return ENXIO;
 	}
 
@@ -279,12 +277,10 @@ ral_pci_detach(device_t dev)
 	(*psc->sc_opns->detach)(psc);
 
 	bus_generic_detach(dev);
-	bus_release_resource(dev, SYS_RES_IRQ, rman_get_rid(psc->irq),
-	    psc->irq);
+	bus_release_resource(dev, psc->irq);
 	pci_release_msi(dev);
 
-	bus_release_resource(dev, SYS_RES_MEMORY, rman_get_rid(psc->mem),
-	    psc->mem);
+	bus_release_resource(dev, psc->mem);
 
 	return 0;
 }

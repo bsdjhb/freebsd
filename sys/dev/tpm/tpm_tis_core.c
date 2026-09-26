@@ -160,8 +160,7 @@ tpmtis_attach(device_t dev)
 		goto skip_irq;
 	}
 
-	sc->irq_rid = 0;
-	sc->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, &sc->irq_rid,
+	sc->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 		    RF_ACTIVE);
 	if (sc->irq_res == NULL) {
 		device_printf(dev, "IRQ resource unavailable; using polling\n");
@@ -183,8 +182,7 @@ tpmtis_attach(device_t dev)
 	}
 release_irq:
 	device_printf(dev, "IRQ route unavailable; using polling\n");
-	if (bus_release_resource(dev, SYS_RES_IRQ, sc->irq_rid,
-	    sc->irq_res) == 0)
+	if (bus_release_resource(dev, sc->irq_res) == 0)
 		sc->irq_res = NULL;
 skip_irq:
 	/* IRQ validation needs timers and a runnable interrupt thread. */
@@ -278,12 +276,10 @@ tpmtis_detach(device_t dev)
 	sx_destroy(&sc->intr_io_lock);
 
 	if (sc->irq_res != NULL)
-		bus_release_resource(dev, SYS_RES_IRQ,
-		    sc->irq_rid, sc->irq_res);
+		bus_release_resource(dev, sc->irq_res);
 
 	if (sc->mem_res != NULL)
-		bus_release_resource(dev, SYS_RES_MEMORY,
-		    sc->mem_rid, sc->mem_res);
+		bus_release_resource(dev, sc->mem_res);
 
 	return (0);
 }
@@ -395,8 +391,8 @@ tpmtis_fallback(struct tpm_sc *sc)
 			device_printf(sc->dev,
 			    "interrupts unavailable; using polling\n");
 	}
-	if (sc->irq_res != NULL && bus_release_resource(sc->dev, SYS_RES_IRQ,
-	    sc->irq_rid, sc->irq_res) == 0)
+	if (sc->irq_res != NULL &&
+	    bus_release_resource(sc->dev, sc->irq_res) == 0)
 		sc->irq_res = NULL;
 	return (quiesced ? 0 : EIO);
 }

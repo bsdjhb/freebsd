@@ -819,7 +819,7 @@ nge_attach(device_t dev)
 	uint16_t ea[ETHER_ADDR_LEN/2], ea_temp, reg;
 	struct nge_softc *sc;
 	if_t ifp;
-	int error, i, rid;
+	int error, i, rid, type;
 
 	error = 0;
 	sc = device_get_softc(dev);
@@ -834,37 +834,34 @@ nge_attach(device_t dev)
 	pci_enable_busmaster(dev);
 
 #ifdef NGE_USEIOSPACE
-	sc->nge_res_type = SYS_RES_IOPORT;
-	sc->nge_res_id = PCIR_BAR(0);
+	type = SYS_RES_IOPORT;
+	rid = PCIR_BAR(0);
 #else
-	sc->nge_res_type = SYS_RES_MEMORY;
-	sc->nge_res_id = PCIR_BAR(1);
+	type = SYS_RES_MEMORY;
+	rid = PCIR_BAR(1);
 #endif
-	sc->nge_res = bus_alloc_resource_any(dev, sc->nge_res_type,
-	    &sc->nge_res_id, RF_ACTIVE);
+	sc->nge_res = bus_alloc_resource_any(dev, type, rid, RF_ACTIVE);
 
 	if (sc->nge_res == NULL) {
-		if (sc->nge_res_type == SYS_RES_MEMORY) {
-			sc->nge_res_type = SYS_RES_IOPORT;
-			sc->nge_res_id = PCIR_BAR(0);
+		if (type == SYS_RES_MEMORY) {
+			type = SYS_RES_IOPORT;
+			rid = PCIR_BAR(0);
 		} else {
-			sc->nge_res_type = SYS_RES_MEMORY;
-			sc->nge_res_id = PCIR_BAR(1);
+			type = SYS_RES_MEMORY;
+			rid = PCIR_BAR(1);
 		}
-		sc->nge_res = bus_alloc_resource_any(dev, sc->nge_res_type,
-		    &sc->nge_res_id, RF_ACTIVE);
+		sc->nge_res = bus_alloc_resource_any(dev, type, rid,
+		    RF_ACTIVE);
 		if (sc->nge_res == NULL) {
 			device_printf(dev, "couldn't allocate %s resources\n",
-			    sc->nge_res_type == SYS_RES_MEMORY ? "memory" :
-			    "I/O");
+			    type == SYS_RES_MEMORY ? "memory" : "I/O");
 			NGE_LOCK_DESTROY(sc);
 			return (ENXIO);
 		}
 	}
 
 	/* Allocate interrupt */
-	rid = 0;
-	sc->nge_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->nge_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_SHAREABLE | RF_ACTIVE);
 
 	if (sc->nge_irq == NULL) {
@@ -1003,10 +1000,9 @@ nge_detach(device_t dev)
 	if (sc->nge_intrhand != NULL)
 		bus_teardown_intr(dev, sc->nge_irq, sc->nge_intrhand);
 	if (sc->nge_irq != NULL)
-		bus_release_resource(dev, SYS_RES_IRQ, 0, sc->nge_irq);
+		bus_release_resource(dev, sc->nge_irq);
 	if (sc->nge_res != NULL)
-		bus_release_resource(dev, sc->nge_res_type, sc->nge_res_id,
-		    sc->nge_res);
+		bus_release_resource(dev, sc->nge_res);
 
 	nge_dma_free(sc);
 	if (ifp != NULL)

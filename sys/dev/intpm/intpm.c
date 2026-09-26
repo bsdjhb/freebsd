@@ -50,12 +50,10 @@ struct intsmb_softc {
 	struct resource		*irq_res;
 	void			*irq_hand;
 	device_t		smbus;
-	int			io_rid;
 	int			isbusy;
 	int			cfg_irq9;
 	int			sb8xx;
 	int			poll;
-	int			type;
 	struct mtx		lock;
 };
 
@@ -137,8 +135,8 @@ sb8xx_attach(device_t dev)
 	uint32_t		devid;
 	uint8_t			revid;
 	uint32_t		addr;
-	int			rid;
 	int			rc;
+	int			type;
 	bool			enabled;
 
 	sc = device_get_softc(dev);
@@ -153,22 +151,19 @@ sb8xx_attach(device_t dev)
 	 * the same processors and is the recommended access method.
 	 */
 	if (devid == AMDCZ_SMBUS_DEVID && revid >= AMDCZ51_SMBUS_REVID) {
-		sc->type = SYS_RES_MEMORY;
+		type = SYS_RES_MEMORY;
 		addr = AMDFCH41_MMIO_ADDR + AMDFCH41_MMIO_PM_OFF;
 	} else {
-		sc->type = SYS_RES_IOPORT;
+		type = SYS_RES_IOPORT;
 		addr = AMDSB_PMIO_INDEX;
 	}
 
-	rid = 0;
-	rc = bus_set_resource(dev, sc->type, rid, addr,
-	    AMDSB_PMIO_WIDTH);
+	rc = bus_set_resource(dev, type, 0, addr, AMDSB_PMIO_WIDTH);
 	if (rc != 0) {
 		device_printf(dev, "bus_set_resource for PM IO failed\n");
 		return (ENXIO);
 	}
-	res = bus_alloc_resource_any(dev, sc->type, &rid,
-	    RF_ACTIVE);
+	res = bus_alloc_resource_any(dev, type, 0, RF_ACTIVE);
 	if (res == NULL) {
 		device_printf(dev, "bus_alloc_resource for PM IO failed\n");
 		return (ENXIO);
@@ -193,23 +188,20 @@ sb8xx_attach(device_t dev)
 		addr <<= 8;
 	}
 
-	bus_release_resource(dev, sc->type, rid, res);
-	bus_delete_resource(dev, sc->type, rid);
+	bus_release_resource(dev, res);
+	bus_delete_resource(dev, type, 0);
 
 	if (!enabled) {
 		device_printf(dev, "SB8xx/SB9xx/FCH SMBus not enabled\n");
 		return (ENXIO);
 	}
 
-	sc->io_rid = 0;
-	rc = bus_set_resource(dev, sc->type, sc->io_rid, addr,
-	    AMDSB_SMBIO_WIDTH);
+	rc = bus_set_resource(dev, type, 0, addr, AMDSB_SMBIO_WIDTH);
 	if (rc != 0) {
 		device_printf(dev, "bus_set_resource for SMBus IO failed\n");
 		return (ENXIO);
 	}
-	sc->io_res = bus_alloc_resource_any(dev, sc->type, &sc->io_rid,
-	    RF_ACTIVE);
+	sc->io_res = bus_alloc_resource_any(dev, type, 0, RF_ACTIVE);
 	if (sc->io_res == NULL) {
 		device_printf(dev, "Could not allocate I/O space\n");
 		return (ENXIO);
@@ -227,10 +219,9 @@ intsmb_release_resources(device_t dev)
 	if (sc->irq_hand)
 		bus_teardown_intr(dev, sc->irq_res, sc->irq_hand);
 	if (sc->irq_res)
-		bus_release_resource(dev, SYS_RES_IRQ, 0, sc->irq_res);
+		bus_release_resource(dev, sc->irq_res);
 	if (sc->io_res)
-		bus_release_resource(dev, sc->type, sc->io_rid,
-		    sc->io_res);
+		bus_release_resource(dev, sc->io_res);
 	mtx_destroy(&sc->lock);
 }
 
@@ -238,7 +229,7 @@ static int
 intsmb_attach(device_t dev)
 {
 	struct intsmb_softc *sc = device_get_softc(dev);
-	int error, rid, value;
+	int error, value;
 	int intr;
 	char *str;
 
@@ -247,7 +238,6 @@ intsmb_attach(device_t dev)
 	mtx_init(&sc->lock, device_get_nameunit(dev), "intsmb", MTX_DEF);
 
 	sc->cfg_irq9 = 0;
-	sc->type = SYS_RES_IOPORT;
 	switch (pci_get_devid(dev)) {
 #ifndef NO_CHANGE_PCICONF
 	case 0x71138086:	/* Intel 82371AB */
@@ -275,9 +265,8 @@ intsmb_attach(device_t dev)
 			goto no_intr;
 	}
 
-	sc->io_rid = PCI_BASE_ADDR_SMB;
-	sc->io_res = bus_alloc_resource_any(dev, sc->type, &sc->io_rid,
-	    RF_ACTIVE);
+	sc->io_res = bus_alloc_resource_any(dev, SYS_RES_IOPORT,
+	    PCI_BASE_ADDR_SMB, RF_ACTIVE);
 	if (sc->io_res == NULL) {
 		device_printf(dev, "Could not allocate I/O space\n");
 		error = ENXIO;
@@ -326,11 +315,10 @@ intsmb_attach(device_t dev)
 	}
 
 	/* Force IRQ 9. */
-	rid = 0;
 	if (sc->cfg_irq9)
-		bus_set_resource(dev, SYS_RES_IRQ, rid, 9, 1);
+		bus_set_resource(dev, SYS_RES_IRQ, 0, 9, 1);
 
-	sc->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_SHAREABLE | RF_ACTIVE);
 	if (sc->irq_res == NULL) {
 		device_printf(dev, "Could not allocate irq\n");

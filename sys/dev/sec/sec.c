@@ -63,9 +63,9 @@ static int	sec_shutdown(device_t dev);
 static void	sec_primary_intr(void *arg);
 static void	sec_secondary_intr(void *arg);
 static int	sec_setup_intr(struct sec_softc *sc, struct resource **ires,
-    void **ihand, int *irid, driver_intr_t handler, const char *iname);
+    void **ihand, int irid, driver_intr_t handler, const char *iname);
 static void	sec_release_intr(struct sec_softc *sc, struct resource *ires,
-    void *ihand, int irid, const char *iname);
+    void *ihand, const char *iname);
 static int	sec_controller_reset(struct sec_softc *sc);
 static int	sec_channel_reset(struct sec_softc *sc, int channel, int full);
 static int	sec_init(struct sec_softc *sc);
@@ -180,8 +180,7 @@ sec_probe(device_t dev)
 
 	sc = device_get_softc(dev);
 
-	sc->sc_rrid = 0;
-	sc->sc_rres = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &sc->sc_rrid,
+	sc->sc_rres = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 	    RF_ACTIVE);
 
 	if (sc->sc_rres == NULL)
@@ -192,7 +191,7 @@ sec_probe(device_t dev)
 
 	id = SEC_READ(sc, SEC_ID);
 
-	bus_release_resource(dev, SYS_RES_MEMORY, sc->sc_rrid, sc->sc_rres);
+	bus_release_resource(dev, sc->sc_rres);
 
 	switch (id) {
 	case SEC_20_ID:
@@ -242,8 +241,7 @@ sec_attach(device_t dev)
 	    "SEC Descriptors lock", MTX_DEF);
 
 	/* Allocate I/O memory for SEC registers */
-	sc->sc_rrid = 0;
-	sc->sc_rres = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &sc->sc_rrid,
+	sc->sc_rres = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 	    RF_ACTIVE);
 
 	if (sc->sc_rres == NULL) {
@@ -255,17 +253,15 @@ sec_attach(device_t dev)
 	sc->sc_bas.bst = rman_get_bustag(sc->sc_rres);
 
 	/* Setup interrupts */
-	sc->sc_pri_irid = 0;
 	error = sec_setup_intr(sc, &sc->sc_pri_ires, &sc->sc_pri_ihand,
-	    &sc->sc_pri_irid, sec_primary_intr, "primary");
+	    0, sec_primary_intr, "primary");
 
 	if (error)
 		goto fail2;
 
 	if (sc->sc_version == 3) {
-		sc->sc_sec_irid = 1;
 		error = sec_setup_intr(sc, &sc->sc_sec_ires, &sc->sc_sec_ihand,
-		    &sc->sc_sec_irid, sec_secondary_intr, "secondary");
+		    1, sec_secondary_intr, "secondary");
 
 		if (error)
 			goto fail3;
@@ -351,13 +347,11 @@ fail6:
 fail5:
 	sec_free_dma_mem(&(sc->sc_desc_dmem));
 fail4:
-	sec_release_intr(sc, sc->sc_sec_ires, sc->sc_sec_ihand,
-	    sc->sc_sec_irid, "secondary");
+	sec_release_intr(sc, sc->sc_sec_ires, sc->sc_sec_ihand, "secondary");
 fail3:
-	sec_release_intr(sc, sc->sc_pri_ires, sc->sc_pri_ihand,
-	    sc->sc_pri_irid, "primary");
+	sec_release_intr(sc, sc->sc_pri_ires, sc->sc_pri_ihand, "primary");
 fail2:
-	bus_release_resource(dev, SYS_RES_MEMORY, sc->sc_rrid, sc->sc_rres);
+	bus_release_resource(dev, sc->sc_rres);
 fail1:
 	mtx_destroy(&sc->sc_controller_lock);
 	mtx_destroy(&sc->sc_descriptors_lock);
@@ -413,15 +407,12 @@ sec_detach(device_t dev)
 	sec_free_dma_mem(&(sc->sc_desc_dmem));
 
 	/* Release interrupts */
-	sec_release_intr(sc, sc->sc_pri_ires, sc->sc_pri_ihand,
-	    sc->sc_pri_irid, "primary");
-	sec_release_intr(sc, sc->sc_sec_ires, sc->sc_sec_ihand,
-	    sc->sc_sec_irid, "secondary");
+	sec_release_intr(sc, sc->sc_pri_ires, sc->sc_pri_ihand, "primary");
+	sec_release_intr(sc, sc->sc_sec_ires, sc->sc_sec_ihand, "secondary");
 
 	/* Release memory */
 	if (sc->sc_rres) {
-		error = bus_release_resource(dev, SYS_RES_MEMORY, sc->sc_rrid,
-		    sc->sc_rres);
+		error = bus_release_resource(dev, sc->sc_rres);
 		if (error)
 			device_printf(dev, "bus_release_resource() failed for"
 			    " I/O memory, error %d\n", error);
@@ -458,7 +449,7 @@ sec_shutdown(device_t dev)
 
 static int
 sec_setup_intr(struct sec_softc *sc, struct resource **ires, void **ihand,
-    int *irid, driver_intr_t handler, const char *iname)
+    int irid, driver_intr_t handler, const char *iname)
 {
 	int error;
 
@@ -475,7 +466,7 @@ sec_setup_intr(struct sec_softc *sc, struct resource **ires, void **ihand,
 
 	if (error) {
 		device_printf(sc->sc_dev, "failed to set up %s IRQ\n", iname);
-		if (bus_release_resource(sc->sc_dev, SYS_RES_IRQ, *irid, *ires))
+		if (bus_release_resource(sc->sc_dev, *ires))
 			device_printf(sc->sc_dev, "could not release %s IRQ\n",
 			    iname);
 
@@ -488,7 +479,7 @@ sec_setup_intr(struct sec_softc *sc, struct resource **ires, void **ihand,
 
 static void
 sec_release_intr(struct sec_softc *sc, struct resource *ires, void *ihand,
-    int irid, const char *iname)
+    const char *iname)
 {
 	int error;
 
@@ -500,7 +491,7 @@ sec_release_intr(struct sec_softc *sc, struct resource *ires, void *ihand,
 		device_printf(sc->sc_dev, "bus_teardown_intr() failed for %s"
 		    " IRQ, error %d\n", iname, error);
 
-	error = bus_release_resource(sc->sc_dev, SYS_RES_IRQ, irid, ires);
+	error = bus_release_resource(sc->sc_dev, ires);
 	if (error)
 		device_printf(sc->sc_dev, "bus_release_resource() failed for %s"
 		    " IRQ, error %d\n", iname, error);

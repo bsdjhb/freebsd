@@ -156,13 +156,11 @@ int
 vtmmio_probe(device_t dev)
 {
 	struct vtmmio_softc *sc;
-	int rid;
 	uint32_t magic, version;
 
 	sc = device_get_softc(dev);
 
-	rid = 0;
-	sc->res[0] = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	sc->res[0] = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 	    RF_ACTIVE);
 	if (sc->res[0] == NULL) {
 		device_printf(dev, "Cannot allocate memory window.\n");
@@ -172,23 +170,23 @@ vtmmio_probe(device_t dev)
 	magic = vtmmio_read_config_4(sc, VIRTIO_MMIO_MAGIC_VALUE);
 	if (magic != VIRTIO_MMIO_MAGIC_VIRT) {
 		device_printf(dev, "Bad magic value %#x\n", magic);
-		bus_release_resource(dev, SYS_RES_MEMORY, rid, sc->res[0]);
+		bus_release_resource(dev, sc->res[0]);
 		return (ENXIO);
 	}
 
 	version = vtmmio_read_config_4(sc, VIRTIO_MMIO_VERSION);
 	if (version < 1 || version > 2) {
 		device_printf(dev, "Unsupported version: %#x\n", version);
-		bus_release_resource(dev, SYS_RES_MEMORY, rid, sc->res[0]);
+		bus_release_resource(dev, sc->res[0]);
 		return (ENXIO);
 	}
 
 	if (vtmmio_read_config_4(sc, VIRTIO_MMIO_DEVICE_ID) == 0) {
-		bus_release_resource(dev, SYS_RES_MEMORY, rid, sc->res[0]);
+		bus_release_resource(dev, sc->res[0]);
 		return (ENXIO);
 	}
 
-	bus_release_resource(dev, SYS_RES_MEMORY, rid, sc->res[0]);
+	bus_release_resource(dev, sc->res[0]);
 
 	device_set_desc(dev, "VirtIO MMIO adapter");
 	return (BUS_PROBE_DEFAULT);
@@ -198,12 +196,10 @@ static int
 vtmmio_setup_intr(device_t dev, enum intr_type type)
 {
 	struct vtmmio_softc *sc;
-	int rid;
 
 	sc = device_get_softc(dev);
 
-	rid = 0;
-	sc->res[1] = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->res[1] = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 		RF_ACTIVE);
 	if (!sc->res[1]) {
 		device_printf(dev, "Can't allocate interrupt\n");
@@ -224,13 +220,11 @@ vtmmio_attach(device_t dev)
 {
 	struct vtmmio_softc *sc;
 	device_t child;
-	int rid;
 
 	sc = device_get_softc(dev);
 	sc->dev = dev;
 
-	rid = 0;
-	sc->res[0] = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	sc->res[0] = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 			RF_ACTIVE);
 	if (sc->res[0] == NULL) {
 		device_printf(dev, "Cannot allocate memory window.\n");
@@ -272,8 +266,7 @@ vtmmio_detach(device_t dev)
 	vtmmio_reset(sc);
 
 	if (sc->res[0] != NULL) {
-		bus_release_resource(dev, SYS_RES_MEMORY, 0,
-		    sc->res[0]);
+		bus_release_resource(dev, sc->res[0]);
 		sc->res[0] = NULL;
 	}
 
@@ -894,7 +887,7 @@ vtmmio_free_interrupts(struct vtmmio_softc *sc)
 		bus_teardown_intr(sc->dev, sc->res[1], sc->ih);
 
 	if (sc->res[1] != NULL)
-		bus_release_resource(sc->dev, SYS_RES_IRQ, 0, sc->res[1]);
+		bus_release_resource(sc->dev, sc->res[1]);
 }
 
 static void

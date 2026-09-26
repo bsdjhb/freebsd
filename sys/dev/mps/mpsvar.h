@@ -294,7 +294,6 @@ struct mps_queue {
 	int				chain_alloc_fail;
 	struct resource			*irq;
 	void				*intrhand;
-	int				irq_rid;
 };
 
 struct mps_softc {
@@ -347,7 +346,6 @@ struct mps_softc {
 	struct resource			*mps_regs_resource;
 	bus_space_handle_t		mps_bhandle;
 	bus_space_tag_t			mps_btag;
-	int				mps_regs_rid;
 
 	bus_dma_tag_t			mps_parent_dmat;
 	bus_dma_tag_t			buffer_dmat;

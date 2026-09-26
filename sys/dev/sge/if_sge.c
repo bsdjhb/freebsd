@@ -554,7 +554,7 @@ sge_attach(device_t dev)
 	struct sge_softc *sc;
 	if_t ifp;
 	uint8_t eaddr[ETHER_ADDR_LEN];
-	int error = 0, rid;
+	int error = 0;
 
 	sc = device_get_softc(dev);
 	sc->sge_dev = dev;
@@ -569,18 +569,15 @@ sge_attach(device_t dev)
 	pci_enable_busmaster(dev);
 
 	/* Allocate resources. */
-	sc->sge_res_id = PCIR_BAR(0);
-	sc->sge_res_type = SYS_RES_MEMORY;
-	sc->sge_res = bus_alloc_resource_any(dev, sc->sge_res_type,
-	    &sc->sge_res_id, RF_ACTIVE);
+	sc->sge_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, PCIR_BAR(0),
+	    RF_ACTIVE);
 	if (sc->sge_res == NULL) {
 		device_printf(dev, "couldn't allocate resource\n");
 		error = ENXIO;
 		goto fail;
 	}
 
-	rid = 0;
-	sc->sge_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->sge_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_SHAREABLE | RF_ACTIVE);
 	if (sc->sge_irq == NULL) {
 		device_printf(dev, "couldn't allocate IRQ resources\n");
@@ -680,10 +677,9 @@ sge_detach(device_t dev)
 	if (sc->sge_intrhand)
 		bus_teardown_intr(dev, sc->sge_irq, sc->sge_intrhand);
 	if (sc->sge_irq)
-		bus_release_resource(dev, SYS_RES_IRQ, 0, sc->sge_irq);
+		bus_release_resource(dev, sc->sge_irq);
 	if (sc->sge_res)
-		bus_release_resource(dev, sc->sge_res_type, sc->sge_res_id,
-		    sc->sge_res);
+		bus_release_resource(dev, sc->sge_res);
 	if (ifp)
 		if_free(ifp);
 	sge_dma_free(sc);

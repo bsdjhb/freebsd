@@ -712,8 +712,6 @@ struct vr_softc {
 	if_t			vr_ifp;	/* interface info */
 	device_t		vr_dev;
 	struct resource		*vr_res;
-	int			vr_res_id;
-	int			vr_res_type;
 	struct resource		*vr_irq;
 	void			*vr_intrhand;
 	device_t		vr_miibus;

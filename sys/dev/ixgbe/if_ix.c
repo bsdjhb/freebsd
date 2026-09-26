@@ -3980,10 +3980,8 @@ ixgbe_allocate_pci_resources(if_ctx_t ctx)
 {
 	struct ixgbe_softc *sc = iflib_get_softc(ctx);
 	device_t dev = iflib_get_dev(ctx);
-	int rid;
 
-	rid = PCIR_BAR(0);
-	sc->pci_mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	sc->pci_mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY, PCIR_BAR(0),
 	    RF_ACTIVE);
 
 	if (!(sc->pci_mem)) {
@@ -5725,8 +5723,7 @@ ixgbe_free_pci_resources(if_ctx_t ctx)
 	}
 
 	if (sc->pci_mem != NULL)
-		bus_release_resource(dev, SYS_RES_MEMORY,
-		    rman_get_rid(sc->pci_mem), sc->pci_mem);
+		bus_release_resource(dev, sc->pci_mem);
 } /* ixgbe_free_pci_resources */
 
 /************************************************************************

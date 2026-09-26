@@ -384,7 +384,7 @@ sdhci_fdt_attach(device_t dev)
 {
 	struct sdhci_fdt_softc *sc = device_get_softc(dev);
 	struct sdhci_slot *slot;
-	int err, slots, rid, i;
+	int err, slots, i;
 	phandle_t node;
 	pcell_t cid;
 
@@ -409,8 +409,7 @@ sdhci_fdt_attach(device_t dev)
 		sc->wp_disabled = true;
 
 	/* Allocate IRQ. */
-	rid = 0;
-	sc->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_ACTIVE);
 	if (sc->irq_res == NULL) {
 		device_printf(dev, "Can't allocate IRQ\n");
@@ -424,9 +423,8 @@ sdhci_fdt_attach(device_t dev)
 		slot = &sc->slots[sc->num_slots];
 
 		/* Allocate memory. */
-		rid = 0;
-		sc->mem_res[i] = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-							&rid, RF_ACTIVE);
+		sc->mem_res[i] = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
+							RF_ACTIVE);
 		if (sc->mem_res[i] == NULL) {
 			device_printf(dev,
 			    "Can't allocate memory for slot %d\n", i);
@@ -467,13 +465,11 @@ sdhci_fdt_detach(device_t dev)
 
 	bus_detach_children(dev);
 	bus_teardown_intr(dev, sc->irq_res, sc->intrhand);
-	bus_release_resource(dev, SYS_RES_IRQ, rman_get_rid(sc->irq_res),
-	    sc->irq_res);
+	bus_release_resource(dev, sc->irq_res);
 
 	for (i = 0; i < sc->num_slots; i++) {
 		sdhci_cleanup_slot(&sc->slots[i]);
-		bus_release_resource(dev, SYS_RES_MEMORY,
-		    rman_get_rid(sc->mem_res[i]), sc->mem_res[i]);
+		bus_release_resource(dev, sc->mem_res[i]);
 	}
 
 	return (0);

@@ -497,7 +497,7 @@ davbus_attach(device_t self)
 	void			*cookie;
 	kobj_class_t		 mixer_class;
 	char			 compat[64];
-	int			 rid, oirq, err;
+	int			 oirq, err;
 
 	sc = malloc(sizeof(*sc), M_DEVBUF, M_WAITOK | M_ZERO);
 
@@ -506,22 +506,19 @@ davbus_attach(device_t self)
 	sc->soundnode = OF_child(sc->node);
 
 	/* Map the controller register space. */
-	rid = 0;
-	sc->reg = bus_alloc_resource_any(self, SYS_RES_MEMORY, &rid, RF_ACTIVE);
+	sc->reg = bus_alloc_resource_any(self, SYS_RES_MEMORY, 0, RF_ACTIVE);
 	if (sc->reg == NULL)
 		return (ENXIO);
 
 	/* Map the DBDMA channel register space. */
-	rid = 1;
-	sc->aoa.sc_odma = bus_alloc_resource_any(self, SYS_RES_MEMORY,
-	    &rid, RF_ACTIVE);
+	sc->aoa.sc_odma = bus_alloc_resource_any(self, SYS_RES_MEMORY, 1,
+	    RF_ACTIVE);
 	if (sc->aoa.sc_odma == NULL)
 		return (ENXIO);
 
 	/* Establish the DBDMA channel edge-triggered interrupt. */
-	rid = 1;
-	dbdma_irq = bus_alloc_resource_any(self, SYS_RES_IRQ,
-	    &rid, RF_SHAREABLE | RF_ACTIVE);
+	dbdma_irq = bus_alloc_resource_any(self, SYS_RES_IRQ, 1,
+	    RF_SHAREABLE | RF_ACTIVE);
 	if (dbdma_irq == NULL)
 		return (ENXIO);
 
@@ -547,9 +544,8 @@ davbus_attach(device_t self)
 	device_printf(self, "codec: <%s>\n", compat);
 
 	/* Setup the control interrupt. */
-	rid = 0;
-	cintr = bus_alloc_resource_any(self, SYS_RES_IRQ,
-	     &rid, RF_SHAREABLE | RF_ACTIVE);
+	cintr = bus_alloc_resource_any(self, SYS_RES_IRQ, 0,
+	     RF_SHAREABLE | RF_ACTIVE);
 	if (cintr != NULL)
 		bus_setup_intr(self, cintr, INTR_TYPE_MISC | INTR_MPSAFE,
 		    NULL, davbus_cint, sc, &cookie);

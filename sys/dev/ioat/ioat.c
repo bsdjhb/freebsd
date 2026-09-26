@@ -404,8 +404,7 @@ ioat_detach(device_t device)
 	pci_disable_busmaster(device);
 
 	if (ioat->pci_resource != NULL)
-		bus_release_resource(device, SYS_RES_MEMORY,
-		    ioat->pci_resource_id, ioat->pci_resource);
+		bus_release_resource(device, ioat->pci_resource);
 
 	if (ioat->data_tag != NULL) {
 		for (i = 0; i < 1 << ioat->ring_size_order; i++) {
@@ -465,8 +464,7 @@ ioat_teardown_intr(struct ioat_softc *ioat)
 		bus_teardown_intr(ioat->device, ioat->res, ioat->tag);
 
 	if (ioat->res != NULL)
-		bus_release_resource(ioat->device, SYS_RES_IRQ,
-		    rman_get_rid(ioat->res), ioat->res);
+		bus_release_resource(ioat->device, ioat->res);
 
 	pci_release_msi(ioat->device);
 	return (0);
@@ -673,9 +671,8 @@ static int
 ioat_map_pci_bar(struct ioat_softc *ioat)
 {
 
-	ioat->pci_resource_id = PCIR_BAR(0);
 	ioat->pci_resource = bus_alloc_resource_any(ioat->device,
-	    SYS_RES_MEMORY, &ioat->pci_resource_id, RF_ACTIVE);
+	    SYS_RES_MEMORY, PCIR_BAR(0), RF_ACTIVE);
 
 	if (ioat->pci_resource == NULL) {
 		ioat_log_message(0, "unable to allocate pci resource\n");
@@ -726,13 +723,11 @@ ioat_setup_intr(struct ioat_softc *ioat)
 	}
 
 	if (use_msix) {
-		ioat->rid = 1;
 		ioat->res = bus_alloc_resource_any(ioat->device, SYS_RES_IRQ,
-		    &ioat->rid, RF_ACTIVE);
+		    1, RF_ACTIVE);
 	} else {
-		ioat->rid = 0;
 		ioat->res = bus_alloc_resource_any(ioat->device, SYS_RES_IRQ,
-		    &ioat->rid, RF_SHAREABLE | RF_ACTIVE);
+		    0, RF_SHAREABLE | RF_ACTIVE);
 	}
 	if (ioat->res == NULL) {
 		ioat_log_message(0, "bus_alloc_resource failed\n");

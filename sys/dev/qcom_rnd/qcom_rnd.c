@@ -50,7 +50,6 @@
 
 struct qcom_rnd_softc {
 	device_t	 dev;
-	int		reg_rid;
 	struct resource	*reg;
 };
 
@@ -125,9 +124,8 @@ qcom_rnd_attach(device_t dev)
 		return (ENXIO);
 	}
 
-	sc->reg_rid = 0;
-	sc->reg = bus_alloc_resource_anywhere(dev, SYS_RES_MEMORY,
-	    &sc->reg_rid, 0x140, RF_ACTIVE);
+	sc->reg = bus_alloc_resource_anywhere(dev, SYS_RES_MEMORY, 0, 0x140,
+	    RF_ACTIVE);
 	if (sc->reg == NULL) {
 		device_printf(dev, "Couldn't allocate memory resource!\n");
 		return (ENXIO);
@@ -175,7 +173,7 @@ qcom_rnd_detach(device_t dev)
 
 	random_source_deregister(&random_qcom_rnd);
 	if (sc->reg != NULL) {
-		bus_release_resource(sc->dev, SYS_RES_MEMORY, sc->reg_rid, sc->reg);
+		bus_release_resource(sc->dev, sc->reg);
 	}
 	atomic_store_explicit(&g_qcom_rnd_softc, NULL, memory_order_release);
 	return (0);

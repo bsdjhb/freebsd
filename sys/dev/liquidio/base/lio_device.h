@@ -357,7 +357,6 @@ struct lio_ioq_vector {
 	struct resource		*msix_res;
 	void			*tag;
 	int			droq_index;
-	int			vector;
 	cpuset_t		affinity_mask;
 	uint32_t		ioq_num;
 };
@@ -491,7 +490,6 @@ struct octeon_device {
 
 	/* For PF, there is one non-ioq interrupt handler */
 	struct resource	*msix_res;
-	int		aux_vector;
 	void		*tag;
 
 #define INTRNAMSIZ (32)

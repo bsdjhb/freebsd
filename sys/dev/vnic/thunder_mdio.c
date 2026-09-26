@@ -148,14 +148,12 @@ int
 thunder_mdio_attach(device_t dev)
 {
 	struct thunder_mdio_softc *sc;
-	int rid;
 
 	sc = device_get_softc(dev);
 	sc->dev = dev;
 
 	/* Allocate memory resources */
-	rid = REG_BASE_RID;
-	sc->reg_base = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	sc->reg_base = bus_alloc_resource_any(dev, SYS_RES_MEMORY, REG_BASE_RID,
 	    RF_ACTIVE);
 	if (sc->reg_base == NULL) {
 		device_printf(dev, "Could not allocate memory\n");
@@ -179,8 +177,7 @@ thunder_mdio_detach(device_t dev)
 	sc = device_get_softc(dev);
 
 	if (sc->reg_base != NULL) {
-		bus_release_resource(dev, SYS_RES_MEMORY, REG_BASE_RID,
-		    sc->reg_base);
+		bus_release_resource(dev, sc->reg_base);
 	}
 
 	return (0);

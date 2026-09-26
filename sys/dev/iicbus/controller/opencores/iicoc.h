@@ -81,7 +81,6 @@ struct iicoc_softc {
 	u_int		clockfreq;
 	u_int		i2cfreq;
 	struct resource *mem_res;	/* Memory resource */
-	int		mem_rid;
 	int		sc_started;
 	uint8_t		i2cdev_addr;
 	device_t	iicbus;

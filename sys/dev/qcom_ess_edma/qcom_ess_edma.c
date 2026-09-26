@@ -90,8 +90,7 @@ qcom_ess_edma_release_intr(struct qcom_ess_edma_softc *sc,
 	if (intr->irq_intr != NULL)
 		bus_teardown_intr(sc->sc_dev, intr->irq_res, intr->irq_intr);
 	if (intr->irq_res != NULL)
-		bus_release_resource(sc->sc_dev, SYS_RES_IRQ, intr->irq_rid,
-		    intr->irq_res);
+		bus_release_resource(sc->sc_dev, intr->irq_res);
 
 	return (0);
 }
@@ -403,8 +402,7 @@ qcom_ess_edma_detach(device_t dev)
 	}
 
 	if (sc->sc_mem_res)
-		bus_release_resource(dev, SYS_RES_MEMORY, sc->sc_mem_rid,
-		    sc->sc_mem_res);
+		bus_release_resource(dev, sc->sc_mem_res);
 	mtx_destroy(&sc->sc_mtx);
 
 	return(0);
@@ -465,7 +463,7 @@ qcom_ess_edma_setup_intr(struct qcom_ess_edma_softc *sc,
 	intr->sc = sc;
 	intr->irq_rid = rid;
 	intr->irq_res = bus_alloc_resource_any(sc->sc_dev,
-	    SYS_RES_IRQ, &intr->irq_rid, RF_ACTIVE);
+	    SYS_RES_IRQ, intr->irq_rid, RF_ACTIVE);
 	if (intr->irq_res == NULL) {
 		device_printf(sc->sc_dev,
 		    "ERROR: couldn't allocate IRQ %d\n",
@@ -711,9 +709,8 @@ qcom_ess_edma_attach(device_t dev)
 	}
 
 	/* Map control/status registers. */
-	sc->sc_mem_rid = 0;
-	sc->sc_mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-	    &sc->sc_mem_rid, RF_ACTIVE);
+	sc->sc_mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
+	    RF_ACTIVE);
 
 	if (sc->sc_mem_res == NULL) {
 		device_printf(dev, "ERROR: couldn't map MMIO space\n");

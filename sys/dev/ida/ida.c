@@ -105,15 +105,13 @@ ida_free(struct ida_softc *ida)
 		free(ida->qcbs, M_DEVBUF);
 
 	if (ida->irq != NULL)
-		bus_release_resource(ida->dev, ida->irq_res_type,
-		    0, ida->irq);
+		bus_release_resource(ida->dev, ida->irq);
 
 	if (ida->parent_dmat != NULL)
 		bus_dma_tag_destroy(ida->parent_dmat);
 
 	if (ida->regs != NULL)
-		bus_release_resource(ida->dev, ida->regs_res_type,
-		    ida->regs_res_id, ida->regs);
+		bus_release_resource(ida->dev, ida->regs);
 
 	mtx_destroy(&ida->lock);
 }

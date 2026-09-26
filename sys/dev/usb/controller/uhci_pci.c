@@ -283,7 +283,6 @@ static int
 uhci_pci_attach(device_t self)
 {
 	uhci_softc_t *sc = device_get_softc(self);
-	int rid;
 	int err;
 
 	/* initialise some bus fields */
@@ -301,9 +300,8 @@ uhci_pci_attach(device_t self)
 
 	pci_enable_busmaster(self);
 
-	rid = PCI_UHCI_BASE_REG;
-	sc->sc_io_res = bus_alloc_resource_any(self, SYS_RES_IOPORT, &rid,
-	    RF_ACTIVE);
+	sc->sc_io_res = bus_alloc_resource_any(self, SYS_RES_IOPORT,
+	    PCI_UHCI_BASE_REG, RF_ACTIVE);
 	if (!sc->sc_io_res) {
 		device_printf(self, "Could not map ports\n");
 		goto error;
@@ -315,8 +313,7 @@ uhci_pci_attach(device_t self)
 	/* disable interrupts */
 	bus_space_write_2(sc->sc_io_tag, sc->sc_io_hdl, UHCI_INTR, 0);
 
-	rid = 0;
-	sc->sc_irq_res = bus_alloc_resource_any(self, SYS_RES_IRQ, &rid,
+	sc->sc_irq_res = bus_alloc_resource_any(self, SYS_RES_IRQ, 0,
 	    RF_SHAREABLE | RF_ACTIVE);
 	if (sc->sc_irq_res == NULL) {
 		device_printf(self, "Could not allocate irq\n");
@@ -445,12 +442,11 @@ uhci_pci_detach(device_t self)
 		sc->sc_intr_hdl = NULL;
 	}
 	if (sc->sc_irq_res) {
-		bus_release_resource(self, SYS_RES_IRQ, 0, sc->sc_irq_res);
+		bus_release_resource(self, sc->sc_irq_res);
 		sc->sc_irq_res = NULL;
 	}
 	if (sc->sc_io_res) {
-		bus_release_resource(self, SYS_RES_IOPORT, PCI_UHCI_BASE_REG,
-		    sc->sc_io_res);
+		bus_release_resource(self, sc->sc_io_res);
 		sc->sc_io_res = NULL;
 	}
 	usb_bus_mem_free_all(&sc->sc_bus, &uhci_iterate_hw_softc);

@@ -65,7 +65,6 @@ struct vtpci_modern_resource_map {
 
 struct vtpci_modern_bar_resource {
 	struct resource		*vtbr_res;
-	int			 vtbr_type;
 };
 
 struct vtpci_modern_softc {
@@ -73,7 +72,6 @@ struct vtpci_modern_softc {
 	struct vtpci_common		 vtpci_common;
 	uint32_t			 vtpci_notify_offset_multiplier;
 	uint16_t			 vtpci_devid;
-	int				 vtpci_msix_bar;
 	struct resource			*vtpci_msix_res;
 
 	struct vtpci_modern_resource_map vtpci_common_res_map;
@@ -131,7 +129,7 @@ static int	vtpci_modern_find_cap_resource(struct vtpci_modern_softc *,
 		     uint8_t, int, int, struct vtpci_modern_resource_map *);
 static int	vtpci_modern_bar_type(struct vtpci_modern_softc *, int);
 static struct resource *vtpci_modern_get_bar_resource(
-		    struct vtpci_modern_softc *, int, int);
+		    struct vtpci_modern_softc *, int);
 static struct resource *vtpci_modern_alloc_bar_resource(
 		    struct vtpci_modern_softc *, int, int);
 static void	vtpci_modern_free_bar_resources(struct vtpci_modern_softc *);
@@ -1003,13 +1001,12 @@ vtpci_modern_bar_type(struct vtpci_modern_softc *sc, int bar)
 }
 
 static struct resource *
-vtpci_modern_get_bar_resource(struct vtpci_modern_softc *sc, int bar, int type)
+vtpci_modern_get_bar_resource(struct vtpci_modern_softc *sc, int bar)
 {
 	struct resource *res;
 
 	MPASS(bar >= 0 && bar < VTPCI_MODERN_MAX_BARS);
 	res = sc->vtpci_bar_res[bar].vtbr_res;
-	MPASS(res == NULL || sc->vtpci_bar_res[bar].vtbr_type == type);
 
 	return (res);
 }
@@ -1019,23 +1016,19 @@ vtpci_modern_alloc_bar_resource(struct vtpci_modern_softc *sc, int bar,
     int type)
 {
 	struct resource *res;
-	int rid;
 
 	MPASS(bar >= 0 && bar < VTPCI_MODERN_MAX_BARS);
 	MPASS(type == SYS_RES_MEMORY || type == SYS_RES_IOPORT);
 
 	res = sc->vtpci_bar_res[bar].vtbr_res;
 	if (res != NULL) {
-		MPASS(sc->vtpci_bar_res[bar].vtbr_type == type);
 		return (res);
 	}
 
-	rid = PCIR_BAR(bar);
-	res = bus_alloc_resource_any(sc->vtpci_dev, type, &rid,
+	res = bus_alloc_resource_any(sc->vtpci_dev, type, PCIR_BAR(bar),
 	    RF_ACTIVE | RF_UNMAPPED);
 	if (res != NULL) {
 		sc->vtpci_bar_res[bar].vtbr_res = res;
-		sc->vtpci_bar_res[bar].vtbr_type = type;
 	}
 
 	return (res);
@@ -1046,19 +1039,16 @@ vtpci_modern_free_bar_resources(struct vtpci_modern_softc *sc)
 {
 	device_t dev;
 	struct resource *res;
-	int bar, rid, type;
+	int bar;
 
 	dev = sc->vtpci_dev;
 
 	for (bar = 0; bar < VTPCI_MODERN_MAX_BARS; bar++) {
 		res = sc->vtpci_bar_res[bar].vtbr_res;
-		type = sc->vtpci_bar_res[bar].vtbr_type;
 
 		if (res != NULL) {
-			rid = PCIR_BAR(bar);
-			bus_release_resource(dev, type, rid, res);
+			bus_release_resource(dev, res);
 			sc->vtpci_bar_res[bar].vtbr_res = NULL;
-			sc->vtpci_bar_res[bar].vtbr_type = 0;
 		}
 	}
 }
@@ -1081,8 +1071,7 @@ vtpci_modern_alloc_resource_map(struct vtpci_modern_softc *sc,
 	req.offset = map->vtrm_offset;
 	req.length = map->vtrm_length;
 
-	return (bus_map_resource(sc->vtpci_dev, type, res, &req,
-	    &map->vtrm_map));
+	return (bus_map_resource(sc->vtpci_dev, res, &req, &map->vtrm_map));
 }
 
 static void
@@ -1090,13 +1079,11 @@ vtpci_modern_free_resource_map(struct vtpci_modern_softc *sc,
     struct vtpci_modern_resource_map *map)
 {
 	struct resource *res;
-	int type;
 
-	type = map->vtrm_type;
-	res = vtpci_modern_get_bar_resource(sc, map->vtrm_bar, type);
+	res = vtpci_modern_get_bar_resource(sc, map->vtrm_bar);
 
 	if (res != NULL && map->vtrm_map.r_size != 0) {
-		bus_unmap_resource(sc->vtpci_dev, type, res, &map->vtrm_map);
+		bus_unmap_resource(sc->vtpci_dev, res, &map->vtrm_map);
 		bzero(map, sizeof(struct vtpci_modern_resource_map));
 	}
 }
@@ -1114,9 +1101,8 @@ vtpci_modern_alloc_msix_resource(struct vtpci_modern_softc *sc)
 		return;
 
 	/* TODO: Can this BAR be in the 0-5 range? */
-	sc->vtpci_msix_bar = bar;
 	if ((sc->vtpci_msix_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-	    &bar, RF_ACTIVE)) == NULL)
+	    bar, RF_ACTIVE)) == NULL)
 		device_printf(dev, "Unable to map MSIX table\n");
 }
 
@@ -1128,9 +1114,7 @@ vtpci_modern_free_msix_resource(struct vtpci_modern_softc *sc)
 	dev = sc->vtpci_dev;
 
 	if (sc->vtpci_msix_res != NULL) {
-		bus_release_resource(dev, SYS_RES_MEMORY, sc->vtpci_msix_bar,
-		    sc->vtpci_msix_res);
-		sc->vtpci_msix_bar = 0;
+		bus_release_resource(dev, sc->vtpci_msix_res);
 		sc->vtpci_msix_res = NULL;
 	}
 }
@@ -1176,7 +1160,7 @@ vtpci_modern_register_msix(struct vtpci_modern_softc *sc, int offset,
 
 	if (intr != NULL) {
 		/* Map from guest rid to host vector. */
-		vector = intr->vti_rid - 1;
+		vector = rman_get_rid(intr->vti_irq) - 1;
 	} else
 		vector = VIRTIO_MSI_NO_VECTOR;
 

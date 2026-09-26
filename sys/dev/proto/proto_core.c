@@ -241,18 +241,15 @@ proto_detach(device_t dev)
 		switch (r->r_type) {
 		case SYS_RES_IRQ:
 			/* XXX TODO */
-			bus_release_resource(dev, r->r_type, r->r_rid,
-			    r->r_d.res);
+			bus_release_resource(dev, r->r_d.res);
 			break;
 		case SYS_RES_DRQ:
-			bus_release_resource(dev, r->r_type, r->r_rid,
-			    r->r_d.res);
+			bus_release_resource(dev, r->r_d.res);
 			break;
 		case SYS_RES_MEMORY:
 		case SYS_RES_IOPORT:
 			destroy_dev(r->r_u.cdev);
-			bus_release_resource(dev, r->r_type, r->r_rid,
-			    r->r_d.res);
+			bus_release_resource(dev, r->r_d.res);
 			break;
 		case PROTO_RES_PCICFG:
 			destroy_dev(r->r_u.cdev);

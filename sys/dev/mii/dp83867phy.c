@@ -137,7 +137,7 @@ dp_attach(device_t dev)
 	struct mii_softc *mii_sc;
 	uint32_t value, maxspeed;
 	ssize_t size;
-	int rid, error;
+	int error;
 
 	sc = device_get_softc(dev);
 	mii_sc = &sc->mii_sc;
@@ -150,15 +150,14 @@ dp_attach(device_t dev)
 	mii_sc->mii_maxspeed = maxspeed;
 	mii_phy_dev_attach(dev, MIIF_NOMANPAUSE, &dpphy_funcs, 1);
 
-	rid = 0;
-	sc->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid, RF_ACTIVE);
+	sc->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0, RF_ACTIVE);
 	if (sc->irq_res == NULL)
 		goto no_irq;
 
 	error = bus_setup_intr(dev, sc->irq_res, INTR_TYPE_NET | INTR_MPSAFE,
 	    NULL, dp_intr, sc, &sc->irq_cookie);
 	if (error != 0) {
-		bus_release_resource(dev, SYS_RES_IRQ, 0, sc->irq_res);
+		bus_release_resource(dev, sc->irq_res);
 		sc->irq_res = NULL;
 		goto no_irq;
 	}
@@ -195,7 +194,7 @@ dp_detach(device_t dev)
 	sc = device_get_softc(dev);
 
 	bus_teardown_intr(dev, sc->irq_res, sc->irq_cookie);
-	bus_release_resource(dev, SYS_RES_IRQ, 0, sc->irq_res);
+	bus_release_resource(dev, sc->irq_res);
 
 	return (mii_phy_detach(dev));
 }

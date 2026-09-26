@@ -86,7 +86,6 @@ struct tsec_softc {
 	uint32_t	rx_cur_desc_cnt;
 
 	struct resource	*sc_rres;	/* register resource */
-	int		sc_rrid;	/* register rid */
 	struct {
 		bus_space_tag_t bst;
 		bus_space_handle_t bsh;
@@ -94,13 +93,10 @@ struct tsec_softc {
 
 	struct resource *sc_transmit_ires;
 	void		*sc_transmit_ihand;
-	int		sc_transmit_irid;
 	struct resource *sc_receive_ires;
 	void		*sc_receive_ihand;
-	int		sc_receive_irid;
 	struct resource *sc_error_ires;
 	void		*sc_error_ihand;
-	int		sc_error_irid;
 
 	int		tsec_if_flags;
 	int		is_etsec;

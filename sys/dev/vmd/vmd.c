@@ -154,8 +154,7 @@ vmd_free(struct vmd_softc *sc)
 				continue;
 			bus_teardown_intr(sc->psc.dev, vi->vi_res,
 			    vi->vi_handle);
-			bus_release_resource(sc->psc.dev, SYS_RES_IRQ,
-			    vi->vi_rid, vi->vi_res);
+			bus_release_resource(sc->psc.dev, vi->vi_res);
 		}
 	}
 	free(sc->vmd_irq, M_DEVBUF);
@@ -163,8 +162,7 @@ vmd_free(struct vmd_softc *sc)
 	pci_release_msi(sc->psc.dev);
 	for (i = 0; i < VMD_MAX_BAR; i++) {
 		if (sc->vmd_regs_res[i] != NULL)
-			bus_release_resource(sc->psc.dev, SYS_RES_MEMORY,
-			    sc->vmd_regs_rid[i], sc->vmd_regs_res[i]);
+			bus_release_resource(sc->psc.dev, sc->vmd_regs_res[i]);
 	}
 }
 
@@ -264,13 +262,12 @@ vmd_attach(device_t dev)
 	pci_enable_busmaster(dev);
 
 	for (i = 0, j = 0; i < VMD_MAX_BAR; i++, j++) {
-		sc->vmd_regs_rid[i] = PCIR_BAR(j);
 		bar = pci_read_config(dev, PCIR_BAR(0), 4);
 		if (PCI_BAR_MEM(bar) && (bar & PCIM_BAR_MEM_TYPE) ==
 		    PCIM_BAR_MEM_64)
 			j++;
 		if ((sc->vmd_regs_res[i] = bus_alloc_resource_any(dev,
-		    SYS_RES_MEMORY, &sc->vmd_regs_rid[i], RF_ACTIVE)) == NULL) {
+		    SYS_RES_MEMORY, PCIR_BAR(j), RF_ACTIVE)) == NULL) {
 			device_printf(dev, "Cannot allocate resources\n");
 			goto fail;
 		}
@@ -362,9 +359,8 @@ vmd_attach(device_t dev)
 		    sc->vmd_msix_count, M_DEVBUF, M_WAITOK | M_ZERO);
 		for (i = 0; i < sc->vmd_msix_count; i++) {
 			vi = &sc->vmd_irq[i];
-			vi->vi_rid = i + 1;
 			vi->vi_res = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-			    &vi->vi_rid, RF_ACTIVE | RF_SHAREABLE);
+			    i + 1, RF_ACTIVE | RF_SHAREABLE);
 			if (vi->vi_res == NULL) {
 				device_printf(dev, "Failed to allocate irq\n");
 				goto fail;
@@ -373,8 +369,7 @@ vmd_attach(device_t dev)
 			if (bus_setup_intr(dev, vi->vi_res, INTR_TYPE_MISC |
 			    INTR_MPSAFE, vmd_intr, NULL, vi, &vi->vi_handle)) {
 				device_printf(dev, "Can't set up interrupt\n");
-				bus_release_resource(dev, SYS_RES_IRQ,
-				    vi->vi_rid, vi->vi_res);
+				bus_release_resource(dev, vi->vi_res);
 				vi->vi_res = NULL;
 				goto fail;
 			}

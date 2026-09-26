@@ -112,14 +112,14 @@ snps_dwc3_attach_xhci(device_t dev)
 	struct xhci_softc *sc = &snps_sc->sc;
 	uint32_t ghwp0;
 	uint8_t dma32;
-	int err = 0, rid = 0;
+	int err = 0;
 
 	sc->sc_io_res = snps_sc->mem_res;
 	sc->sc_io_tag = snps_sc->bst;
 	sc->sc_io_hdl = snps_sc->bsh;
 	sc->sc_io_size = rman_get_size(snps_sc->mem_res);
 
-	sc->sc_irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->sc_irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_SHAREABLE | RF_ACTIVE);
 	if (sc->sc_irq_res == NULL) {
 		device_printf(dev, "Failed to allocate IRQ\n");
@@ -405,13 +405,12 @@ snps_dwc3_common_attach(device_t dev, bool is_fdt)
 	phy_t usb2_phy, usb3_phy;
 	uint32_t reg;
 #endif
-	int error, rid;
+	int error;
 
 	sc = device_get_softc(dev);
 	sc->dev = dev;
 
-	rid = 0;
-	sc->mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	sc->mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 	    RF_ACTIVE);
 	if (sc->mem_res == NULL) {
 		device_printf(dev, "Failed to map memory\n");

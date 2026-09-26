@@ -178,7 +178,6 @@ struct sc_info {
 	int sample_size, swap_reg;
 
 	struct resource *nambar, *nabmbar, *irq;
-	int regtype, nambarid, nabmbarid, irqid;
 	bus_space_tag_t nambart, nabmbart;
 	bus_space_handle_t nambarh, nabmbarh;
 	bus_dma_tag_t dmat, chan_dmat;
@@ -934,20 +933,17 @@ ich_pci_attach(device_t dev)
 	if (vendor == INTEL_VENDORID && (devid == INTEL_82801DB ||
 	    devid == INTEL_82801EB || devid == INTEL_6300ESB ||
 	    devid == INTEL_82801FB || devid == INTEL_82801GB)) {
-		sc->nambarid = PCIR_MMBAR;
-		sc->nabmbarid = PCIR_MBBAR;
-		sc->regtype = SYS_RES_MEMORY;
 		pci_write_config(dev, PCIR_ICH_LEGACY, ICH_LEGACY_ENABLE, 1);
+		sc->nambar = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
+		    PCIR_MMBAR, RF_ACTIVE);
+		sc->nabmbar = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
+		    PCIR_MBBAR, RF_ACTIVE);
 	} else {
-		sc->nambarid = PCIR_NAMBAR;
-		sc->nabmbarid = PCIR_NABMBAR;
-		sc->regtype = SYS_RES_IOPORT;
+		sc->nambar = bus_alloc_resource_any(dev, SYS_RES_IOPORT,
+		    PCIR_NAMBAR, RF_ACTIVE);
+		sc->nabmbar = bus_alloc_resource_any(dev, SYS_RES_IOPORT,
+		    PCIR_NABMBAR, RF_ACTIVE);
 	}
-
-	sc->nambar = bus_alloc_resource_any(dev, sc->regtype,
-		&sc->nambarid, RF_ACTIVE);
-	sc->nabmbar = bus_alloc_resource_any(dev, sc->regtype,
-		&sc->nabmbarid, RF_ACTIVE);
 
 	if (!sc->nambar || !sc->nabmbar) {
 		device_printf(dev, "unable to map IO port space\n");
@@ -990,8 +986,7 @@ ich_pci_attach(device_t dev)
 	    device_get_unit(dev), "micchannel_enabled", &i) == 0 && i != 0)
 		sc->hasmic = 1;
 
-	sc->irqid = 0;
-	sc->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &sc->irqid,
+	sc->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_ACTIVE | RF_SHAREABLE);
 	if (!sc->irq || snd_setup_intr(dev, sc->irq, INTR_MPSAFE, ich_intr,
 	    sc, &sc->ih)) {
@@ -1099,13 +1094,11 @@ bad:
 	if (sc->ih)
 		bus_teardown_intr(dev, sc->irq, sc->ih);
 	if (sc->irq)
-		bus_release_resource(dev, SYS_RES_IRQ, sc->irqid, sc->irq);
+		bus_release_resource(dev, sc->irq);
 	if (sc->nambar)
-		bus_release_resource(dev, sc->regtype,
-		    sc->nambarid, sc->nambar);
+		bus_release_resource(dev, sc->nambar);
 	if (sc->nabmbar)
-		bus_release_resource(dev, sc->regtype,
-		    sc->nabmbarid, sc->nabmbar);
+		bus_release_resource(dev, sc->nabmbar);
 	if (sc->dtmap)
 		bus_dmamap_unload(sc->dmat, sc->dtmap);
 	if (sc->dtbl)
@@ -1131,9 +1124,9 @@ ich_pci_detach(device_t dev)
 	sc = pcm_getdevinfo(dev);
 
 	bus_teardown_intr(dev, sc->irq, sc->ih);
-	bus_release_resource(dev, SYS_RES_IRQ, sc->irqid, sc->irq);
-	bus_release_resource(dev, sc->regtype, sc->nambarid, sc->nambar);
-	bus_release_resource(dev, sc->regtype, sc->nabmbarid, sc->nabmbar);
+	bus_release_resource(dev, sc->irq);
+	bus_release_resource(dev, sc->nambar);
+	bus_release_resource(dev, sc->nabmbar);
 	bus_dmamap_unload(sc->dmat, sc->dtmap);
 	bus_dmamem_free(sc->dmat, sc->dtbl, sc->dtmap);
 	bus_dma_tag_destroy(sc->chan_dmat);

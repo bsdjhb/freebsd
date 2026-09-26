@@ -224,7 +224,6 @@ struct mfi_softc {
 	struct resource			*mfi_regs_resource;
 	bus_space_handle_t		mfi_bhandle;
 	bus_space_tag_t			mfi_btag;
-	int				mfi_regs_rid;
 
 	bus_dma_tag_t			mfi_parent_dmat;
 	bus_dma_tag_t			mfi_buffer_dmat;
@@ -268,7 +267,7 @@ struct mfi_softc {
 
 	struct resource			*mfi_irq;
 	void				*mfi_intr;
-	int				mfi_irq_rid;
+	bool				mfi_msi;
 
 	struct intr_config_hook		mfi_ich;
 	eventhandler_tag		eh;

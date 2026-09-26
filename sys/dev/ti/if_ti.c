@@ -2373,7 +2373,7 @@ ti_attach(device_t dev)
 {
 	if_t ifp;
 	struct ti_softc *sc;
-	int error = 0, rid;
+	int error = 0;
 	u_char eaddr[6];
 
 	sc = device_get_softc(dev);
@@ -2393,8 +2393,7 @@ ti_attach(device_t dev)
 	 */
 	pci_enable_busmaster(dev);
 
-	rid = PCIR_BAR(0);
-	sc->ti_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	sc->ti_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, PCIR_BAR(0),
 	    RF_ACTIVE);
 
 	if (sc->ti_res == NULL) {
@@ -2407,9 +2406,7 @@ ti_attach(device_t dev)
 	sc->ti_bhandle = rman_get_bushandle(sc->ti_res);
 
 	/* Allocate interrupt */
-	rid = 0;
-
-	sc->ti_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->ti_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_SHAREABLE | RF_ACTIVE);
 
 	if (sc->ti_irq == NULL) {
@@ -2594,10 +2591,9 @@ ti_detach(device_t dev)
 	if (sc->ti_intrhand)
 		bus_teardown_intr(dev, sc->ti_irq, sc->ti_intrhand);
 	if (sc->ti_irq)
-		bus_release_resource(dev, SYS_RES_IRQ, 0, sc->ti_irq);
+		bus_release_resource(dev, sc->ti_irq);
 	if (sc->ti_res) {
-		bus_release_resource(dev, SYS_RES_MEMORY, PCIR_BAR(0),
-		    sc->ti_res);
+		bus_release_resource(dev, sc->ti_res);
 	}
 	if (ifp)
 		if_free(ifp);

@@ -57,7 +57,7 @@ pci_host_acpi_smccc_probe(device_t dev)
 	ACPI_DEVICE_INFO *devinfo;
 	struct resource *res;
 	ACPI_HANDLE h;
-	int rid, root;
+	int root;
 
 	if (acpi_disabled("pcib") || (h = acpi_get_handle(dev)) == NULL ||
 	    ACPI_FAILURE(AcpiGetObjectInfo(h, &devinfo)))
@@ -72,10 +72,9 @@ pci_host_acpi_smccc_probe(device_t dev)
 	 * mapped device, e.g. using the Arm PCI Configuration Space
 	 * Access Firmware Interface (DEN0115).
 	 */
-	rid = 0;
-	res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid, 0);
+	res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0, 0);
 	if (res != NULL) {
-		bus_release_resource(dev, SYS_RES_MEMORY, rid, res);
+		bus_release_resource(dev, res);
 		return (ENXIO);
 	}
 

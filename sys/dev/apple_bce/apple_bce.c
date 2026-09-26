@@ -411,18 +411,16 @@ apple_bce_attach(device_t dev)
 	callout_init(&sc->sc_timestamp_co, 1);
 
 	/* Map BAR2 (DMA) and BAR4 (mailbox) */
-	sc->sc_bar2_rid = PCIR_BAR(2);
 	sc->sc_bar2 = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-	    &sc->sc_bar2_rid, RF_ACTIVE);
+	    PCIR_BAR(2), RF_ACTIVE);
 	if (sc->sc_bar2 == NULL) {
 		device_printf(dev, "cannot map BAR2 (DMA)\n");
 		error = ENXIO;
 		goto fail;
 	}
 
-	sc->sc_bar4_rid = PCIR_BAR(4);
 	sc->sc_bar4 = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-	    &sc->sc_bar4_rid, RF_ACTIVE);
+	    PCIR_BAR(4), RF_ACTIVE);
 	if (sc->sc_bar4 == NULL) {
 		device_printf(dev, "cannot map BAR4 (mailbox)\n");
 		error = ENXIO;
@@ -446,9 +444,9 @@ apple_bce_attach(device_t dev)
 	bce_mailbox_init(&sc->sc_mbox, sc->sc_bar4);
 
 	/* Setup IRQ: vector 0 = mailbox, vector 4 = DMA */
-	sc->sc_irq_rid_mbox = 1;	/* MSI vectors start at rid 1 */
-	sc->sc_irq_mbox = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-	    &sc->sc_irq_rid_mbox, RF_ACTIVE);
+	/* MSI vectors start at rid 1 */
+	sc->sc_irq_mbox = bus_alloc_resource_any(dev, SYS_RES_IRQ, 1,
+	    RF_ACTIVE);
 	if (sc->sc_irq_mbox == NULL) {
 		device_printf(dev, "cannot allocate mailbox IRQ\n");
 		error = ENXIO;
@@ -463,9 +461,9 @@ apple_bce_attach(device_t dev)
 		goto fail;
 	}
 
-	sc->sc_irq_rid_dma = 5;	/* Vector 4 = rid 5 */
-	sc->sc_irq_dma = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-	    &sc->sc_irq_rid_dma, RF_ACTIVE);
+	/* Vector 4 = rid 5 */
+	sc->sc_irq_dma = bus_alloc_resource_any(dev, SYS_RES_IRQ, 5,
+	    RF_ACTIVE);
 	if (sc->sc_irq_dma == NULL) {
 		device_printf(dev, "cannot allocate DMA IRQ\n");
 		error = ENXIO;
@@ -594,13 +592,11 @@ apple_bce_detach(device_t dev)
 
 	/* 7. Release IRQ resources */
 	if (sc->sc_irq_dma != NULL) {
-		bus_release_resource(dev, SYS_RES_IRQ, sc->sc_irq_rid_dma,
-		    sc->sc_irq_dma);
+		bus_release_resource(dev, sc->sc_irq_dma);
 		sc->sc_irq_dma = NULL;
 	}
 	if (sc->sc_irq_mbox != NULL) {
-		bus_release_resource(dev, SYS_RES_IRQ, sc->sc_irq_rid_mbox,
-		    sc->sc_irq_mbox);
+		bus_release_resource(dev, sc->sc_irq_mbox);
 		sc->sc_irq_mbox = NULL;
 	}
 	if (sc->sc_msi_count > 0) {
@@ -610,13 +606,11 @@ apple_bce_detach(device_t dev)
 
 	/* 8. Release BARs */
 	if (sc->sc_bar4 != NULL) {
-		bus_release_resource(dev, SYS_RES_MEMORY, sc->sc_bar4_rid,
-		    sc->sc_bar4);
+		bus_release_resource(dev, sc->sc_bar4);
 		sc->sc_bar4 = NULL;
 	}
 	if (sc->sc_bar2 != NULL) {
-		bus_release_resource(dev, SYS_RES_MEMORY, sc->sc_bar2_rid,
-		    sc->sc_bar2);
+		bus_release_resource(dev, sc->sc_bar2);
 		sc->sc_bar2 = NULL;
 	}
 

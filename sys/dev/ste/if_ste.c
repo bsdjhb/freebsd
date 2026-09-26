@@ -905,7 +905,7 @@ ste_attach(device_t dev)
 	struct ste_softc *sc;
 	if_t ifp;
 	uint16_t eaddr[ETHER_ADDR_LEN / 2];
-	int error = 0, phy, prefer_iomap, rid;
+	int error = 0, phy, prefer_iomap;
 
 	sc = device_get_softc(dev);
 	sc->ste_dev = dev;
@@ -940,16 +940,12 @@ ste_attach(device_t dev)
 		    device_get_unit(sc->ste_dev), "prefer_iomap",
 		    &prefer_iomap);
 	if (prefer_iomap == 0) {
-		sc->ste_res_id = PCIR_BAR(1);
-		sc->ste_res_type = SYS_RES_MEMORY;
-		sc->ste_res = bus_alloc_resource_any(dev, sc->ste_res_type,
-		    &sc->ste_res_id, RF_ACTIVE);
+		sc->ste_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
+		    PCIR_BAR(1), RF_ACTIVE);
 	}
 	if (prefer_iomap || sc->ste_res == NULL) {
-		sc->ste_res_id = PCIR_BAR(0);
-		sc->ste_res_type = SYS_RES_IOPORT;
-		sc->ste_res = bus_alloc_resource_any(dev, sc->ste_res_type,
-		    &sc->ste_res_id, RF_ACTIVE);
+		sc->ste_res = bus_alloc_resource_any(dev, SYS_RES_IOPORT,
+		    PCIR_BAR(0), RF_ACTIVE);
 	}
 	if (sc->ste_res == NULL) {
 		device_printf(dev, "couldn't map ports/memory\n");
@@ -958,8 +954,7 @@ ste_attach(device_t dev)
 	}
 
 	/* Allocate interrupt */
-	rid = 0;
-	sc->ste_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->ste_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_SHAREABLE | RF_ACTIVE);
 
 	if (sc->ste_irq == NULL) {
@@ -1079,10 +1074,9 @@ ste_detach(device_t dev)
 	if (sc->ste_intrhand)
 		bus_teardown_intr(dev, sc->ste_irq, sc->ste_intrhand);
 	if (sc->ste_irq)
-		bus_release_resource(dev, SYS_RES_IRQ, 0, sc->ste_irq);
+		bus_release_resource(dev, sc->ste_irq);
 	if (sc->ste_res)
-		bus_release_resource(dev, sc->ste_res_type, sc->ste_res_id,
-		    sc->ste_res);
+		bus_release_resource(dev, sc->ste_res);
 
 	if (ifp)
 		if_free(ifp);

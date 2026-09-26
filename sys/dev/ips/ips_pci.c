@@ -60,6 +60,7 @@ static int ips_pci_probe(device_t dev)
 static int ips_pci_attach(device_t dev)
 {
         ips_softc_t *sc;
+	int rid;
 
         DEVICE_PRINTF(1, dev, "in attach.\n");
         sc = (ips_softc_t *)device_get_softc(dev);
@@ -91,27 +92,23 @@ static int ips_pci_attach(device_t dev)
         sc->iores = NULL;
 	PRINTF(10, "trying MEMIO\n");
 	if(pci_get_device(dev) == IPS_COPPERHEAD_DEVICE_ID)
-		sc->rid = PCIR_BAR(1);
+		rid = PCIR_BAR(1);
 	else
-		sc->rid = PCIR_BAR(0);
-	sc->iotype = SYS_RES_MEMORY;
-	sc->iores = bus_alloc_resource_any(dev, sc->iotype, &sc->rid,
+		rid = PCIR_BAR(0);
+	sc->iores = bus_alloc_resource_any(dev, SYS_RES_MEMORY, rid,
 	    RF_ACTIVE);
         if(!sc->iores){
                 PRINTF(10, "trying PORTIO\n");
-                sc->rid = PCIR_BAR(0);
-                sc->iotype = SYS_RES_IOPORT;
-                sc->iores = bus_alloc_resource_any(dev, sc->iotype, 
-			&sc->rid, RF_ACTIVE);
+                sc->iores = bus_alloc_resource_any(dev, SYS_RES_IOPORT,
+		    PCIR_BAR(0), RF_ACTIVE);
         }
         if(sc->iores == NULL){
                 device_printf(dev, "resource allocation failed\n");
                 return (ENXIO);
         }
         /*allocate an interrupt. when does the irq become active? after leaving attach? */
-        sc->irqrid = 0;
-        if(!(sc->irqres = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-		&sc->irqrid, RF_SHAREABLE | RF_ACTIVE))){
+        if(!(sc->irqres = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
+	    RF_SHAREABLE | RF_ACTIVE))){
                 device_printf(dev, "irq allocation failed\n");
                 goto error;
         }
@@ -169,9 +166,9 @@ static int ips_pci_free(ips_softc_t *sc)
 	if(sc->irqcookie)
                 bus_teardown_intr(sc->dev, sc->irqres, sc->irqcookie);
         if(sc->irqres)
-               bus_release_resource(sc->dev, SYS_RES_IRQ, sc->irqrid, sc->irqres);
+               bus_release_resource(sc->dev, sc->irqres);
         if(sc->iores)
-                bus_release_resource(sc->dev, sc->iotype, sc->rid, sc->iores);
+                bus_release_resource(sc->dev, sc->iores);
 	sc->configured = 0;
 	mtx_destroy(&sc->queue_mtx);
 	sema_destroy(&sc->cmd_sema);

@@ -278,11 +278,11 @@ uart_pci_lpss_init(device_t dev, const struct pci_id *id)
 	int error, rid;
 
 	rid = id->rid & PCI_RID_MASK;
-	res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid, RF_ACTIVE);
+	res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, rid, RF_ACTIVE);
 	if (res == NULL)
 		return (ENXIO);
 	error = uart_pci_lpss_setup(res);
-	bus_release_resource(dev, SYS_RES_MEMORY, rid, res);
+	bus_release_resource(dev, res);
 	return (error);
 }
 

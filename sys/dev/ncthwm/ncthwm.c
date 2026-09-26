@@ -54,7 +54,6 @@ struct ncthwm_softc {
 	device_t              dev;
 	struct ncthwm_device *nctdevp;
 	struct resource      *iores;
-	int                   iorid;
 };
 
 struct ncthwm_fan_info
@@ -216,13 +215,11 @@ ncthwm_attach(device_t dev)
 	}
 
 	iobase    = superio_get_iobase(dev) + sc->nctdevp->base_offset;
-	sc->iorid = 0;
-	if (bus_set_resource(dev, SYS_RES_IOPORT, sc->iorid, iobase, 2) != 0) {
+	if (bus_set_resource(dev, SYS_RES_IOPORT, 0, iobase, 2) != 0) {
 		device_printf(dev, "failed to set I/O port resource at 0x%x\n", iobase);
 		return (ENXIO);
 	}
-	sc->iores = bus_alloc_resource_any(dev, SYS_RES_IOPORT,
-		&sc->iorid, RF_ACTIVE);
+	sc->iores = bus_alloc_resource_any(dev, SYS_RES_IOPORT, 0, RF_ACTIVE);
 	if (sc->iores == NULL) {
 		device_printf(dev, "can't map I/O space at 0x%x\n", iobase);
 		return (ENXIO);
@@ -247,7 +244,7 @@ ncthwm_detach(device_t dev)
 	struct ncthwm_softc *sc = device_get_softc(dev);
 
 	if (sc->iores)
-		bus_release_resource(dev, SYS_RES_IOPORT, sc->iorid, sc->iores);
+		bus_release_resource(dev, sc->iores);
 
 	return (0);
 }

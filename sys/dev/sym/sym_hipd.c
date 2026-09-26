@@ -8483,8 +8483,7 @@ sym_pci_attach(device_t dev)
 	/*
 	 *  Alloc/get/map/retrieve everything that deals with MMIO.
 	 */
-	i = SYM_PCI_MMIO;
-	np->mmio_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &i,
+	np->mmio_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, SYM_PCI_MMIO,
 	    RF_ACTIVE);
 	if (!np->mmio_res) {
 		device_printf(dev, "failed to allocate MMIO resources\n");
@@ -8495,8 +8494,7 @@ sym_pci_attach(device_t dev)
 	/*
 	 *  Allocate the IRQ.
 	 */
-	i = 0;
-	np->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, &i,
+	np->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 					     RF_ACTIVE | RF_SHAREABLE);
 	if (!np->irq_res) {
 		device_printf(dev, "failed to allocate IRQ resource\n");
@@ -8508,8 +8506,8 @@ sym_pci_attach(device_t dev)
 	 *  User want us to use normal IO with PCI.
 	 *  Alloc/get/map/retrieve everything that deals with IO.
 	 */
-	i = SYM_PCI_IO;
-	np->io_res = bus_alloc_resource_any(dev, SYS_RES_IOPORT, &i, RF_ACTIVE);
+	np->io_res = bus_alloc_resource_any(dev, SYS_RES_IOPORT, SYM_PCI_IO,
+	    RF_ACTIVE);
 	if (!np->io_res) {
 		device_printf(dev, "failed to allocate IO resources\n");
 		goto attach_failed;
@@ -8525,7 +8523,7 @@ sym_pci_attach(device_t dev)
 		i = SYM_PCI_RAM;
 		if (np->features & FE_64BIT)
 			i = SYM_PCI_RAM64;
-		np->ram_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &i,
+		np->ram_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, i,
 		    RF_ACTIVE);
 		if (!np->ram_res) {
 			device_printf(dev,"failed to allocate RAM resources\n");
@@ -8764,16 +8762,13 @@ sym_pci_detach(device_t dev)
 	 *  free other resources.
 	 */
 	if (np->ram_res)
-		bus_release_resource(np->device, SYS_RES_MEMORY,
-		    rman_get_rid(np->ram_res), np->ram_res);
+		bus_release_resource(np->device, np->ram_res);
 	if (np->mmio_res)
-		bus_release_resource(np->device, SYS_RES_MEMORY,
-		    rman_get_rid(np->mmio_res), np->mmio_res);
+		bus_release_resource(np->device, np->mmio_res);
 	if (np->io_res)
-		bus_release_resource(np->device, SYS_RES_IOPORT,
-		    rman_get_rid(np->io_res), np->io_res);
+		bus_release_resource(np->device, np->io_res);
 	if (np->irq_res)
-		bus_release_resource(np->device, SYS_RES_IRQ, 0, np->irq_res);
+		bus_release_resource(np->device, np->irq_res);
 
 	if (np->scriptb0)
 		sym_mfree_dma(np->scriptb0, np->scriptb_sz, "SCRIPTB0");

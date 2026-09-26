@@ -126,7 +126,6 @@ struct amd_ntb_pci_bar_info {
 	caddr_t			vbase;
 	vm_size_t		size;
 	vm_memattr_t		map_mode;
-	int			pci_resource_id;
 
 	/* Configuration register offsets */
 	uint32_t		xlat_off;
@@ -136,7 +135,6 @@ struct amd_ntb_pci_bar_info {
 struct amd_ntb_int_info {
 	struct resource	*res;
 	void		*tag;
-	int		rid;
 };
 
 struct amd_ntb_vec {

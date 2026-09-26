@@ -77,7 +77,6 @@ struct sc_info {
 	bus_space_handle_t	sh;
 	bus_dma_tag_t		parent_dmat;
 	struct resource		*reg, *irq;
-	int			regid, irqid;
 	void			*ih;
 	struct mtx		lock;
 
@@ -735,7 +734,7 @@ static void
 als_resource_free(device_t dev, struct sc_info *sc)
 {
 	if (sc->reg) {
-		bus_release_resource(dev, SYS_RES_IOPORT, sc->regid, sc->reg);
+		bus_release_resource(dev, sc->reg);
 		sc->reg = NULL;
 	}
 	if (sc->ih) {
@@ -743,7 +742,7 @@ als_resource_free(device_t dev, struct sc_info *sc)
 		sc->ih = NULL;
 	}
 	if (sc->irq) {
-		bus_release_resource(dev, SYS_RES_IRQ, sc->irqid, sc->irq);
+		bus_release_resource(dev, sc->irq);
 		sc->irq = NULL;
 	}
 	if (sc->parent_dmat) {
@@ -756,8 +755,7 @@ als_resource_free(device_t dev, struct sc_info *sc)
 static int
 als_resource_grab(device_t dev, struct sc_info *sc)
 {
-	sc->regid = PCIR_BAR(0);
-	sc->reg = bus_alloc_resource_any(dev, SYS_RES_IOPORT, &sc->regid,
+	sc->reg = bus_alloc_resource_any(dev, SYS_RES_IOPORT, PCIR_BAR(0),
 					 RF_ACTIVE);
 	if (sc->reg == NULL) {
 		device_printf(dev, "unable to allocate register space\n");
@@ -766,7 +764,7 @@ als_resource_grab(device_t dev, struct sc_info *sc)
 	sc->st = rman_get_bustag(sc->reg);
 	sc->sh = rman_get_bushandle(sc->reg);
 
-	sc->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &sc->irqid,
+	sc->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 					 RF_ACTIVE | RF_SHAREABLE);
 	if (sc->irq == NULL) {
 		device_printf(dev, "unable to allocate interrupt\n");

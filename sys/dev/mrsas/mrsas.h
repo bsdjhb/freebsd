@@ -3437,7 +3437,6 @@ struct mrsas_softc {
 	struct cdev *mrsas_linux_emulator_cdev;
 	uint16_t device_id;
 	struct resource *reg_res;
-	int	reg_res_id;
 	bus_space_tag_t bus_tag;
 	bus_space_handle_t bus_handle;
 	bus_dma_tag_t mrsas_parent_tag;
@@ -3489,7 +3488,6 @@ struct mrsas_softc {
 	uint32_t max_num_sge;
 	struct resource *mrsas_irq[MAX_MSIX_COUNT];
 	void   *intr_handle[MAX_MSIX_COUNT];
-	int	irq_id[MAX_MSIX_COUNT];
 	struct mrsas_irq_context irq_context[MAX_MSIX_COUNT];
 	int	msix_vectors;
 	int	msix_enable;

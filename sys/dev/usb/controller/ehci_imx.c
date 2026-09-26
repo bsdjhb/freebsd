@@ -196,7 +196,7 @@ imx_usbmisc_detach(device_t dev)
 	sc = device_get_softc(dev);
 
 	if (sc->mmio != NULL)
-		bus_release_resource(dev, SYS_RES_MEMORY, 0, sc->mmio);
+		bus_release_resource(dev, sc->mmio);
 
 	return (0);
 }
@@ -205,13 +205,11 @@ static int
 imx_usbmisc_attach(device_t dev)
 {
 	struct imx_usbmisc_softc *sc;
-	int rid;
 
 	sc = device_get_softc(dev);
 
 	/* Allocate bus_space resources. */
-	rid = 0;
-	sc->mmio = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	sc->mmio = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 	    RF_ACTIVE);
 	if (sc->mmio == NULL) {
 		device_printf(dev, "Cannot allocate memory resources\n");
@@ -322,11 +320,9 @@ imx_ehci_detach(device_t dev)
 		bus_teardown_intr(dev, esc->sc_irq_res, 
 		    esc->sc_intr_hdl);
 	if (sc->ehci_irq_res != NULL)
-		bus_release_resource(dev, SYS_RES_IRQ, 0, 
-		    sc->ehci_irq_res);
+		bus_release_resource(dev, sc->ehci_irq_res);
 	if (sc->ehci_mem_res != NULL)
-		bus_release_resource(dev, SYS_RES_MEMORY, 0,
-		    sc->ehci_mem_res);
+		bus_release_resource(dev, sc->ehci_mem_res);
 
 	usb_bus_mem_free_all(&esc->sc_bus, &ehci_iterate_hw_softc);
 
@@ -368,7 +364,7 @@ imx_ehci_attach(device_t dev)
 {
 	struct imx_ehci_softc *sc;
 	ehci_softc_t *esc;
-	int err, rid;
+	int err;
 
 	sc = device_get_softc(dev);
 	sc->dev = dev;
@@ -376,8 +372,7 @@ imx_ehci_attach(device_t dev)
 	err = 0;
 
 	/* Allocate bus_space resources. */
-	rid = 0;
-	sc->ehci_mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	sc->ehci_mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 	    RF_ACTIVE);
 	if (sc->ehci_mem_res == NULL) {
 		device_printf(dev, "Cannot allocate memory resources\n");
@@ -385,8 +380,7 @@ imx_ehci_attach(device_t dev)
 		goto out;
 	}
 
-	rid = 0;
-	sc->ehci_irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->ehci_irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_ACTIVE);
 	if (sc->ehci_irq_res == NULL) {
 		device_printf(dev, "Cannot allocate IRQ resources\n");

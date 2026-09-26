@@ -759,9 +759,7 @@ pci_iov_config(struct cdev *cdev, struct pci_iov_arg *arg)
 		 */
 		if (vf_bus < rman_get_start(sc->sc_bus) ||
 		    vf_bus > rman_get_end(sc->sc_bus)) {
-			int rid = 0;
-
-			iov->iov_bus_res = bus_alloc_resource(bus, PCI_RES_BUS, &rid,
+			iov->iov_bus_res = bus_alloc_resource(bus, PCI_RES_BUS, 0,
 			    vf_bus, vf_bus, 1, RF_ACTIVE);
 			if (iov->iov_bus_res == NULL) {
 				device_printf(dev,
@@ -1280,7 +1278,7 @@ pci_vf_alloc_mem_resource(device_t dev, device_t child, int rid,
 	rman_set_type(res, SYS_RES_MEMORY);
 
 	if (flags & RF_ACTIVE) {
-		error = bus_activate_resource(child, SYS_RES_MEMORY, rid, res);
+		error = bus_activate_resource(child, res);
 		if (error != 0) {
 			resource_list_delete(&dinfo->resources, SYS_RES_MEMORY,
 			    rid);

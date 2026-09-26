@@ -301,9 +301,8 @@ xhci_pci_attach(device_t self)
 	uint8_t usemsi = 1;
 	uint8_t usedma32 = 0;
 
-	rid = PCI_XHCI_CBMEM;
-	sc->sc_io_res = bus_alloc_resource_any(self, SYS_RES_MEMORY, &rid,
-	    RF_ACTIVE);
+	sc->sc_io_res = bus_alloc_resource_any(self, SYS_RES_MEMORY,
+	    PCI_XHCI_CBMEM, RF_ACTIVE);
 	if (!sc->sc_io_res) {
 		device_printf(self, "Could not map memory\n");
 		return (ENOMEM);
@@ -346,8 +345,7 @@ xhci_pci_attach(device_t self)
 
 	if (xhci_init(sc, self, usedma32)) {
 		device_printf(self, "Could not initialize softc\n");
-		bus_release_resource(self, SYS_RES_MEMORY, PCI_XHCI_CBMEM,
-		    sc->sc_io_res);
+		bus_release_resource(self, sc->sc_io_res);
 		return (ENXIO);
 	}
 
@@ -361,7 +359,7 @@ xhci_pci_attach(device_t self)
 			sc->sc_msix_res = sc->sc_io_res;
 		} else {
 			sc->sc_msix_res = bus_alloc_resource_any(self,
-			    SYS_RES_MEMORY, &msix_table, RF_ACTIVE);
+			    SYS_RES_MEMORY, msix_table, RF_ACTIVE);
 			if (sc->sc_msix_res == NULL) {
 				/* May not be enabled */
 				device_printf(self,
@@ -377,8 +375,7 @@ xhci_pci_attach(device_t self)
 			} else {
 				if (sc->sc_msix_res != sc->sc_io_res) {
 					bus_release_resource(self,
-					    SYS_RES_MEMORY,
-					    msix_table, sc->sc_msix_res);
+					    sc->sc_msix_res);
 				}
 				sc->sc_msix_res = NULL;
 			}
@@ -392,7 +389,7 @@ xhci_pci_attach(device_t self)
 			rid = 1;
 		}
 	}
-	sc->sc_irq_res = bus_alloc_resource_any(self, SYS_RES_IRQ, &rid,
+	sc->sc_irq_res = bus_alloc_resource_any(self, SYS_RES_IRQ, rid,
 	    RF_ACTIVE | (rid != 0 ? 0 : RF_SHAREABLE));
 	if (sc->sc_irq_res == NULL) {
 		pci_release_msi(self);
@@ -432,8 +429,7 @@ xhci_pci_attach(device_t self)
 		err = bus_setup_intr(self, sc->sc_irq_res, INTR_TYPE_BIO | INTR_MPSAFE,
 		    NULL, (driver_intr_t *)xhci_interrupt, sc, &sc->sc_intr_hdl);
 		if (err != 0) {
-			bus_release_resource(self, SYS_RES_IRQ,
-			    rman_get_rid(sc->sc_irq_res), sc->sc_irq_res);
+			bus_release_resource(self, sc->sc_irq_res);
 			sc->sc_irq_res = NULL;
 			pci_release_msi(self);
 			device_printf(self, "Could not setup IRQ, err=%d\n", err);
@@ -493,19 +489,16 @@ xhci_pci_detach(device_t self)
 		sc->sc_intr_hdl = NULL;
 	}
 	if (sc->sc_irq_res) {
-		bus_release_resource(self, SYS_RES_IRQ,
-		    rman_get_rid(sc->sc_irq_res), sc->sc_irq_res);
+		bus_release_resource(self, sc->sc_irq_res);
 		sc->sc_irq_res = NULL;
 		pci_release_msi(self);
 	}
 	if (sc->sc_msix_res != NULL && sc->sc_msix_res != sc->sc_io_res) {
-		bus_release_resource(self, SYS_RES_MEMORY,
-		    rman_get_rid(sc->sc_msix_res), sc->sc_msix_res);
+		bus_release_resource(self, sc->sc_msix_res);
 		sc->sc_msix_res = NULL;
 	}
 	if (sc->sc_io_res) {
-		bus_release_resource(self, SYS_RES_MEMORY, PCI_XHCI_CBMEM,
-		    sc->sc_io_res);
+		bus_release_resource(self, sc->sc_io_res);
 		sc->sc_io_res = NULL;
 	}
 

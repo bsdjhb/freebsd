@@ -36,7 +36,6 @@ struct apex_intr_vec {
 	struct apex_softc	*av_sc;
 	struct resource		*av_irq;
 	void			*av_cookie;
-	int			 av_rid;
 	u_int			 av_index;
 	counter_u64_t		 av_count;
 };
@@ -44,7 +43,6 @@ struct apex_intr_vec {
 struct apex_softc {
 	device_t		 sc_dev;
 	struct resource		*sc_csr;
-	int			 sc_csr_rid;
 	struct gasket_softc	*sc_gasket;
 	struct gasket_desc	 sc_desc;
 
@@ -457,8 +455,7 @@ apex_teardown_msix(struct apex_softc *sc)
 		av = &sc->sc_vec[i];
 		if (av->av_irq == NULL)
 			continue;
-		error = bus_release_resource(sc->sc_dev, SYS_RES_IRQ,
-		    av->av_rid, av->av_irq);
+		error = bus_release_resource(sc->sc_dev, av->av_irq);
 		if (error != 0)
 			device_printf(sc->sc_dev,
 			    "cannot release IRQ %d, leaking it: %d\n", i,
@@ -516,10 +513,9 @@ apex_setup_msix(struct apex_softc *sc)
 		av = &sc->sc_vec[i];
 		av->av_sc = sc;
 		av->av_index = i;
-		av->av_rid = i + 1;
 		av->av_count = counter_u64_alloc(M_WAITOK);
-		av->av_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-		    &av->av_rid, RF_ACTIVE);
+		av->av_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, i + 1,
+		    RF_ACTIVE);
 		if (av->av_irq == NULL) {
 			device_printf(dev, "cannot allocate IRQ %d\n", i);
 			error = ENXIO;
@@ -905,9 +901,8 @@ apex_attach(device_t dev)
 
 	pci_enable_busmaster(dev);
 
-	sc->sc_csr_rid = APEX_CSR_BAR;
-	sc->sc_csr = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-	    &sc->sc_csr_rid, RF_ACTIVE);
+	sc->sc_csr = bus_alloc_resource_any(dev, SYS_RES_MEMORY, APEX_CSR_BAR,
+	    RF_ACTIVE);
 	if (sc->sc_csr == NULL) {
 		device_printf(dev, "cannot map CSR BAR\n");
 		error = ENXIO;
@@ -1013,7 +1008,7 @@ fail_msix:
 	}
 
 fail_bar:
-	bus_release_resource(dev, SYS_RES_MEMORY, sc->sc_csr_rid, sc->sc_csr);
+	bus_release_resource(dev, sc->sc_csr);
 fail_lock:
 	pci_disable_busmaster(dev);
 	sx_destroy(&sc->sc_lock);
@@ -1053,7 +1048,7 @@ apex_detach(device_t dev)
 	(void)apex_enter_reset_locked(sc);
 	sx_xunlock(&sc->sc_lock);
 
-	bus_release_resource(dev, SYS_RES_MEMORY, sc->sc_csr_rid, sc->sc_csr);
+	bus_release_resource(dev, sc->sc_csr);
 	pci_disable_busmaster(dev);
 	sx_destroy(&sc->sc_lock);
 

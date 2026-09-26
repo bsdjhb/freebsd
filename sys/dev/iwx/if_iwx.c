@@ -10314,8 +10314,7 @@ iwx_attach(device_t dev)
 	}
 
 	pci_enable_busmaster(dev);
-	rid = PCIR_BAR(0);
-	sc->sc_mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	sc->sc_mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY, PCIR_BAR(0),
 	    RF_ACTIVE);
 	if (sc->sc_mem == NULL) {
 		device_printf(sc->sc_dev, "can't map mem space\n");
@@ -10329,7 +10328,7 @@ iwx_attach(device_t dev)
 	if (pci_alloc_msix(dev, &count) == 0)
 		rid = 1;
 	DPRINTF(("%s: count=%d\n", __func__, count));
-	sc->sc_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid, RF_ACTIVE |
+	sc->sc_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, rid, RF_ACTIVE |
 	    (rid != 0 ? 0 : RF_SHAREABLE));
 	if (sc->sc_irq == NULL) {
 		device_printf(dev, "can't map interrupt\n");
@@ -10721,13 +10720,11 @@ iwx_detach(device_t dev)
 
 	if (sc->sc_irq != NULL) {
 		bus_teardown_intr(dev, sc->sc_irq, sc->sc_ih);
-		bus_release_resource(dev, SYS_RES_IRQ,
-		    rman_get_rid(sc->sc_irq), sc->sc_irq);
+		bus_release_resource(dev, sc->sc_irq);
 		pci_release_msi(dev);
         }
 	if (sc->sc_mem != NULL)
-		bus_release_resource(dev, SYS_RES_MEMORY,
-		    rman_get_rid(sc->sc_mem), sc->sc_mem);
+		bus_release_resource(dev, sc->sc_mem);
 
 	IWX_LOCK_DESTROY(sc);
 

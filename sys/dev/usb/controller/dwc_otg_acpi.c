@@ -84,7 +84,6 @@ dwc_otg_attach(device_t dev)
 {
 	struct dwc_otg_softc *sc = device_get_softc(dev);
 	int err;
-	int rid;
 
 	sc->sc_bus.parent = dev;
 
@@ -92,16 +91,14 @@ dwc_otg_attach(device_t dev)
 	 * USB-C port, which only works in device mode) */
 	sc->sc_mode = DWC_MODE_DEVICE;
 
-	rid = 0;
 	sc->sc_io_res =
-	    bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid, RF_ACTIVE);
+	    bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0, RF_ACTIVE);
 
 	if (sc->sc_io_res == NULL)
 		goto error;
 
-	rid = 0;
 	sc->sc_irq_res =
-	    bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid, RF_ACTIVE);
+	    bus_alloc_resource_any(dev, SYS_RES_IRQ, 0, RF_ACTIVE);
 	if (sc->sc_irq_res == NULL)
 		goto error;
 
@@ -142,14 +139,12 @@ dwc_otg_detach(device_t dev)
 	}
 	/* free IRQ channel, if any */
 	if (sc->sc_irq_res) {
-		bus_release_resource(dev, SYS_RES_IRQ, 0,
-		    sc->sc_irq_res);
+		bus_release_resource(dev, sc->sc_irq_res);
 		sc->sc_irq_res = NULL;
 	}
 	/* free memory resource, if any */
 	if (sc->sc_io_res) {
-		bus_release_resource(dev, SYS_RES_MEMORY, 0,
-		    sc->sc_io_res);
+		bus_release_resource(dev, sc->sc_io_res);
 		sc->sc_io_res = NULL;
 	}
 	usb_bus_mem_free_all(&sc->sc_bus, NULL);

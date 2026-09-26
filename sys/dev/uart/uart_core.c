@@ -528,13 +528,12 @@ uart_bus_probe(device_t dev, int regshft, int regiowidth, int rclk, int rid, int
 	 */
 	sc->sc_rrid = rid;
 	sc->sc_rtype = SYS_RES_IOPORT;
-	sc->sc_rres = bus_alloc_resource_any(dev, sc->sc_rtype, &sc->sc_rrid,
+	sc->sc_rres = bus_alloc_resource_any(dev, sc->sc_rtype, rid,
 	    RF_ACTIVE);
 	if (sc->sc_rres == NULL) {
-		sc->sc_rrid = rid;
 		sc->sc_rtype = SYS_RES_MEMORY;
 		sc->sc_rres = bus_alloc_resource_any(dev, sc->sc_rtype,
-		    &sc->sc_rrid, RF_ACTIVE);
+		    rid, RF_ACTIVE);
 		if (sc->sc_rres == NULL)
 			return (ENXIO);
 	}
@@ -573,7 +572,7 @@ uart_bus_probe(device_t dev, int regshft, int regiowidth, int rclk, int rid, int
 	sc->sc_bas.flags |= UART_BAS_IN_PROBE;
 	error = UART_PROBE(sc);
 	sc->sc_bas.flags &= ~UART_BAS_IN_PROBE;
-	bus_release_resource(dev, sc->sc_rtype, sc->sc_rrid, sc->sc_rres);
+	bus_release_resource(dev, sc->sc_rres);
 	return ((error) ? error : 0);
 }
 
@@ -620,7 +619,7 @@ uart_bus_attach(device_t dev)
 	 * Re-allocate. We expect that the softc contains the information
 	 * collected by uart_bus_probe() intact.
 	 */
-	sc->sc_rres = bus_alloc_resource_any(dev, sc->sc_rtype, &sc->sc_rrid,
+	sc->sc_rres = bus_alloc_resource_any(dev, sc->sc_rtype, sc->sc_rrid,
 	    RF_ACTIVE);
 	if (sc->sc_rres == NULL) {
 		mtx_destroy(&sc->sc_hwmtx_s);
@@ -696,7 +695,7 @@ uart_bus_attach(device_t dev)
 	 */
 	if (filt != FILTER_SCHEDULE_THREAD && !uart_force_poll) {
 		sc->sc_ires = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-		    &sc->sc_irid, RF_ACTIVE | RF_SHAREABLE);
+		    sc->sc_irid, RF_ACTIVE | RF_SHAREABLE);
 	}
 	if (sc->sc_ires != NULL) {
 		error = bus_setup_intr(dev, sc->sc_ires, INTR_TYPE_TTY,
@@ -710,8 +709,7 @@ uart_bus_attach(device_t dev)
 
 		if (error) {
 			device_printf(dev, "could not activate interrupt\n");
-			bus_release_resource(dev, SYS_RES_IRQ, sc->sc_irid,
-			    sc->sc_ires);
+			bus_release_resource(dev, sc->sc_ires);
 			sc->sc_ires = NULL;
 		}
 	}
@@ -768,10 +766,9 @@ uart_bus_attach(device_t dev)
 
 	if (sc->sc_ires != NULL) {
 		bus_teardown_intr(dev, sc->sc_ires, sc->sc_icookie);
-		bus_release_resource(dev, SYS_RES_IRQ, sc->sc_irid,
-		    sc->sc_ires);
+		bus_release_resource(dev, sc->sc_ires);
 	}
-	bus_release_resource(dev, sc->sc_rtype, sc->sc_rrid, sc->sc_rres);
+	bus_release_resource(dev, sc->sc_rres);
 
 	mtx_destroy(&sc->sc_hwmtx_s);
 
@@ -802,10 +799,9 @@ uart_bus_detach(device_t dev)
 
 	if (sc->sc_ires != NULL) {
 		bus_teardown_intr(dev, sc->sc_ires, sc->sc_icookie);
-		bus_release_resource(dev, SYS_RES_IRQ, sc->sc_irid,
-		    sc->sc_ires);
+		bus_release_resource(dev, sc->sc_ires);
 	}
-	bus_release_resource(dev, sc->sc_rtype, sc->sc_rrid, sc->sc_rres);
+	bus_release_resource(dev, sc->sc_rres);
 
 	mtx_destroy(&sc->sc_hwmtx_s);
 

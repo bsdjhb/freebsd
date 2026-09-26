@@ -832,7 +832,7 @@ pci_dw_init(device_t dev)
 		rv = ENXIO;
 		goto out;
 	}
-	sc->cfg_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	sc->cfg_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, rid,
 	    RF_ACTIVE);
 	if (sc->cfg_res == NULL) {
 		device_printf(dev, "Cannot allocate config space(rid: %d)\n",
@@ -882,7 +882,7 @@ pci_dw_init(device_t dev)
 		if (rv == 0) {
 			dprintf("%s: Have 'atu' regs\n", __func__);
 			sc->iatu_ur_res = bus_alloc_resource_any(dev,
-			    SYS_RES_MEMORY, &rid, RF_ACTIVE);
+			    SYS_RES_MEMORY, rid, RF_ACTIVE);
 			if (sc->iatu_ur_res == NULL) {
 				device_printf(dev,
 				    "Cannot allocate iATU space (rid: %d)\n",

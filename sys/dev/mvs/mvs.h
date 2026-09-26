@@ -589,13 +589,11 @@ struct mvs_channel {
 /* structure describing a MVS controller */
 struct mvs_controller {
 	device_t		dev;
-	int			r_rid;
 	struct resource		*r_mem;
 	struct rman		sc_iomem;
 	struct mvs_controller_irq {
 		struct resource		*r_irq;
 		void			*handle;
-		int			r_irq_rid;
 	} irq;
 	int			quirks;
 	int			channels;

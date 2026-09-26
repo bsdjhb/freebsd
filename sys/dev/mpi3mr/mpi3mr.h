@@ -404,7 +404,6 @@ struct irq_info {
 	bus_dma_tag_t			buffer_dmat;
 	struct resource			*irq;
 	void				*intrhand;
-	int				irq_rid;
 };
 
 struct mpi3mr_irq_context {
@@ -582,7 +581,6 @@ struct mpi3mr_softc {
 	struct resource			*mpi3mr_regs_resource;
 	bus_space_handle_t		mpi3mr_bhandle;
 	bus_space_tag_t			mpi3mr_btag;
-	int				mpi3mr_regs_rid;
 
 	bus_dma_tag_t			mpi3mr_parent_dmat;
 	bus_dma_tag_t			buffer_dmat;

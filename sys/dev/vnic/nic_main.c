@@ -332,13 +332,11 @@ static int
 nicpf_alloc_res(struct nicpf *nic)
 {
 	device_t dev;
-	int rid;
 
 	dev = nic->dev;
 
-	rid = VNIC_PF_REG_RID;
-	nic->reg_base = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
-	    RF_ACTIVE);
+	nic->reg_base = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
+	    VNIC_PF_REG_RID, RF_ACTIVE);
 	if (nic->reg_base == NULL) {
 		/* For verbose output print some more details */
 		if (bootverbose) {
@@ -359,8 +357,7 @@ nicpf_free_res(struct nicpf *nic)
 	dev = nic->dev;
 
 	if (nic->reg_base != NULL) {
-		bus_release_resource(dev, SYS_RES_MEMORY,
-		    rman_get_rid(nic->reg_base), nic->reg_base);
+		bus_release_resource(dev, nic->reg_base);
 	}
 }
 
@@ -1033,7 +1030,7 @@ nic_enable_msix(struct nicpf *nic)
 
 	rid = pci_msix_table_bar(nic->dev);
 	nic->msix_table_res =
-	    bus_alloc_resource_any(nic->dev, SYS_RES_MEMORY, &rid, RF_ACTIVE);
+	    bus_alloc_resource_any(nic->dev, SYS_RES_MEMORY, rid, RF_ACTIVE);
 	if (nic->msix_table_res == NULL) {
 		device_printf(nic->dev,
 		    "Could not allocate memory for MSI-X table\n");
@@ -1063,8 +1060,7 @@ nic_disable_msix(struct nicpf *nic)
 		nic->num_vec = 0;
 	}
 
-	bus_release_resource(nic->dev, SYS_RES_MEMORY,
-	    rman_get_rid(nic->msix_table_res), nic->msix_table_res);
+	bus_release_resource(nic->dev, nic->msix_table_res);
 }
 
 static void
@@ -1081,15 +1077,14 @@ nic_free_all_interrupts(struct nicpf *nic)
 			    nic->msix_entries[irq].handle);
 		}
 
-		bus_release_resource(nic->dev, SYS_RES_IRQ, irq + 1,
-		    nic->msix_entries[irq].irq_res);
+		bus_release_resource(nic->dev, nic->msix_entries[irq].irq_res);
 	}
 }
 
 static int
 nic_register_interrupts(struct nicpf *nic)
 {
-	int irq, rid;
+	int irq;
 	int ret;
 
 	/* Enable MSI-X */
@@ -1099,9 +1094,8 @@ nic_register_interrupts(struct nicpf *nic)
 
 	/* Register mailbox interrupt handlers */
 	irq = NIC_PF_INTR_ID_MBOX0;
-	rid = irq + 1;
 	nic->msix_entries[irq].irq_res = bus_alloc_resource_any(nic->dev,
-	    SYS_RES_IRQ, &rid, (RF_SHAREABLE | RF_ACTIVE));
+	    SYS_RES_IRQ, irq + 1, (RF_SHAREABLE | RF_ACTIVE));
 	if (nic->msix_entries[irq].irq_res == NULL) {
 		ret = ENXIO;
 		goto fail;
@@ -1113,9 +1107,8 @@ nic_register_interrupts(struct nicpf *nic)
 		goto fail;
 
 	irq = NIC_PF_INTR_ID_MBOX1;
-	rid = irq + 1;
 	nic->msix_entries[irq].irq_res = bus_alloc_resource_any(nic->dev,
-	    SYS_RES_IRQ, &rid, (RF_SHAREABLE | RF_ACTIVE));
+	    SYS_RES_IRQ, irq + 1, (RF_SHAREABLE | RF_ACTIVE));
 	if (nic->msix_entries[irq].irq_res == NULL) {
 		ret = ENXIO;
 		goto fail;

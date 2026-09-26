@@ -56,7 +56,6 @@
 struct vtpci_legacy_softc {
 	device_t			 vtpci_dev;
 	struct vtpci_common		 vtpci_common;
-	int				 vtpci_res_type;
 	struct resource			*vtpci_res;
 	struct resource			*vtpci_msix_table_res;
 	struct resource			*vtpci_msix_pba_res;
@@ -538,7 +537,7 @@ vtpci_legacy_setup_msix(struct vtpci_legacy_softc *sc)
 	rid = table_rid = pci_msix_table_bar(dev);
 	if (rid != PCIR_BAR(0)) {
 		sc->vtpci_msix_table_res = bus_alloc_resource_any(
-		    dev, SYS_RES_MEMORY, &rid, RF_ACTIVE);
+		    dev, SYS_RES_MEMORY, rid, RF_ACTIVE);
 		if (sc->vtpci_msix_table_res == NULL)
 			return (false);
 	}
@@ -546,7 +545,7 @@ vtpci_legacy_setup_msix(struct vtpci_legacy_softc *sc)
 	rid = pci_msix_pba_bar(dev);
 	if (rid != table_rid && rid != PCIR_BAR(0)) {
 		sc->vtpci_msix_pba_res = bus_alloc_resource_any(
-		    dev, SYS_RES_MEMORY, &rid, RF_ACTIVE);
+		    dev, SYS_RES_MEMORY, rid, RF_ACTIVE);
 		if (sc->vtpci_msix_pba_res == NULL)
 			return (false);
 	}
@@ -562,15 +561,11 @@ vtpci_legacy_teardown_msix(struct vtpci_legacy_softc *sc)
 	dev = sc->vtpci_dev;
 
 	if (sc->vtpci_msix_pba_res != NULL) {
-		bus_release_resource(dev, SYS_RES_MEMORY,
-		    rman_get_rid(sc->vtpci_msix_pba_res),
-		    sc->vtpci_msix_pba_res);
+		bus_release_resource(dev, sc->vtpci_msix_pba_res);
 		sc->vtpci_msix_pba_res = NULL;
 	}
 	if (sc->vtpci_msix_table_res != NULL) {
-		bus_release_resource(dev, SYS_RES_MEMORY,
-		    rman_get_rid(sc->vtpci_msix_table_res),
-		    sc->vtpci_msix_table_res);
+		bus_release_resource(dev, sc->vtpci_msix_table_res);
 		sc->vtpci_msix_table_res = NULL;
 	}
 }
@@ -580,7 +575,7 @@ vtpci_legacy_alloc_resources(struct vtpci_legacy_softc *sc)
 {
 	const int res_types[] = { SYS_RES_IOPORT, SYS_RES_MEMORY };
 	device_t dev;
-	int rid, i;
+	int i;
 
 	dev = sc->vtpci_dev;
 	
@@ -589,10 +584,8 @@ vtpci_legacy_alloc_resources(struct vtpci_legacy_softc *sc)
 	 * space, but some use memory space; try both.
 	 */
 	for (i = 0; nitems(res_types); i++) {
-		rid = PCIR_BAR(0);
-		sc->vtpci_res_type = res_types[i];
-		sc->vtpci_res = bus_alloc_resource_any(dev, res_types[i], &rid,
-		    RF_ACTIVE);
+		sc->vtpci_res = bus_alloc_resource_any(dev, res_types[i],
+		    PCIR_BAR(0), RF_ACTIVE);
 		if (sc->vtpci_res != NULL)
 			break;
 	}
@@ -610,8 +603,7 @@ vtpci_legacy_free_resources(struct vtpci_legacy_softc *sc)
 	dev = sc->vtpci_dev;
 
 	if (sc->vtpci_res != NULL) {
-		bus_release_resource(dev, sc->vtpci_res_type, PCIR_BAR(0),
-		    sc->vtpci_res);
+		bus_release_resource(dev, sc->vtpci_res);
 		sc->vtpci_res = NULL;
 	}
 }
@@ -650,7 +642,7 @@ vtpci_legacy_register_msix(struct vtpci_legacy_softc *sc, int offset,
 
 	if (intr != NULL) {
 		/* Map from guest rid to host vector. */
-		vector = intr->vti_rid - 1;
+		vector = rman_get_rid(intr->vti_irq) - 1;
 	} else
 		vector = VIRTIO_MSI_NO_VECTOR;
 

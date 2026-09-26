@@ -167,8 +167,8 @@ mv_ehci_attach(device_t self)
 		return (ENOMEM);
 	}
 
-	rid = 0;
-	sc->sc_io_res = bus_alloc_resource_any(self, SYS_RES_MEMORY, &rid, RF_ACTIVE);
+	sc->sc_io_res = bus_alloc_resource_any(self, SYS_RES_MEMORY, 0,
+	    RF_ACTIVE);
 	if (!sc->sc_io_res) {
 		device_printf(self, "Could not map memory\n");
 		goto error;
@@ -190,7 +190,7 @@ mv_ehci_attach(device_t self)
 
 	rid = 0;
 	if (hwtype == HWTYPE_MV_EHCI_V1) {
-		irq_err = bus_alloc_resource_any(self, SYS_RES_IRQ, &rid,
+		irq_err = bus_alloc_resource_any(self, SYS_RES_IRQ, 0,
 		    RF_SHAREABLE | RF_ACTIVE);
 		if (irq_err == NULL) {
 			device_printf(self, "Could not allocate error irq\n");
@@ -205,7 +205,7 @@ mv_ehci_attach(device_t self)
 	 * sure to use the correct rid for the main one (controller interrupt)
 	 * -- refer to DTS for the right resource number to use here.
 	 */
-	sc->sc_irq_res = bus_alloc_resource_any(self, SYS_RES_IRQ, &rid,
+	sc->sc_irq_res = bus_alloc_resource_any(self, SYS_RES_IRQ, rid,
 	    RF_SHAREABLE | RF_ACTIVE);
 	if (sc->sc_irq_res == NULL) {
 		device_printf(self, "Could not allocate irq\n");
@@ -315,16 +315,15 @@ mv_ehci_detach(device_t self)
 		ih_err = NULL;
 	}
 	if (irq_err) {
-		bus_release_resource(self, SYS_RES_IRQ, 0, irq_err);
+		bus_release_resource(self, irq_err);
 		irq_err = NULL;
 	}
 	if (sc->sc_irq_res) {
-		bus_release_resource(self, SYS_RES_IRQ, 1, sc->sc_irq_res);
+		bus_release_resource(self, sc->sc_irq_res);
 		sc->sc_irq_res = NULL;
 	}
 	if (sc->sc_io_res) {
-		bus_release_resource(self, SYS_RES_MEMORY, 0,
-		    sc->sc_io_res);
+		bus_release_resource(self, sc->sc_io_res);
 		sc->sc_io_res = NULL;
 	}
 	usb_bus_mem_free_all(&sc->sc_bus, &ehci_iterate_hw_softc);

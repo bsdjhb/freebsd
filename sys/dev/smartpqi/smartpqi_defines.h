@@ -1103,14 +1103,12 @@ typedef uint8_t os_dev_info_t;
 typedef struct OS_SPECIFIC {
 	device_t                pqi_dev;
 	struct resource		*pqi_regs_res0; /* reg. if. window */
-	int			pqi_regs_rid0;		/* resource ID */
 	bus_dma_tag_t		pqi_parent_dmat;	/* parent DMA tag */
 	bus_dma_tag_t           pqi_buffer_dmat;
 
 	/* controller hardware interface */
 	int			pqi_hwif;
 	struct resource         *pqi_irq[PQI_MAX_MSIX];  /* interrupt */
-	int                     pqi_irq_rid[PQI_MAX_MSIX];
 	void                    *intrcookie[PQI_MAX_MSIX];
 	bool                    intr_registered[PQI_MAX_MSIX];
 	bool			msi_enabled;            /* MSI/MSI-X enabled */

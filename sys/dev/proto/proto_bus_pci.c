@@ -87,7 +87,7 @@ proto_pci_attach(device_t dev)
 		rid = PCIR_BAR(bar);
 		val = pci_read_config(dev, rid, 4);
 		type = (PCI_BAR_IO(val)) ? SYS_RES_IOPORT : SYS_RES_MEMORY;
-		res = bus_alloc_resource_any(dev, type, &rid, RF_ACTIVE);
+		res = bus_alloc_resource_any(dev, type, rid, RF_ACTIVE);
 		if (res == NULL)
 			continue;
 		proto_add_resource(sc, type, rid, res);
@@ -100,7 +100,7 @@ proto_pci_attach(device_t dev)
 
 	rid = 0;
 	type = SYS_RES_IRQ;
-	res = bus_alloc_resource_any(dev, type, &rid, RF_ACTIVE | RF_SHAREABLE);
+	res = bus_alloc_resource_any(dev, type, rid, RF_ACTIVE | RF_SHAREABLE);
 	if (res != NULL)
 		proto_add_resource(sc, type, rid, res);
 	return (proto_attach(dev));

@@ -1840,11 +1840,9 @@ igc_allocate_pci_resources(if_ctx_t ctx)
 {
 	struct igc_softc *sc = iflib_get_softc(ctx);
 	device_t dev = iflib_get_dev(ctx);
-	int rid;
 
-	rid = PCIR_BAR(0);
-	sc->memory = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-	    &rid, RF_ACTIVE);
+	sc->memory = bus_alloc_resource_any(dev, SYS_RES_MEMORY, PCIR_BAR(0),
+	    RF_ACTIVE);
 	if (sc->memory == NULL) {
 		device_printf(dev,
 		    "Unable to allocate bus resource: memory\n");
@@ -2026,20 +2024,17 @@ igc_free_pci_resources(if_ctx_t ctx)
 	}
 
 	if (sc->memory != NULL) {
-		bus_release_resource(dev, SYS_RES_MEMORY,
-		    rman_get_rid(sc->memory), sc->memory);
+		bus_release_resource(dev, sc->memory);
 		sc->memory = NULL;
 	}
 
 	if (sc->flash != NULL) {
-		bus_release_resource(dev, SYS_RES_MEMORY,
-		    rman_get_rid(sc->flash), sc->flash);
+		bus_release_resource(dev, sc->flash);
 		sc->flash = NULL;
 	}
 
 	if (sc->ioport != NULL) {
-		bus_release_resource(dev, SYS_RES_IOPORT,
-		    rman_get_rid(sc->ioport), sc->ioport);
+		bus_release_resource(dev, sc->ioport);
 		sc->ioport = NULL;
 	}
 }

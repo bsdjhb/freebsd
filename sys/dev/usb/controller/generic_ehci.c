@@ -64,7 +64,6 @@ generic_ehci_attach(device_t self)
 {
 	ehci_softc_t *sc = device_get_softc(self);
 	int err;
-	int rid;
 
 	/* initialise some bus fields */
 	sc->sc_bus.parent = self;
@@ -80,8 +79,7 @@ generic_ehci_attach(device_t self)
 
 	sc->sc_bus.usbrev = USB_REV_2_0;
 
-	rid = 0;
-	sc->sc_io_res = bus_alloc_resource_any(self, SYS_RES_MEMORY, &rid,
+	sc->sc_io_res = bus_alloc_resource_any(self, SYS_RES_MEMORY, 0,
 	    RF_ACTIVE);
 	if (!sc->sc_io_res) {
 		device_printf(self, "Could not map memory\n");
@@ -92,8 +90,7 @@ generic_ehci_attach(device_t self)
 	sc->sc_io_hdl = rman_get_bushandle(sc->sc_io_res);
 	sc->sc_io_size = rman_get_size(sc->sc_io_res);
 
-	rid = 0;
-	sc->sc_irq_res = bus_alloc_resource_any(self, SYS_RES_IRQ, &rid,
+	sc->sc_irq_res = bus_alloc_resource_any(self, SYS_RES_IRQ, 0,
 	    RF_SHAREABLE | RF_ACTIVE);
 	if (sc->sc_irq_res == NULL) {
 		device_printf(self, "Could not allocate irq\n");
@@ -158,12 +155,11 @@ generic_ehci_detach(device_t self)
 	}
 
 	if (sc->sc_irq_res) {
-		bus_release_resource(self, SYS_RES_IRQ, 0, sc->sc_irq_res);
+		bus_release_resource(self, sc->sc_irq_res);
 		sc->sc_irq_res = NULL;
 	}
 	if (sc->sc_io_res) {
-		bus_release_resource(self, SYS_RES_MEMORY, 0,
-		    sc->sc_io_res);
+		bus_release_resource(self, sc->sc_io_res);
 		sc->sc_io_res = NULL;
 	}
 	usb_bus_mem_free_all(&sc->sc_bus, &ehci_iterate_hw_softc);

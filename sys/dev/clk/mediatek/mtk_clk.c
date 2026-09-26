@@ -142,10 +142,9 @@ mtk_clk_attach(device_t dev, const struct mtk_clk_desc *desc)
 	struct mtk_clk_softc *sc = device_get_softc(dev);
 	struct mtk_clk_def *def;
 	size_t i;
-	int rid, rv;
+	int rv;
 
-	rid = 0;
-	sc->res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid, RF_ACTIVE);
+	sc->res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0, RF_ACTIVE);
 	if (sc->res == NULL) {
 		device_printf(dev, "cannot allocate registers\n");
 		return (ENXIO);
@@ -206,7 +205,7 @@ mtk_clk_attach(device_t dev, const struct mtk_clk_desc *desc)
 
 fail:
 	mtx_destroy(&sc->mtx);
-	bus_release_resource(dev, SYS_RES_MEMORY, rid, sc->res);
+	bus_release_resource(dev, sc->res);
 	return (rv);
 }
 

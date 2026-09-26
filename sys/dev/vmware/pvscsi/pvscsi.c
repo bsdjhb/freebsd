@@ -203,9 +203,7 @@ struct pvscsi_softc {
 
 	bool		 use_msg;
 	uint32_t	 max_targets;
-	int		 mm_rid;
 	struct resource	*mm_res;
-	int		 irq_id;
 	struct resource	*irq_res;
 	void		*irq_handler;
 	int		 use_req_call_threshold;
@@ -1471,8 +1469,7 @@ pvscsi_free_interrupts(struct pvscsi_softc *sc)
 		bus_teardown_intr(sc->dev, sc->irq_res, sc->irq_handler);
 	}
 	if (sc->irq_res != NULL) {
-		bus_release_resource(sc->dev, SYS_RES_IRQ, sc->irq_id,
-		    sc->irq_res);
+		bus_release_resource(sc->dev, sc->irq_res);
 	}
 	if (sc->use_msi_or_msix) {
 		pci_release_msi(sc->dev);
@@ -1484,6 +1481,7 @@ pvscsi_setup_interrupts(struct pvscsi_softc *sc)
 {
 	int error;
 	int flags;
+	int irq_id;
 	int use_msix;
 	int use_msi;
 	int count;
@@ -1515,14 +1513,14 @@ pvscsi_setup_interrupts(struct pvscsi_softc *sc)
 
 	flags = RF_ACTIVE;
 	if (sc->use_msi_or_msix) {
-		sc->irq_id = 1;
+		irq_id = 1;
 	} else {
 		device_printf(sc->dev, "Interrupt: INT\n");
-		sc->irq_id = 0;
+		irq_id = 0;
 		flags |= RF_SHAREABLE;
 	}
 
-	sc->irq_res = bus_alloc_resource_any(sc->dev, SYS_RES_IRQ, &sc->irq_id,
+	sc->irq_res = bus_alloc_resource_any(sc->dev, SYS_RES_IRQ, irq_id,
 	    flags);
 	if (sc->irq_res == NULL) {
 		device_printf(sc->dev, "IRQ allocation failed\n");
@@ -1583,8 +1581,7 @@ pvscsi_free_all(struct pvscsi_softc *sc)
 	}
 
 	if (sc->mm_res != NULL) {
-		bus_release_resource(sc->dev, SYS_RES_MEMORY, sc->mm_rid,
-		    sc->mm_res);
+		bus_release_resource(sc->dev, sc->mm_res);
 	}
 }
 
@@ -1592,7 +1589,6 @@ static int
 pvscsi_attach(device_t dev)
 {
 	struct pvscsi_softc *sc;
-	int rid;
 	int barid;
 	int error;
 	int max_queue_depth;
@@ -1606,14 +1602,10 @@ pvscsi_attach(device_t dev)
 
 	pci_enable_busmaster(dev);
 
-	sc->mm_rid = -1;
 	for (barid = 0; barid <= PCIR_MAX_BAR_0; ++barid) {
-		rid = PCIR_BAR(barid);
-
-		sc->mm_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
-		    RF_ACTIVE);
+		sc->mm_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
+		    PCIR_BAR(barid), RF_ACTIVE);
 		if (sc->mm_res != NULL) {
-			sc->mm_rid = rid;
 			break;
 		}
 	}

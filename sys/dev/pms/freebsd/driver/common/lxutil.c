@@ -156,11 +156,10 @@ STATIC agBOOLEAN agtiapi_InitResource( ag_card_info_t *thisCardInst )
   for (bar = 0; bar < PCI_NUMBER_BARS; bar++) {
     if ((bar==1) || (bar==3))
       continue;
-    thisCardInst->pciMemBaseRIDSpc[lBar] = PCIR_BAR(bar);
     thisCardInst->pciMemBaseRscSpc[lBar] =
       bus_alloc_resource_any( devx,
                               SYS_RES_MEMORY,
-                              &(thisCardInst->pciMemBaseRIDSpc[lBar]),
+                              PCIR_BAR(bar),
                               RF_ACTIVE );
     AGTIAPI_PRINTK( "agtiapi_InitResource: bus_alloc_resource_any rtn %p \n",
                     thisCardInst->pciMemBaseRscSpc[lBar] );
@@ -169,11 +168,11 @@ STATIC agBOOLEAN agtiapi_InitResource( ag_card_info_t *thisCardInst )
         (caddr_t)rman_get_virtual(
           thisCardInst->pciMemBaseRscSpc[lBar] );
       thisCardInst->pciMemBaseSpc[lBar]  =
-        bus_get_resource_start( devx, SYS_RES_MEMORY,
-                                thisCardInst->pciMemBaseRIDSpc[lBar]);
+        rman_get_start(
+          thisCardInst->pciMemBaseRscSpc[lBar] );
       thisCardInst->pciMemSizeSpc[lBar]  =
-        bus_get_resource_count( devx, SYS_RES_MEMORY,
-                                thisCardInst->pciMemBaseRIDSpc[lBar] );
+        rman_get_size(
+          thisCardInst->pciMemBaseRscSpc[lBar] );
       AGTIAPI_PRINTK( "agtiapi_InitResource: PCI: bar %d, lBar %d "
                       "VirtAddr=%lx, len=%d\n", bar, lBar,
                       (long unsigned int)thisCardInst->pciMemVirtAddrSpc[lBar],
@@ -585,16 +584,14 @@ STATIC int agtiapi_ScopeDMARes( ag_card_info_t *thisCardInst )
 
 STATIC void agtiapi_ReleasePCIMem( ag_card_info_t *pCardInfo ) {
   U32 bar = 0;
-  int tmpRid = 0;
   struct resource *tmpRsc = NULL; 
   device_t dev;
   dev = pCardInfo->pPCIDev;
 
   for (bar=0; bar  < PCI_NUMBER_BARS; bar++) {  // clean up PCI resource
-    tmpRid = pCardInfo->pciMemBaseRIDSpc[bar];
     tmpRsc = pCardInfo->pciMemBaseRscSpc[bar];
     if (tmpRsc != NULL) {   // Release PCI resources
-      bus_release_resource( dev, SYS_RES_MEMORY, tmpRid, tmpRsc );
+      bus_release_resource( dev, tmpRsc );
     }
   }
   return;
