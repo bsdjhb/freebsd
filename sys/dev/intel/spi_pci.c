@@ -172,14 +172,21 @@ static int
 intelspi_pci_attach(device_t dev)
 {
 	struct intelspi_softc *sc = device_get_softc(dev);
+	int count, error;
 
 	sc->sc_mem_rid = PCIR_BAR(0);
 	sc->sc_irq_rid = 0;
-	if (pci_alloc_msi(dev, &sc->sc_irq_rid)) {
+	count = 1;
+	if (pci_alloc_msi(dev, &count) == 0) {
+		sc->irq_rid = 1;
 		device_printf(dev, "Using MSI\n");
 	}
 
-	return (intelspi_attach(dev));
+	error = intelspi_attach(dev);
+	if (error != 0 && sc->irq_rid != 0)
+		pci_release_msi(dev);
+
+	return (error);
 }
 
 static int
