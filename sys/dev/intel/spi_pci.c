@@ -171,19 +171,17 @@ intelspi_pci_probe(device_t dev)
 static int
 intelspi_pci_attach(device_t dev)
 {
-	struct intelspi_softc *sc = device_get_softc(dev);
-	int count, error;
+	int count, error, irq_rid;
 
-	sc->sc_mem_rid = PCIR_BAR(0);
-	sc->sc_irq_rid = 0;
+	irq_rid = 0;
 	count = 1;
 	if (pci_alloc_msi(dev, &count) == 0) {
-		sc->irq_rid = 1;
+		irq_rid = 1;
 		device_printf(dev, "Using MSI\n");
 	}
 
-	error = intelspi_attach(dev);
-	if (error != 0 && sc->irq_rid != 0)
+	error = intelspi_attach(dev, PCIR_BAR(0), irq_rid);
+	if (error != 0 && irq_rid != 0)
 		pci_release_msi(dev);
 
 	return (error);
@@ -192,15 +190,13 @@ intelspi_pci_attach(device_t dev)
 static int
 intelspi_pci_detach(device_t dev)
 {
-	struct intelspi_softc *sc = device_get_softc(dev);
 	int err;
 
 	err = intelspi_detach(dev);
 	if (err)
 		return (err);
 
-	if (sc->sc_irq_rid != 0)
-		pci_release_msi(dev);
+	pci_release_msi(dev);
 
 	return (0);
 }

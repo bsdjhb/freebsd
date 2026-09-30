@@ -43,9 +43,7 @@ struct intelspi_softc {
 	device_t		sc_dev;
 	enum intelspi_vers	sc_vers;
 	struct mtx		sc_mtx;
-	int			sc_mem_rid;
 	struct resource		*sc_mem_res;
-	int			sc_irq_rid;
 	struct resource		*sc_irq_res;
 	void			*sc_irq_ih;
 	struct spi_command	*sc_cmd;
@@ -59,7 +57,7 @@ struct intelspi_softc {
 	uint32_t		sc_regs[9];
 };
 
-int	intelspi_attach(device_t dev);
+int	intelspi_attach(device_t dev, int mem_rid, int irq_rid);
 int	intelspi_detach(device_t dev);
 int	intelspi_transfer(device_t dev, device_t child, struct spi_command *cmd);
 int	intelspi_suspend(device_t dev);

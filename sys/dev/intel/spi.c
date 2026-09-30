@@ -489,7 +489,7 @@ intelspi_transfer(device_t dev, device_t child, struct spi_command *cmd)
 }
 
 int
-intelspi_attach(device_t dev)
+intelspi_attach(device_t dev, int mem_rid, int irq_rid)
 {
 	struct intelspi_softc	*sc;
 
@@ -499,7 +499,7 @@ intelspi_attach(device_t dev)
 	INTELSPI_LOCK_INIT(sc);
 
 	sc->sc_mem_res = bus_alloc_resource_any(sc->sc_dev,
-	    SYS_RES_MEMORY, &sc->sc_mem_rid, RF_ACTIVE);
+	    SYS_RES_MEMORY, mem_rid, RF_ACTIVE);
 	if (sc->sc_mem_res == NULL) {
 		device_printf(dev, "can't allocate memory resource\n");
 		goto error;
@@ -511,7 +511,7 @@ intelspi_attach(device_t dev)
 		    LPSS_PRIV_RESETS_FUNC | LPSS_PRIV_RESETS_IDMA);
 
 	sc->sc_irq_res = bus_alloc_resource_any(sc->sc_dev,
-	    SYS_RES_IRQ, &sc->sc_irq_rid, RF_ACTIVE | RF_SHAREABLE);
+	    SYS_RES_IRQ, irq_rid, RF_ACTIVE | RF_SHAREABLE);
 	if (sc->sc_irq_res == NULL) {
 		device_printf(dev, "can't allocate IRQ resource\n");
 		goto error;
@@ -535,12 +535,10 @@ error:
 	INTELSPI_LOCK_DESTROY(sc);
 
 	if (sc->sc_mem_res != NULL)
-		bus_release_resource(dev, SYS_RES_MEMORY,
-		    sc->sc_mem_rid, sc->sc_mem_res);
+		bus_release_resource(dev, sc->sc_mem_res);
 
 	if (sc->sc_irq_res != NULL)
-		bus_release_resource(dev, SYS_RES_IRQ,
-		    sc->sc_irq_rid, sc->sc_irq_res);
+		bus_release_resource(dev, sc->sc_irq_res);
 
 	return (ENXIO);
 }
@@ -563,12 +561,10 @@ intelspi_detach(device_t dev)
 		bus_teardown_intr(dev, sc->sc_irq_res, sc->sc_irq_ih);
 
 	if (sc->sc_mem_res != NULL)
-		bus_release_resource(dev, SYS_RES_MEMORY,
-		    sc->sc_mem_rid, sc->sc_mem_res);
+		bus_release_resource(dev, sc->sc_mem_res);
 
 	if (sc->sc_irq_res != NULL)
-		bus_release_resource(dev, SYS_RES_IRQ,
-		    sc->sc_irq_rid, sc->sc_irq_res);
+		bus_release_resource(dev, sc->sc_irq_res);
 
 	return (0);
 }

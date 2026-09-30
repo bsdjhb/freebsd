@@ -77,12 +77,7 @@ intelspi_acpi_probe(device_t dev)
 static int
 intelspi_acpi_attach(device_t dev)
 {
-	struct intelspi_softc *sc = device_get_softc(dev);
-
-	sc->sc_mem_rid = 0;
-	sc->sc_irq_rid = 0;
-
-	return (intelspi_attach(dev));
+	return (intelspi_attach(dev, 0, 0));
 }
 
 static device_method_t intelspi_acpi_methods[] = {
