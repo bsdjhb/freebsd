@@ -269,8 +269,8 @@ isci_detach(device_t device)
 			    rman_get_rid(interrupt_info->res),
 			    interrupt_info->res);
 
-		pci_release_msi(device);
 	}
+	pci_release_msi(device);
 	pci_disable_busmaster(device);
 
 	return (0);
