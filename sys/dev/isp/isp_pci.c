@@ -650,7 +650,7 @@ bad:
 	for (i = 0; i < isp->isp_nirq; i++) {
 		(void) bus_teardown_intr(dev, pcs->irq[i].irq, pcs->irq[i].ih);
 		(void) bus_release_resource(dev, SYS_RES_IRQ, pcs->irq[i].iqd,
-		    pcs->irq[0].irq);
+		    pcs->irq[i].irq);
 	}
 	if (pcs->msicount) {
 		pci_release_msi(dev);
