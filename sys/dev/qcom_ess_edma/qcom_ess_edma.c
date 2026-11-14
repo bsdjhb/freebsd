@@ -720,8 +720,7 @@ qcom_ess_edma_attach(device_t dev)
 		goto error;
 	}
 
-	sc->sc_mem_res_size = (size_t) bus_get_resource_count(dev,
-	    SYS_RES_MEMORY, sc->sc_mem_rid);
+	sc->sc_mem_res_size = rman_get_size(sc->sc_mem_res);
 	if (sc->sc_mem_res_size == 0) {
 		device_printf(dev, "%s: failed to get device memory size\n",
 		    __func__);
