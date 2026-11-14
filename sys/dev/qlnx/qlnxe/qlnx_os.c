@@ -792,8 +792,7 @@ qlnx_pci_attach(device_t dev)
                 goto qlnx_pci_attach_err;
         }
 
-        rsrc_len_reg = (uint32_t) bus_get_resource_count(dev, SYS_RES_MEMORY,
-                                        ha->reg_rid);
+        rsrc_len_reg = rman_get_size(ha->pci_reg);
 
 	ha->dbells_rid = PCIR_BAR(2);
 	rsrc_len_dbells = (uint32_t) bus_get_resource_count(dev,
@@ -807,8 +806,7 @@ qlnx_pci_attach(device_t dev)
 			device_printf(dev, "unable to map BAR1\n");
 			goto qlnx_pci_attach_err;
 		}
-		ha->dbells_phys_addr = (uint64_t)
-			bus_get_resource_start(dev, SYS_RES_MEMORY, ha->dbells_rid);
+		ha->dbells_phys_addr = rman_get_start(ha->pci_dbells);
 
 		ha->dbells_size = rsrc_len_dbells;
 	} else {
@@ -827,8 +825,7 @@ qlnx_pci_attach(device_t dev)
                 goto qlnx_pci_attach_err;
 	}
 
-        rsrc_len_msix = (uint32_t) bus_get_resource_count(dev, SYS_RES_MEMORY,
-                                        ha->msix_rid);
+        rsrc_len_msix = rman_get_size(ha->msix_bar);
 
 	ha->dbg_level = 0x0000;
 

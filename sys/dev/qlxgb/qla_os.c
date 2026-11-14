@@ -265,8 +265,7 @@ qla_pci_attach(device_t dev)
                 goto qla_pci_attach_err;
         }
 
-	rsrc_len = (uint32_t) bus_get_resource_count(dev, SYS_RES_MEMORY,
-					ha->reg_rid);
+	rsrc_len = rman_get_size(ha->pci_reg);
 
 	mtx_init(&ha->hw_lock, "qla80xx_hw_lock", MTX_NETWORK_LOCK, MTX_DEF);
 	mtx_init(&ha->tx_lock, "qla80xx_tx_lock", MTX_NETWORK_LOCK, MTX_DEF);
