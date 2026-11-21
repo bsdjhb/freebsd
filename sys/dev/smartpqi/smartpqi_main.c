@@ -313,9 +313,6 @@ smartpqi_attach(device_t dev)
 		goto out;
 	}
 
-	bus_get_resource_start(softs->os_specific.pqi_dev, SYS_RES_MEMORY,
-		softs->os_specific.pqi_regs_rid0);
-
 	softs->pci_mem_handle.pqi_btag = rman_get_bustag(softs->os_specific.pqi_regs_res0);
 	softs->pci_mem_handle.pqi_bhandle = rman_get_bushandle(softs->os_specific.pqi_regs_res0);
 	/* softs->pci_mem_base_vaddr = (uintptr_t)rman_get_virtual(softs->os_specific.pqi_regs_res0); */
