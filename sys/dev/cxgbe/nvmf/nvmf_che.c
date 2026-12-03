@@ -2292,7 +2292,7 @@ nvmf_che_send(void *arg)
 
 	m = NULL;
 	SOCKBUF_LOCK(&so->so_snd);
-	while (!qp->tx_shutdown) {
+	for (;;) {
 		if (so->so_error != 0) {
 			error = so->so_error;
 			SOCKBUF_UNLOCK(&so->so_snd);
@@ -2305,6 +2305,8 @@ nvmf_che_send(void *arg)
 		}
 
 		if (STAILQ_EMPTY(&qp->tx_capsules)) {
+			if (qp->tx_shutdown)
+				break;
 			cv_wait(&qp->tx_cv, SOCKBUF_MTX(&so->so_snd));
 			continue;
 		}
@@ -2695,6 +2697,8 @@ che_free_qpair(struct nvmf_qpair *nq)
 	struct socket *so = qp->so;
 	struct toepcb *toep = qp->toep;
 	struct inpcb *inp = sotoinpcb(so);
+	sbintime_t tx_shutdown_sbt;
+	int error;
 
 	/* Shut down kthreads. */
 	SOCKBUF_LOCK(&so->so_snd);
@@ -2717,6 +2721,20 @@ che_free_qpair(struct nvmf_qpair *nq)
 	SOCKBUF_UNLOCK(&so->so_rcv);
 	mbufq_drain(&qp->rx_data);
 	mbufq_drain(&qp->rx_pdus);
+
+	/*
+	 * Wait for up to 2 minutes for any pending PDUs to be queued
+	 * to the NIC.
+	 */
+	INP_RLOCK(inp);
+	tx_shutdown_sbt = sbinuptime() + (SBT_1S * 60 * 2);
+	while (!mbufq_empty(&toep->ulp_pduq)) {
+		error = msleep_sbt(&toep->ulp_pduq, &inp->inp_lock, 0,
+		    "nvchetx2", tx_shutdown_sbt, 0, C_ABSOLUTE | C_HARDCLOCK);
+		if (error != 0)
+			break;
+	}
+	INP_RUNLOCK(inp);
 
 	STAILQ_FOREACH_SAFE(cc, &qp->tx_capsules, link, ncc) {
 		nvmf_abort_capsule_data(&cc->nc, ECONNABORTED);

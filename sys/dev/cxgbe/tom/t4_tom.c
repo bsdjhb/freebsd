@@ -1012,6 +1012,7 @@ final_cpl_received(struct toepcb *toep)
 	need_wakeup = (toep->flags & TPF_WAITING_FOR_FINAL) != 0;
 	toep->flags &= ~(TPF_CPL_PENDING | TPF_WAITING_FOR_FINAL);
 	mbufq_drain(&toep->ulp_pduq);
+	wakeup(&toep->ulp_pduq);
 	mbufq_drain(&toep->ulp_pdu_reclaimq);
 	release_offload_resources(toep);
 	if (!(toep->flags & TPF_ATTACHED))
