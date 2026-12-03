@@ -624,18 +624,17 @@ acpi_res_ignore(device_t dev, int type, rman_res_t start, rman_res_t count)
      */
     if (type == SYS_RES_MEMORY || type == SYS_RES_IOPORT) {
 	if (ACPI_SUCCESS(AcpiGetObjectInfo(ad->ad_handle, &devinfo))) {
+	    allow = true;
 	    if ((devinfo->Flags & ACPI_PCI_ROOT_BRIDGE) != 0) {
 #if defined(__amd64__)
 		allow = (type == SYS_RES_IOPORT && start == CONF1_ADDR_PORT);
 #else
 		allow = false;
 #endif
-		if (!allow) {
-		    AcpiOsFree(devinfo);
-		    return (true);
-		}
 	    }
 	    AcpiOsFree(devinfo);
+	    if (!allow)
+		return (true);
 	}
     }
 
