@@ -73,6 +73,19 @@ static char *bad_memresource_ids[] = {
     NULL
 };
 
+/*
+ * Devices with invalid I/O port resources
+ */
+static char *bad_ioport_ids[] = {
+#if defined (__amd64__)
+    /* Ignore I/O port resources on PS/2 mouse devices. */
+    "PNP0F03",
+    "PNP0F0E",
+    "PNP0F12",
+    "PNP0F13",
+#endif
+    NULL
+};
 
 static ACPI_STATUS
 acpi_lookup_irq_handler(ACPI_RESOURCE *res, void *context)
@@ -611,6 +624,11 @@ acpi_res_ignore(device_t dev, int type, rman_res_t start, rman_res_t count)
     if (type == SYS_RES_MEMORY &&
 	ACPI_ID_PROBE(device_get_parent(dev), dev, bad_memresource_ids, NULL) <=
 	0)
+	return (true);
+
+    /* Ignore known-invalid I/O port resources. */
+    if (type == SYS_RES_IOPORT &&
+	ACPI_ID_PROBE(device_get_parent(dev), dev, bad_ioport_ids, NULL) <= 0)
 	return (true);
 
     /*

@@ -96,8 +96,6 @@ atkbdc_isa_probe(device_t dev)
 {
 	struct resource	*port0;
 	struct resource	*port1;
-	rman_res_t	start;
-	rman_res_t	count;
 	int		error;
 	int		rid;
 #if defined(__amd64__)
@@ -112,33 +110,26 @@ atkbdc_isa_probe(device_t dev)
 	device_set_desc(dev, "Keyboard controller (i8042)");
 
 	/*
-	 * Adjust I/O port resources.
-	 * The AT keyboard controller uses two ports (a command/data port
-	 * 0x60 and a status port 0x64), which may be given to us in 
-	 * one resource (0x60 through 0x64) or as two separate resources
-	 * (0x60 and 0x64). Some brain-damaged ACPI BIOS has reversed
-	 * command/data port and status port. Furthermore, /boot/device.hints
-	 * may contain just one port, 0x60. We shall adjust resource settings
-	 * so that these two ports are available as two separate resources
-	 * in correct order.
+	 * Force I/O port resources.
+	 *
+	 * The AT keyboard controller uses two ports (a command/data
+	 * port 0x60 and a status port 0x64).  Firmware such as ACPI
+	 * can enumerate these in various ways (one resource, two
+	 * resources in either order, resources on the PS/2 mouse
+	 * device instead, etc.).  Hints might also indicate only the
+	 * first port.  Just hardcode the I/O ports as two separate
+	 * resources.
 	 */
 	device_quiet(dev);
-	rid = 0;
-	if (bus_get_resource(dev, SYS_RES_IOPORT, rid, &start, &count) != 0)
+	if (bus_set_resource(dev, SYS_RES_IOPORT, 0, IO_KBD, 1) != 0 ||
+	    bus_set_resource(dev, SYS_RES_IOPORT, 1, IO_KBD + KBD_STATUS_PORT,
+	    1) != 0)
 		return ENXIO;
-	if (start == IO_KBD + KBD_STATUS_PORT) {
-		start = IO_KBD;
-		count++;
-	}
-	if (count > 1)	/* adjust the count and/or start port */
-		bus_set_resource(dev, SYS_RES_IOPORT, rid, start, 1);
+	rid = 0;
 	port0 = bus_alloc_resource_any(dev, SYS_RES_IOPORT, &rid, RF_ACTIVE);
 	if (port0 == NULL)
 		return ENXIO;
 	rid = 1;
-	if (bus_get_resource(dev, SYS_RES_IOPORT, rid, NULL, NULL) != 0)
-		bus_set_resource(dev, SYS_RES_IOPORT, 1,
-				 start + KBD_STATUS_PORT, 1);
 	port1 = bus_alloc_resource_any(dev, SYS_RES_IOPORT, &rid, RF_ACTIVE);
 	if (port1 == NULL) {
 		bus_release_resource(dev, SYS_RES_IOPORT, 0, port0);
