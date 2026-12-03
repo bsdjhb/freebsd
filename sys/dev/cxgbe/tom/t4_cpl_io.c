@@ -1531,6 +1531,8 @@ t4_push_pdus(struct adapter *sc, struct toepcb *toep, int drop)
 		t4_l2t_send(sc, wr, toep->l2te);
 	}
 
+	wakeup(pduq);
+
 	/* Send a FIN if requested */
 	if (toep->flags & TPF_SEND_FIN)
 		t4_close_conn(sc, toep);
