@@ -1344,17 +1344,12 @@ psmidentify(driver_t *driver, device_t parent)
 	if (psm == NULL)
 		return;
 
-	irq = bus_get_resource_start(psm, SYS_RES_IRQ, KBDC_RID_AUX);
-	if (irq > 0)
-		return;
-
 	/*
 	 * If the PS/2 mouse device has already been reported by ACPI or
 	 * PnP BIOS, obtain the IRQ resource from it.
 	 * (See psmcpnp_attach() below.)
 	 */
-	psmc = device_find_child(device_get_parent(parent),
-	    PSMCPNP_DRIVER_NAME, unit);
+	psmc = devclass_get_device(devclass_find(PSMCPNP_DRIVER_NAME), unit);
 	if (psmc == NULL)
 		return;
 	irq = bus_get_resource_start(psmc, SYS_RES_IRQ, 0);
