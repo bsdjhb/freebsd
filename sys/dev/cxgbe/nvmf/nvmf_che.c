@@ -2999,6 +2999,11 @@ che_receive_icd_data(struct nvmf_capsule *nc, uint32_t data_offset,
 {
 	struct nvmf_che_capsule *cc = CCAP(nc);
 
+	if (cc->rx_pdu.data_digest_mismatch) {
+		nvmf_complete_io_request(io, 0, EINTEGRITY);
+		return;
+	}
+
 	/*
 	 * The header is in rx_pdu.m, the padding is discarded, and
 	 * the data starts at rx_pdu.m->m_next.
