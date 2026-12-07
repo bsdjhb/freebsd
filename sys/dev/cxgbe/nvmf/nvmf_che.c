@@ -2056,7 +2056,8 @@ do_nvmt_data(struct sge_iq *iq, const struct rss_header *rss, struct mbuf *m)
 	inp = toep->inp;
 	tp = intotcpcb(inp);
 	INP_WLOCK(inp);
-	if (tp->t_flags & TF_DISCONNECTED) {
+	qp = toep->ulpcb;
+	if ((tp->t_flags & TF_DISCONNECTED) != 0 || qp == NULL) {
 		CTR(KTR_CXGBE, "%s: tid %u, rx (%d bytes), t_flags 0x%x",
 		    __func__, tid, len, tp->t_flags);
 		INP_WUNLOCK(inp);
@@ -2067,9 +2068,16 @@ do_nvmt_data(struct sge_iq *iq, const struct rss_header *rss, struct mbuf *m)
 	/* Save TCP sequence number. */
 	m->m_pkthdr.nvmf_tcp_seq = be32toh(cpl->seq);
 
-	qp = toep->ulpcb;
 	so = qp->so;
 	SOCKBUF_LOCK(&so->so_rcv);
+	if (qp->rx_shutdown) {
+		CTR(KTR_CXGBE, "%s: tid %u, rx (%d bytes), rx_shutdown",
+		    __func__, tid, len);
+		SOCKBUF_UNLOCK(&so->so_rcv);
+		INP_WUNLOCK(inp);
+		m_freem(m);
+		return (0);
+	}
 	mbufq_enqueue(&qp->rx_data, m);
 	SOCKBUF_UNLOCK(&so->so_rcv);
 
@@ -2091,8 +2099,8 @@ do_nvmt_cmp(struct sge_iq *iq, const struct rss_header *rss, struct mbuf *m)
 	const struct cpl_nvmt_cmp *cpl = mtod(m, const void *);
 	u_int tid = GET_TID(cpl);
 	struct toepcb *toep = lookup_tid(sc, tid);
-	struct nvmf_che_qpair *qp = toep->ulpcb;
-	struct socket *so = qp->so;
+	struct nvmf_che_qpair *qp;
+	struct socket *so;
 	struct inpcb *inp = toep->inp;
 	struct tcpcb *tp = intotcpcb(inp);
 	u_int hlen __diagused;
@@ -2110,7 +2118,8 @@ do_nvmt_cmp(struct sge_iq *iq, const struct rss_header *rss, struct mbuf *m)
 	    ("%s: payload length mismatch", __func__));
 
 	INP_WLOCK(inp);
-	if (tp->t_flags & TF_DISCONNECTED) {
+	qp = toep->ulpcb;
+	if ((tp->t_flags & TF_DISCONNECTED) != 0 || qp == NULL) {
 		CTR(KTR_CXGBE, "%s: tid %u, rx (hlen %u), t_flags 0x%x",
 		    __func__, tid, hlen, tp->t_flags);
 		INP_WUNLOCK(inp);
@@ -2127,13 +2136,22 @@ do_nvmt_cmp(struct sge_iq *iq, const struct rss_header *rss, struct mbuf *m)
 	m->m_pkthdr.nvmf_tcp_seq = be32toh(cpl->seq);
 	m->m_pkthdr.nvmf_cpl_status = cpl->status;
 
+	so = qp->so;
 	SOCKBUF_LOCK(&so->so_rcv);
-	empty = mbufq_len(&qp->rx_pdus) == 0;
+	if (qp->rx_shutdown) {
+		CTR(KTR_CXGBE, "%s: tid %u, rx (hlen %u), rx_shutdown",
+		    __func__, tid, hlen);
+		SOCKBUF_UNLOCK(&so->so_rcv);
+		INP_WUNLOCK(inp);
+		m_freem(m);
+		return (0);
+	}
+	empty = mbufq_empty(&qp->rx_pdus);
 	mbufq_enqueue(&qp->rx_pdus, m);
-	SOCKBUF_UNLOCK(&so->so_rcv);
-	INP_WUNLOCK(inp);
 	if (empty)
 		cv_signal(&qp->rx_cv);
+	SOCKBUF_UNLOCK(&so->so_rcv);
+	INP_WUNLOCK(inp);
 	return (0);
 }
 
