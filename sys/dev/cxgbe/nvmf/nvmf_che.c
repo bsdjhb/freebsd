@@ -922,10 +922,9 @@ nvmf_che_validate_pdu(struct nvmf_che_qpair *qp, struct nvmf_che_rxpdu *pdu)
 
 	/* Determine how large of a PDU header to return for errors. */
 	ch = pdu->hdr;
-	hlen = ch->hlen;
 	plen = le32toh(ch->plen);
-	if (hlen < sizeof(*ch) || hlen > plen)
-		hlen = sizeof(*ch);
+	hlen = MIN(ch->hlen, plen);
+	hlen = MAX(hlen, sizeof(*ch));
 
 	cpl_error = m->m_pkthdr.nvmf_cpl_status & CMP_STATUS_ERROR_MASK;
 	switch (cpl_error) {
@@ -983,7 +982,7 @@ nvmf_che_validate_pdu(struct nvmf_che_qpair *qp, struct nvmf_che_rxpdu *pdu)
 			nvmf_che_report_error(qp,
 			    NVME_TCP_TERM_REQ_FES_INVALID_HEADER_FIELD,
 			    offsetof(struct nvme_tcp_h2c_data_hdr, ttag),
-			    pdu->m, pdu->hdr->hlen);
+			    pdu->m, hlen);
 			return (EBADMSG);
 		case NVME_TCP_PDU_TYPE_C2H_DATA:
 			nvmf_che_report_error(qp,
