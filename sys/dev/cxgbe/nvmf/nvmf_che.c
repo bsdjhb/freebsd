@@ -1438,6 +1438,7 @@ nvmf_che_handle_h2c_data(struct nvmf_che_qpair *qp, struct nvmf_che_rxpdu *pdu)
 
 	data_offset = le32toh(h2c->datao);
 	if (data_offset < cb->data_offset ||
+	    data_offset > UINT32_MAX - data_len ||
 	    data_offset + data_len > cb->data_offset + cb->data_len) {
 		mtx_unlock(&qp->rx_buffers.lock);
 		nvmf_che_report_error(qp,
@@ -1572,6 +1573,7 @@ nvmf_che_handle_c2h_data(struct nvmf_che_qpair *qp, struct nvmf_che_rxpdu *pdu)
 
 	data_offset = le32toh(c2h->datao);
 	if (data_offset < cb->data_offset ||
+	    data_offset > UINT32_MAX - data_len ||
 	    data_offset + data_len > cb->data_offset + cb->data_len) {
 		mtx_unlock(&qp->rx_buffers.lock);
 		nvmf_che_report_error(qp,
@@ -1799,7 +1801,7 @@ nvmf_che_handle_r2t(struct nvmf_che_qpair *qp, struct nvmf_che_rxpdu *pdu)
 	 * out of range of the original command.
 	 */
 	data_len = le32toh(r2t->r2tl);
-	if (data_offset + data_len > cb->data_len) {
+	if (data_len > cb->data_len - data_offset) {
 		mtx_unlock(&qp->tx_buffers.lock);
 		nvmf_che_report_error(qp,
 		    NVME_TCP_TERM_REQ_FES_DATA_TRANSFER_OUT_OF_RANGE, 0,
