@@ -1194,18 +1194,6 @@ devclass_get_parent(devclass_t dc)
 	return (dc->parent);
 }
 
-struct sysctl_ctx_list *
-devclass_get_sysctl_ctx(devclass_t dc)
-{
-	return (&dc->sysctl_ctx);
-}
-
-struct sysctl_oid *
-devclass_get_sysctl_tree(devclass_t dc)
-{
-	return (dc->sysctl_tree);
-}
-
 /**
  * @internal
  * @brief Allocate a unit number
