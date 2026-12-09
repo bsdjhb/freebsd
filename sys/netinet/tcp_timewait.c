@@ -159,8 +159,8 @@ tcp_twstart(struct tcpcb *tp)
  * looking for a pcb in the listen state.  Otherwise returns false and frees
  * the mbuf.
  *
- * For pure SYN-segments the PCB shall be read-locked and the tcpopt pointer
- * may be NULL.  For the rest write-lock and valid tcpopt.
+ * For pure SYN-segments the PCB shall be read-locked.  For the rest
+ * write-lock.
  */
 bool
 tcp_twcheck(struct inpcb *inp, struct tcpopt *to, struct tcphdr *th,
@@ -176,14 +176,11 @@ tcp_twcheck(struct inpcb *inp, struct tcpopt *to, struct tcphdr *th,
 
 	thflags = tcp_get_flags(th);
 #ifdef INVARIANTS
+	KASSERT(to != NULL, ("%s: called without options", __func__));
 	if ((thflags & (TH_SYN | TH_ACK)) == TH_SYN)
 		INP_RLOCK_ASSERT(inp);
-	else {
+	else
 		INP_WLOCK_ASSERT(inp);
-		KASSERT(to != NULL,
-		    ("%s: called without options on a non-SYN segment",
-		    __func__));
-	}
 #endif
 
 	/*

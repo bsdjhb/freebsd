@@ -1134,28 +1134,6 @@ t4_offload_socket(struct toedev *tod, void *arg, struct socket *so)
 	inp->inp_flowid = synqe->rss_hash;
 }
 
-static void
-t4opt_to_tcpopt(const struct tcp_options *t4opt, struct tcpopt *to)
-{
-	bzero(to, sizeof(*to));
-
-	if (t4opt->mss) {
-		to->to_flags |= TOF_MSS;
-		to->to_mss = be16toh(t4opt->mss);
-	}
-
-	if (t4opt->wsf > 0 && t4opt->wsf < 15) {
-		to->to_flags |= TOF_SCALE;
-		to->to_wscale = t4opt->wsf;
-	}
-
-	if (t4opt->tstamp)
-		to->to_flags |= TOF_TS;
-
-	if (t4opt->sack)
-		to->to_flags |= TOF_SACKPERM;
-}
-
 static bool
 encapsulated_syn(struct adapter *sc, const struct cpl_pass_accept_req *cpl)
 {
@@ -1169,7 +1147,8 @@ encapsulated_syn(struct adapter *sc, const struct cpl_pass_accept_req *cpl)
 
 static void
 pass_accept_req_to_protohdrs(struct adapter *sc, const struct mbuf *m,
-    struct in_conninfo *inc, struct tcphdr *th, uint8_t *iptos)
+    struct in_conninfo *inc, struct tcphdr *th, struct tcpopt *to,
+    uint8_t *iptos)
 {
 	const struct cpl_pass_accept_req *cpl = mtod(m, const void *);
 	const struct ether_header *eh;
@@ -1222,6 +1201,17 @@ pass_accept_req_to_protohdrs(struct adapter *sc, const struct mbuf *m,
 	if (th) {
 		bcopy(tcp, th, sizeof(*th));
 		tcp_fields_to_host(th);		/* just like tcp_input */
+	}
+
+	if (to) {
+		u_int tcplen;
+
+		if (chip_id(sc) >= CHELSIO_T6)
+			tcplen = G_T6_TCP_HDR_LEN(hlen);
+		else
+			tcplen = G_TCP_HDR_LEN(hlen);
+		tcp_dooptions(to, __DECONST(void *, tcp + 1), tcplen -
+		    sizeof(*tcp), TO_SYN);
 	}
 }
 
@@ -1429,7 +1419,7 @@ found:
 	if (lctx->vnet != if_getvnet(ifp))
 		REJECT_PASS_ACCEPT_REQ(true);
 
-	pass_accept_req_to_protohdrs(sc, m, &inc, &th, &iptos);
+	pass_accept_req_to_protohdrs(sc, m, &inc, &th, &to, &iptos);
 	if (inc.inc_flags & INC_ISIPV6) {
 
 		/* Don't offload if the ifcap isn't enabled */
@@ -1473,7 +1463,7 @@ found:
 	}
 
 	/* Don't offload if the 4-tuple is already in use */
-	if (toe_4tuple_check(&inc, &th, ifp) != 0) {
+	if (toe_4tuple_check(&inc, &to, &th, ifp) != 0) {
 		NET_EPOCH_EXIT(et);
 		REJECT_PASS_ACCEPT_REQ(false);
 	}
@@ -1518,7 +1508,6 @@ found:
 	 * If all goes well t4_syncache_respond will get called during
 	 * syncache_add.  Note that syncache_add releases the pcb lock.
 	 */
-	t4opt_to_tcpopt(&cpl->tcpopt, &to);
 	toe_syncache_add(&inc, &to, &th, inp, tod, synqe, iptos);
 
 	if (atomic_load_int(&synqe->ok_to_respond) > 0) {
@@ -1597,7 +1586,7 @@ synqe_to_protohdrs(struct adapter *sc, struct synq_entry *synqe,
 	uint8_t iptos;
 
 	/* start off with the original SYN */
-	pass_accept_req_to_protohdrs(sc, synqe->syn, inc, th, &iptos);
+	pass_accept_req_to_protohdrs(sc, synqe->syn, inc, th, NULL, &iptos);
 
 	/* modify parts to make it look like the ACK to our SYN|ACK */
 	tcp_set_flags(th, TH_ACK);
