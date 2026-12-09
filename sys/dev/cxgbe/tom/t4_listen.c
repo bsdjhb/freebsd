@@ -1583,10 +1583,9 @@ synqe_to_protohdrs(struct adapter *sc, struct synq_entry *synqe,
     struct tcphdr *th, struct tcpopt *to)
 {
 	uint16_t tcp_opt = be16toh(cpl->tcp_opt);
-	uint8_t iptos;
 
 	/* start off with the original SYN */
-	pass_accept_req_to_protohdrs(sc, synqe->syn, inc, th, NULL, &iptos);
+	pass_accept_req_to_protohdrs(sc, synqe->syn, inc, th, NULL, NULL);
 
 	/* modify parts to make it look like the ACK to our SYN|ACK */
 	tcp_set_flags(th, TH_ACK);
