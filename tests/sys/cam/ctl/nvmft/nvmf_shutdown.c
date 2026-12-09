@@ -416,7 +416,7 @@ main(int ac, char **av)
 			break;
 		case NORMAL:
 		case ABRUPT:
-			shutdown_controller(admin, mode == ABRUPT);
+			shutdown_controller(admin, reenable_mode == ABRUPT);
 			break;
 		case RESET:
 			reset_controller(admin);
