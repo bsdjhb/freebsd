@@ -29,6 +29,7 @@ struct nvmft_qpair {
 	bool	admin:1;
 	bool	sq_flow_control:1;
 	bool	early_error:1;
+	bool	accepted:1;
 	uint16_t qid;
 	u_int	qsize;
 	uint16_t sqhd;
@@ -87,9 +88,20 @@ nvmft_receive_capsule(void *arg, struct nvmf_capsule *nc)
 	uint8_t sc_status;
 
 	cmd = nvmf_capsule_sqe(nc);
-	if (ctrlr == NULL) {
-		printf("NVMFT: %s received CID %u opcode %u on newborn queue\n",
-		    qp->name, le16toh(cmd->cid), cmd->opc);
+	mtx_lock(&qp->lock);
+	ctrlr = qp->ctrlr;
+	if (!qp->accepted) {
+		if (ctrlr == NULL) {
+			qp->early_error = true;
+			printf("NVMFT: received CID %u opcode %u on newborn %s\n",
+			    le16toh(cmd->cid), cmd->opc, qp->name);
+			mtx_unlock(&qp->lock);
+		} else {
+			mtx_unlock(&qp->lock);
+			nvmft_printf(ctrlr, "received CID %u opcode %u on unaccepted %s\n",
+			    le16toh(cmd->cid), cmd->opc, qp->name);
+			nvmft_controller_error(ctrlr, qp, ENXIO);
+		}
 		nvmf_free_capsule(nc);
 		return;
 	}
@@ -403,6 +415,9 @@ nvmft_finish_accept(struct nvmft_qpair *qp,
 	else
 		rsp.sqhd = htole16(0xffff);
 	rsp.status_code_specific.success.cntlid = htole16(cntlid);
+	mtx_lock(&qp->lock);
+	qp->accepted = true;
+	mtx_unlock(&qp->lock);
 	return (nvmft_send_connect_response(qp, &rsp));
 }
 
