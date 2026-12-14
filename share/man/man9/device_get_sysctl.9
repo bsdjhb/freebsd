@@ -42,23 +42,11 @@ in the system.
 This node can be accessed with the
 .Fn device_get_sysctl_tree
 function.
-The system also provides a per-device sysctl context to manage the lifecycle
-of driver-specific nodes.
-This context can be obtained with the
+The context for the node can be obtained with the
 .Fn device_get_sysctl_ctx
 function.
-.Pp
-The sysctl context returned by
-.Fn device_get_sysctl_ctx
-is initialized before a device driver is attached and is freed after a
-successful
-.Xr DEVICE_DETACH 9
-or a failed
-.Xr DEVICE_ATTACH 9 .
-The sysctl context is freed before the current driver's softc is destroyed.
 .Sh SEE ALSO
-.Xr device 9 ,
-.Xr sysctl_ctx_init 9
+.Xr device 9
 .Sh AUTHORS
 This manual page was written by
 .An Warner Losh .

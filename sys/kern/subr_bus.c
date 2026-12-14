@@ -164,7 +164,6 @@ struct _device {
 	LIST_HEAD(, device_prop_elm) props;
 
 	struct sysctl_ctx_list sysctl_ctx; /**< state for sysctl variables  */
-	struct sysctl_ctx_list sysctl_driver_ctx; /**< state for current driver's sysctl variables  */
 	struct sysctl_oid *sysctl_tree;	/**< state for sysctl variables */
 };
 
@@ -346,7 +345,6 @@ device_sysctl_init(device_t dev)
 	devclass_t dc = dev->devclass;
 	int domain;
 
-	sysctl_ctx_init(&dev->sysctl_driver_ctx);
 	if (dev->sysctl_tree != NULL)
 		return;
 	devclass_sysctl_init(dc);
@@ -398,13 +396,6 @@ device_sysctl_update(device_t dev)
 	if (dev->sysctl_tree == NULL)
 		return;
 	sysctl_rename_oid(dev->sysctl_tree, dev->nameunit + strlen(dc->name));
-}
-
-static void
-device_sysctl_detach(device_t dev)
-{
-	MPASS(dev->sysctl_tree != NULL);
-	sysctl_ctx_free(&dev->sysctl_driver_ctx);
 }
 
 static void
@@ -1968,7 +1959,7 @@ device_get_flags(device_t dev)
 struct sysctl_ctx_list *
 device_get_sysctl_ctx(device_t dev)
 {
-	return (&dev->sysctl_driver_ctx);
+	return (&dev->sysctl_ctx);
 }
 
 struct sysctl_oid *
@@ -2640,7 +2631,6 @@ device_attach(device_t dev)
 	if ((error = DEVICE_ATTACH(dev)) != 0) {
 		printf("device_attach: %s%d attach returned %d\n",
 		    dev->driver->name, dev->unit, error);
-		device_sysctl_detach(dev);
 		BUS_CHILD_DETACHED(dev->parent, dev);
 		if (disable_failed_devs) {
 			/*
@@ -2725,7 +2715,6 @@ device_detach(device_t dev)
 		EVENTHANDLER_DIRECT_INVOKE(device_detach, dev,
 		    EVHDEV_DETACH_COMPLETE);
 	}
-	device_sysctl_detach(dev);
 	if (!device_is_quiet(dev))
 		device_printf(dev, "detached\n");
 	if (dev->parent)
