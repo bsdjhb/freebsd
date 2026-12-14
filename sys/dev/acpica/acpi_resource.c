@@ -611,7 +611,7 @@ struct acpi_res_context {
 static bool
 acpi_res_ignore(device_t dev, int type, rman_res_t start, rman_res_t count)
 {
-    struct acpi_device *ad = device_get_ivars(dev);
+    ACPI_HANDLE handle = acpi_get_handle(dev);
     ACPI_DEVICE_INFO *devinfo;
     bool allow;
 
@@ -640,8 +640,8 @@ acpi_res_ignore(device_t dev, int type, rman_res_t start, rman_res_t count)
      * x86 of a PCI bridge claiming the I/O ports used for PCI config
      * access.
      */
-    if (type == SYS_RES_MEMORY || type == SYS_RES_IOPORT) {
-	if (ACPI_SUCCESS(AcpiGetObjectInfo(ad->ad_handle, &devinfo))) {
+    if (handle != NULL && (type == SYS_RES_MEMORY || type == SYS_RES_IOPORT)) {
+	if (ACPI_SUCCESS(AcpiGetObjectInfo(handle, &devinfo))) {
 	    allow = true;
 	    if ((devinfo->Flags & ACPI_PCI_ROOT_BRIDGE) != 0) {
 #if defined(__amd64__)
