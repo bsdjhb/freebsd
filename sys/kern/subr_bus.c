@@ -2631,6 +2631,7 @@ device_attach(device_t dev)
 	if ((error = DEVICE_ATTACH(dev)) != 0) {
 		printf("device_attach: %s%d attach returned %d\n",
 		    dev->driver->name, dev->unit, error);
+		device_sysctl_fini(dev);
 		BUS_CHILD_DETACHED(dev->parent, dev);
 		if (disable_failed_devs) {
 			/*
@@ -2651,7 +2652,6 @@ device_attach(device_t dev)
 			if (!(dev->flags & DF_FIXEDCLASS))
 				devclass_delete_device(dev->devclass, dev);
 			(void)device_set_driver(dev, NULL);
-			device_sysctl_fini(dev);
 			KASSERT(dev->busy == 0, ("attach failed but busy"));
 			dev->state = DS_NOTPRESENT;
 		}
@@ -2677,10 +2677,10 @@ device_attach(device_t dev)
  * @brief Detach a driver from a device
  *
  * This function is a wrapper around the DEVICE_DETACH() driver
- * method. If the call to DEVICE_DETACH() succeeds, it calls
- * BUS_CHILD_DETACHED() for the parent of @p dev, queues a
- * notification event for user-based device management services and
- * cleans up the device's sysctl tree.
+ * method. If the call to DEVICE_DETACH() succeeds, it cleans up the
+ * device's sysctl tree, calls BUS_CHILD_DETACHED() for the parent of
+ * @p dev, and queues a notification event for user-based device
+ * management services.
  *
  * @param dev		the device to un-initialise
  *
@@ -2717,6 +2717,7 @@ device_detach(device_t dev)
 	}
 	if (!device_is_quiet(dev))
 		device_printf(dev, "detached\n");
+	device_sysctl_fini(dev);
 	if (dev->parent)
 		BUS_CHILD_DETACHED(dev->parent, dev);
 
@@ -2726,7 +2727,6 @@ device_detach(device_t dev)
 	device_verbose(dev);
 	dev->state = DS_NOTPRESENT;
 	(void)device_set_driver(dev, NULL);
-	device_sysctl_fini(dev);
 
 	return (0);
 }
