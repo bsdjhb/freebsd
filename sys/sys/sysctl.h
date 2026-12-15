@@ -248,6 +248,7 @@ int sysctl_dpcpu_quad(SYSCTL_HANDLER_ARGS);
  */
 void sysctl_register_oid(struct sysctl_oid *oidp);
 void sysctl_register_disabled_oid(struct sysctl_oid *oidp);
+void sysctl_disable_oid(struct sysctl_oid *oidp);
 void sysctl_enable_oid(struct sysctl_oid *oidp);
 void sysctl_unregister_oid(struct sysctl_oid *oidp);
 

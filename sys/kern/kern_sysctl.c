@@ -211,7 +211,7 @@ sysctl_root_handler_locked(struct sysctl_oid *oid, void *arg1, intmax_t arg2,
 
 	if (oid->oid_kind & CTLFLAG_DYN) {
 		if (atomic_fetchadd_int(&oid->oid_running, -1) == 1 &&
-		    (oid->oid_kind & CTLFLAG_DYING) != 0)
+		    (oid->oid_kind & (CTLFLAG_DYING | CTLFLAG_DORMANT)) != 0)
 			wakeup(&oid->oid_running);
 	}
 
@@ -554,6 +554,19 @@ sysctl_register_disabled_oid(struct sysctl_oid *oidp)
 	if ((oidp->oid_kind & CTLTYPE) != CTLTYPE_NODE)
 		oidp->oid_kind |= CTLFLAG_DORMANT;
 	sysctl_register_oid(oidp);
+}
+
+void
+sysctl_disable_oid(struct sysctl_oid *oidp)
+{
+	SYSCTL_ASSERT_WLOCKED();
+	KASSERT((oidp->oid_kind & CTLFLAG_DORMANT) == 0,
+	    ("oid already disabled"));
+	if ((oidp->oid_kind & CTLTYPE) != CTLTYPE_NODE) {
+		oidp->oid_kind |= CTLFLAG_DORMANT;
+		while (oidp->oid_running > 0)
+			SYSCTL_SLEEP(&oidp->oid_running, "oiddis", 0);
+	}
 }
 
 void
