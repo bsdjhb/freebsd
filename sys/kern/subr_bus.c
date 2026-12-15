@@ -349,6 +349,7 @@ device_sysctl_init(device_t dev)
 		return;
 	devclass_sysctl_init(dc);
 	sysctl_ctx_init(&dev->sysctl_ctx);
+	sysctl_ctx_disable(&dev->sysctl_ctx);
 	dev->sysctl_tree = SYSCTL_ADD_NODE_WITH_LABEL(&dev->sysctl_ctx,
 	    SYSCTL_CHILDREN(dc->sysctl_tree), OID_AUTO,
 	    dev->nameunit + strlen(dc->name),
@@ -396,6 +397,20 @@ device_sysctl_update(device_t dev)
 	if (dev->sysctl_tree == NULL)
 		return;
 	sysctl_rename_oid(dev->sysctl_tree, dev->nameunit + strlen(dc->name));
+}
+
+static void
+device_sysctl_disable(device_t dev)
+{
+	MPASS(dev->sysctl_tree != NULL);
+	sysctl_ctx_disable(&dev->sysctl_ctx);
+}
+
+static void
+device_sysctl_enable(device_t dev)
+{
+	MPASS(dev->sysctl_tree != NULL);
+	sysctl_ctx_enable(&dev->sysctl_ctx);
 }
 
 static void
@@ -2659,6 +2674,7 @@ device_attach(device_t dev)
 		return (error);
 	}
 	CURVNET_RESTORE();
+	device_sysctl_enable(dev);
 	dev->flags |= DF_ATTACHED_ONCE;
 	/*
 	 * We only need the low bits of this time, but ranges from tens to thousands
@@ -2707,7 +2723,9 @@ device_detach(device_t dev)
 		return (0);
 
 	EVENTHANDLER_DIRECT_INVOKE(device_detach, dev, EVHDEV_DETACH_BEGIN);
+	device_sysctl_disable(dev);
 	if ((error = DEVICE_DETACH(dev)) != 0) {
+		device_sysctl_enable(dev);
 		EVENTHANDLER_DIRECT_INVOKE(device_detach, dev,
 		    EVHDEV_DETACH_FAILED);
 		return (error);
