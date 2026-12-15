@@ -623,7 +623,8 @@ sysctl_ctx_init(struct sysctl_ctx_list *c)
 	 * new nodes to a context until after this function has
 	 * returned.
 	 */
-	TAILQ_INIT(c);
+	TAILQ_INIT(&c->entries);
+	c->disabled = false;
 	return (0);
 }
 
@@ -642,7 +643,7 @@ sysctl_ctx_free(struct sysctl_ctx_list *clist)
 	 * XXX better solution for now...
 	 */
 	SYSCTL_WLOCK();
-	TAILQ_FOREACH(e, clist, link) {
+	TAILQ_FOREACH(e, &clist->entries, link) {
 		error = sysctl_remove_oid_locked(e->entry, 0, 0);
 		if (error)
 			break;
@@ -653,19 +654,19 @@ sysctl_ctx_free(struct sysctl_ctx_list *clist)
 	 * e contains the entry that was not unregistered
 	 */
 	if (error)
-		e1 = TAILQ_PREV(e, sysctl_ctx_list, link);
+		e1 = TAILQ_PREV(e, sysctl_ctx_entries, link);
 	else
-		e1 = TAILQ_LAST(clist, sysctl_ctx_list);
+		e1 = TAILQ_LAST(&clist->entries, sysctl_ctx_entries);
 	while (e1 != NULL) {
 		sysctl_register_oid(e1->entry);
-		e1 = TAILQ_PREV(e1, sysctl_ctx_list, link);
+		e1 = TAILQ_PREV(e1, sysctl_ctx_entries, link);
 	}
 	if (error) {
 		SYSCTL_WUNLOCK();
 		return(EBUSY);
 	}
 	/* Now really delete the entries */
-	TAILQ_FOREACH_SAFE(e, clist, link, e1) {
+	TAILQ_FOREACH_SAFE(e, &clist->entries, link, e1) {
 		error = sysctl_remove_oid_locked(e->entry, 1, 0);
 		if (error)
 			panic("sysctl_remove_oid: corrupt tree, entry: %s",
@@ -673,8 +674,38 @@ sysctl_ctx_free(struct sysctl_ctx_list *clist)
 		free(e, M_SYSCTLOID);
 	}
 	SYSCTL_WUNLOCK();
-	TAILQ_INIT(clist);
+	TAILQ_INIT(&clist->entries);
 	return (error);
+}
+
+/* Disable all dynamic oids registered in this context */
+void
+sysctl_ctx_disable(struct sysctl_ctx_list *clist)
+{
+	struct sysctl_ctx_entry *e;
+
+	SYSCTL_WLOCK();
+	MPASS(!clist->disabled);
+	TAILQ_FOREACH(e, &clist->entries, link) {
+		sysctl_disable_oid(e->entry);
+	}
+	clist->disabled = true;
+	SYSCTL_WUNLOCK();
+}
+
+/* Enable all dynamic oids registered in this context */
+void
+sysctl_ctx_enable(struct sysctl_ctx_list *clist)
+{
+	struct sysctl_ctx_entry *e;
+
+	SYSCTL_WLOCK();
+	MPASS(clist->disabled);
+	TAILQ_FOREACH(e, &clist->entries, link) {
+		sysctl_enable_oid(e->entry);
+	}
+	clist->disabled = false;
+	SYSCTL_WUNLOCK();
 }
 
 /* Add an entry to the context */
@@ -688,7 +719,7 @@ sysctl_ctx_entry_add(struct sysctl_ctx_list *clist, struct sysctl_oid *oidp)
 		return(NULL);
 	e = malloc(sizeof(struct sysctl_ctx_entry), M_SYSCTLOID, M_WAITOK);
 	e->entry = oidp;
-	TAILQ_INSERT_HEAD(clist, e, link);
+	TAILQ_INSERT_HEAD(&clist->entries, e, link);
 	return (e);
 }
 
@@ -701,7 +732,7 @@ sysctl_ctx_entry_find(struct sysctl_ctx_list *clist, struct sysctl_oid *oidp)
 	SYSCTL_ASSERT_WLOCKED();
 	if (clist == NULL || oidp == NULL)
 		return(NULL);
-	TAILQ_FOREACH(e, clist, link) {
+	TAILQ_FOREACH(e, &clist->entries, link) {
 		if (e->entry == oidp)
 			return(e);
 	}
@@ -723,7 +754,7 @@ sysctl_ctx_entry_del(struct sysctl_ctx_list *clist, struct sysctl_oid *oidp)
 	SYSCTL_WLOCK();
 	e = sysctl_ctx_entry_find(clist, oidp);
 	if (e != NULL) {
-		TAILQ_REMOVE(clist, e, link);
+		TAILQ_REMOVE(&clist->entries, e, link);
 		SYSCTL_WUNLOCK();
 		free(e, M_SYSCTLOID);
 		return (0);
@@ -891,6 +922,7 @@ sysctl_add_oid(struct sysctl_ctx_list *clist, struct sysctl_oid_list *parent,
 {
 	struct sysctl_oid *oidp;
 	char *escaped;
+	bool disabled;
 
 	/* You have to hook up somewhere.. */
 	if (parent == NULL)
@@ -930,10 +962,17 @@ sysctl_add_oid(struct sysctl_ctx_list *clist, struct sysctl_oid_list *parent,
 	if (label != NULL)
 		oidp->oid_label = strdup(label, M_SYSCTLOID);
 	/* Update the context, if used */
-	if (clist != NULL)
+	if (clist != NULL) {
+		disabled = clist->disabled;
 		sysctl_ctx_entry_add(clist, oidp);
+	} else
+		disabled = false;
+
 	/* Register this oid */
-	sysctl_register_oid(oidp);
+	if (disabled)
+		sysctl_register_disabled_oid(oidp);
+	else
+		sysctl_register_oid(oidp);
 	SYSCTL_WUNLOCK();
 	return (oidp);
 }

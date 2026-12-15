@@ -272,7 +272,10 @@ struct sysctl_ctx_entry {
 	TAILQ_ENTRY(sysctl_ctx_entry) link;
 };
 
-TAILQ_HEAD(sysctl_ctx_list, sysctl_ctx_entry);
+struct sysctl_ctx_list {
+	TAILQ_HEAD(sysctl_ctx_entries, sysctl_ctx_entry) entries;
+	bool disabled;
+};
 
 #ifndef NO_SYSCTL_DESCR
 #define	__DESCR(d) d
@@ -1194,6 +1197,8 @@ int	sysctl_move_oid(struct sysctl_oid *oidp,
 int	sysctl_remove_oid(struct sysctl_oid *oidp, int del, int recurse);
 int	sysctl_ctx_init(struct sysctl_ctx_list *clist);
 int	sysctl_ctx_free(struct sysctl_ctx_list *clist);
+void	sysctl_ctx_disable(struct sysctl_ctx_list *clist);
+void	sysctl_ctx_enable(struct sysctl_ctx_list *clist);
 struct	sysctl_ctx_entry *sysctl_ctx_entry_add(struct sysctl_ctx_list *clist,
 	    struct sysctl_oid *oidp);
 struct	sysctl_ctx_entry *sysctl_ctx_entry_find(struct sysctl_ctx_list *clist,
