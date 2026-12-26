@@ -111,15 +111,13 @@ hwt_vm_alloc_pages(struct hwt_vm *vm, int kva_req)
 	vm_memattr_t memattr;
 	int alignment;
 	vm_page_t m;
-	int pflags;
 	int tries;
-	int i;
+	int err, i;
 
 	alignment = PAGE_SIZE;
 	low = 0;
 	high = -1UL;
 	boundary = 0;
-	pflags = VM_ALLOC_NORMAL | VM_ALLOC_WIRED | VM_ALLOC_ZERO;
 	memattr = VM_MEMATTR_DEVICE;
 
 	if (kva_req) {
@@ -135,13 +133,16 @@ hwt_vm_alloc_pages(struct hwt_vm *vm, int kva_req)
 	for (i = 0; i < vm->npages; i++) {
 		tries = 0;
 retry:
-		m = vm_page_alloc_noobj_contig(pflags, 1, low, high,
-		    alignment, boundary, memattr);
+		m = vm_page_alloc_noobj_contig(VM_ALLOC_WIRED | VM_ALLOC_ZERO,
+		    1, low, high, alignment, boundary, memattr);
 		if (m == NULL) {
 			if (tries < 3) {
-				if (!vm_page_reclaim_contig(pflags, 1, low,
-				    high, alignment, boundary))
+				err = vm_page_reclaim_contig(0, 1, low,
+				    high, alignment, boundary);
+				if (err == ENOMEM)
 					vm_wait(NULL);
+				else if (err != 0)
+					return (ENOMEM);
 				tries++;
 				goto retry;
 			}
