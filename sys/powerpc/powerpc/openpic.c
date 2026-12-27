@@ -79,8 +79,7 @@ openpic_common_attach(device_t dev, uint32_t node)
 	sc = device_get_softc(dev);
 	sc->sc_dev = dev;
 
-	sc->sc_rid = 0;
-	sc->sc_memr = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &sc->sc_rid,
+	sc->sc_memr = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 	    RF_ACTIVE);
 
 	if (sc->sc_memr == NULL) {
@@ -102,7 +101,6 @@ openpic_common_attach(device_t dev, uint32_t node)
 	}
 
 	/* Check if this is a cascaded PIC */
-	sc->sc_irq = 0;
 	sc->sc_intr = NULL;
 	do {
 		struct resource_list *rl;
@@ -113,8 +111,8 @@ openpic_common_attach(device_t dev, uint32_t node)
 		if (resource_list_find(rl, SYS_RES_IRQ, 0) == NULL)
 			break;
 
-		sc->sc_intr = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-		    &sc->sc_irq, RF_ACTIVE);
+		sc->sc_intr = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
+		    RF_ACTIVE);
 
 		/* XXX Cascaded PICs pass NULL trapframes! */
 		bus_setup_intr(dev, sc->sc_intr, INTR_TYPE_MISC | INTR_MPSAFE,
