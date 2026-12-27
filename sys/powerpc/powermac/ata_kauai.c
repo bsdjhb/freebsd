@@ -230,9 +230,8 @@ ata_kauai_attach(device_t dev)
 	struct ata_kauai_softc *sc = device_get_softc(dev);
 	struct ata_channel *ch;
 	const char *compatstring;
-	int i, rid;
+	int i;
 #if USE_DBDMA_IRQ
-	int dbdma_irq_rid = 1;
 	struct resource *dbdma_irq;
 	void *cookie;
 #endif
@@ -248,8 +247,7 @@ ata_kauai_attach(device_t dev)
 
 	ch = &sc->sc_ch.sc_ch;
 
-        rid = PCIR_BARS;
-	sc->sc_memr = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid, 
+	sc->sc_memr = bus_alloc_resource_any(dev, SYS_RES_MEMORY, PCIR_BAR(0),
 	    RF_ACTIVE);
         if (sc->sc_memr == NULL) {
                 device_printf(dev, "could not allocate memory\n");
@@ -278,7 +276,6 @@ ata_kauai_attach(device_t dev)
 
 	/* Init DMA engine */
 
-	sc->sc_ch.dbdma_rid = 1;
 	sc->sc_ch.dbdma_regs = sc->sc_memr;
 	sc->sc_ch.dbdma_offset = ATA_KAUAI_DBDMAOFFSET;
 
@@ -286,8 +283,8 @@ ata_kauai_attach(device_t dev)
 
 #if USE_DBDMA_IRQ
 	/* Bind to DBDMA interrupt as well */
-	if ((dbdma_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-	    &dbdma_irq_rid, RF_SHAREABLE | RF_ACTIVE)) != NULL) {
+	if ((dbdma_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 1,
+	    RF_SHAREABLE | RF_ACTIVE)) != NULL) {
 		bus_setup_intr(dev, dbdma_irq, ATA_INTR_FLAGS, NULL,
 		    (driver_intr_t *)ata_kauai_dma_interrupt, sc,&cookie);
 	}

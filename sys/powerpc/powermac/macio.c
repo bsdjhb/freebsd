@@ -67,7 +67,6 @@ struct macio_softc {
 	struct rman  sc_mem_rman;
 
 	/* FCR registers */
-	int          sc_memrid;
 	struct resource	*sc_memr;
 
 	/* GPIO offsets */
@@ -347,9 +346,8 @@ macio_attach(device_t dev)
 	sc->sc_base = reg[2];
 	sc->sc_size = MACIO_REG_SIZE;
 
-	sc->sc_memrid = PCIR_BAR(0);
 	sc->sc_memr = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-	    &sc->sc_memrid, RF_ACTIVE);
+	    PCIR_BAR(0), RF_ACTIVE);
 
 	sc->sc_mem_rman.rm_type = RMAN_ARRAY;
 	sc->sc_mem_rman.rm_descr = "MacIO Device Memory";

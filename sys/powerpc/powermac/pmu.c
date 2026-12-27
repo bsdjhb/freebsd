@@ -301,8 +301,7 @@ setup_pmu_intr(device_t dev, device_t extint)
 	struct pmu_softc *sc;
 	sc = device_get_softc(dev);
 
-	sc->sc_irqrid = 0;
-	sc->sc_irq = bus_alloc_resource_any(extint, SYS_RES_IRQ, &sc->sc_irqrid,
+	sc->sc_irq = bus_alloc_resource_any(extint, SYS_RES_IRQ, 0,
            	RF_ACTIVE);
         if (sc->sc_irq == NULL) {
                 device_printf(dev, "could not allocate interrupt\n");
@@ -312,8 +311,7 @@ setup_pmu_intr(device_t dev, device_t extint)
 	if (bus_setup_intr(dev, sc->sc_irq, INTR_TYPE_MISC | INTR_MPSAFE 
 	    | INTR_ENTROPY, NULL, pmu_intr, dev, &sc->sc_ih) != 0) {
                 device_printf(dev, "could not setup interrupt\n");
-                bus_release_resource(dev, SYS_RES_IRQ, sc->sc_irqrid,
-                    sc->sc_irq);
+                bus_release_resource(dev, sc->sc_irq);
                 return (ENXIO);
         }
 
@@ -346,9 +344,8 @@ pmu_attach(device_t dev)
 	sc = device_get_softc(dev);
 	sc->sc_dev = dev;
 
-	sc->sc_memrid = 0;
-	sc->sc_memr = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 
-		          &sc->sc_memrid, RF_ACTIVE);
+	sc->sc_memr = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
+	    RF_ACTIVE);
 
 	mtx_init(&sc->sc_mutex,"pmu",NULL,MTX_DEF | MTX_RECURSE);
 
@@ -537,8 +534,8 @@ pmu_detach(device_t dev)
 		led_destroy(sc->sc_leddev);
 
 	bus_teardown_intr(dev, sc->sc_irq, sc->sc_ih);
-	bus_release_resource(dev, SYS_RES_IRQ, sc->sc_irqrid, sc->sc_irq);
-	bus_release_resource(dev, SYS_RES_MEMORY, sc->sc_memrid, sc->sc_memr);
+	bus_release_resource(dev, sc->sc_irq);
+	bus_release_resource(dev, sc->sc_memr);
 	mtx_destroy(&sc->sc_mutex);
 
 	return (0);

@@ -149,32 +149,27 @@ cuda_attach(device_t dev)
 	sc = device_get_softc(dev);
 	sc->sc_dev = dev;
 
-	sc->sc_memrid = 0;
-	sc->sc_memr = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 
-	    &sc->sc_memrid, RF_ACTIVE);
+	sc->sc_memr = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
+	    RF_ACTIVE);
 
 	if (sc->sc_memr == NULL) {
 		device_printf(dev, "Could not alloc mem resource!\n");
 		return (ENXIO);
 	}
 
-	sc->sc_irqrid = 0;
-	sc->sc_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &sc->sc_irqrid,
+	sc->sc_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
             	RF_ACTIVE);
         if (sc->sc_irq == NULL) {
                 device_printf(dev, "could not allocate interrupt\n");
-                bus_release_resource(dev, SYS_RES_MEMORY, sc->sc_memrid,
-                    sc->sc_memr);
+                bus_release_resource(dev, sc->sc_memr);
                 return (ENXIO);
         }
 
 	if (bus_setup_intr(dev, sc->sc_irq, INTR_TYPE_MISC | INTR_MPSAFE 
 	    | INTR_ENTROPY, NULL, cuda_intr, dev, &sc->sc_ih) != 0) {
                 device_printf(dev, "could not setup interrupt\n");
-                bus_release_resource(dev, SYS_RES_MEMORY, sc->sc_memrid,
-                    sc->sc_memr);
-                bus_release_resource(dev, SYS_RES_IRQ, sc->sc_irqrid,
-                    sc->sc_irq);
+                bus_release_resource(dev, sc->sc_memr);
+                bus_release_resource(dev, sc->sc_irq);
                 return (ENXIO);
         }
 
@@ -269,8 +264,8 @@ static int cuda_detach(device_t dev) {
 	sc = device_get_softc(dev);
 
 	bus_teardown_intr(dev, sc->sc_irq, sc->sc_ih);
-	bus_release_resource(dev, SYS_RES_IRQ, sc->sc_irqrid, sc->sc_irq);
-	bus_release_resource(dev, SYS_RES_MEMORY, sc->sc_memrid, sc->sc_memr);
+	bus_release_resource(dev, sc->sc_irq);
+	bus_release_resource(dev, sc->sc_memr);
 	mtx_destroy(&sc->sc_mutex);
 
 	return (0);

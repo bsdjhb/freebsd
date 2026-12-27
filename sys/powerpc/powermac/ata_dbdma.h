@@ -39,7 +39,6 @@
 struct ata_dbdma_channel {
 	struct ata_channel	sc_ch;
 
-	int			dbdma_rid;
 	struct resource		*dbdma_regs;
 	u_int			dbdma_offset;
 

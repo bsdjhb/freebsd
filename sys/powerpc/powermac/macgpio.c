@@ -57,7 +57,6 @@
 struct macgpio_softc {
 	phandle_t	sc_node;
 	struct resource	*sc_gpios;
-	int		sc_gpios_rid;
 	uint32_t	sc_saved_gpio_levels[2];
 	uint32_t	sc_saved_gpios[GPIO_COUNT];
 	uint32_t	sc_saved_extint_gpios[GPIO_EXTINT_COUNT];
@@ -159,8 +158,8 @@ macgpio_attach(device_t dev)
 	sc = device_get_softc(dev);
 	root = sc->sc_node = ofw_bus_get_node(dev);
 
-	sc->sc_gpios = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-	    &sc->sc_gpios_rid, RF_ACTIVE);
+	sc->sc_gpios = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
+	    RF_ACTIVE);
 
 	/*
 	 * Iterate through the sub-devices

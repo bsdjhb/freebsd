@@ -149,9 +149,7 @@ enum {
 
 struct pmu_softc {
 	device_t	sc_dev;
-	int		sc_memrid;
 	struct resource	*sc_memr;
-	int     	sc_irqrid;
         struct resource *sc_irq;
         void    	*sc_ih;
 

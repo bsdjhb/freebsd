@@ -67,7 +67,6 @@ struct hrowpic_softc {
 	struct resource *sc_rres;		/* macio bus resource */
 	bus_space_tag_t sc_bt;			/* macio bus tag/handle */
 	bus_space_handle_t sc_bh;
-	int		sc_rrid;
 	uint32_t	sc_softreg[2];		/* ENABLE reg copy */
 	u_int		sc_vector[HROWPIC_IRQMAX];
 };

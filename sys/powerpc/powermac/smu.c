@@ -111,7 +111,6 @@ struct smu_softc {
 	struct mtx	sc_mtx;
 
 	struct resource	*sc_memr;
-	int		sc_memrid;
 	int		sc_u3;
 
 	bus_dma_tag_t	sc_dmatag;
@@ -129,7 +128,6 @@ struct smu_softc {
 	struct smu_sensor *sc_sensors;
 	int		sc_nsensors;
 
-	int		sc_doorbellirqid;
 	struct resource	*sc_doorbellirq;
 	void		*sc_doorbellirqcookie;
 
@@ -287,7 +285,6 @@ smu_attach(device_t dev)
 
 	mtx_init(&sc->sc_mtx, "smu", NULL, MTX_DEF);
 	sc->sc_cur_cmd = NULL;
-	sc->sc_doorbellirqid = -1;
 
 	sc->sc_u3 = 0;
 	if (OF_finddevice("/u3") != -1)
@@ -380,9 +377,8 @@ smu_attach(device_t dev)
 	/*
 	 * Set up doorbell interrupt.
 	 */
-	sc->sc_doorbellirqid = 0;
 	sc->sc_doorbellirq = bus_alloc_resource_any(smu_doorbell, SYS_RES_IRQ,
-	    &sc->sc_doorbellirqid, RF_ACTIVE);
+	    0, RF_ACTIVE);
 	bus_setup_intr(smu_doorbell, sc->sc_doorbellirq,
 	    INTR_TYPE_MISC | INTR_MPSAFE, NULL, smu_doorbell_intr, dev,
 	    &sc->sc_doorbellirqcookie);
@@ -503,7 +499,7 @@ smu_run_cmd(device_t dev, struct smu_cmd *cmd, int wait)
 	if (!wait)
 		return (0);
 
-	if (sc->sc_doorbellirqid < 0) {
+	if (sc->sc_doorbellirq == NULL) {
 		/* Poll if the IRQ has not been set up yet */
 		do {
 			DELAY(50);

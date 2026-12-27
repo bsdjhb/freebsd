@@ -45,7 +45,6 @@
 #include <powerpc/powermac/maciovar.h>
 
 struct pswitch_softc {
-	int		sc_irq_rid;
 	struct resource	*sc_irq;
 	void		*sc_ih;
 };
@@ -89,9 +88,8 @@ pswitch_attach(device_t dev)
 
 	sc = device_get_softc(dev);
 
-	sc->sc_irq_rid = 0;
-	sc->sc_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-	    &sc->sc_irq_rid, RF_ACTIVE);
+	sc->sc_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
+	    RF_ACTIVE);
 	if (sc->sc_irq == NULL) {
 		device_printf(dev, "could not allocate interrupt\n");
 		return (ENXIO);
@@ -100,8 +98,7 @@ pswitch_attach(device_t dev)
 	if (bus_setup_intr(dev, sc->sc_irq, INTR_TYPE_MISC | INTR_EXCL,
 	    pswitch_intr, NULL, dev, &sc->sc_ih) != 0) {
 		device_printf(dev, "could not setup interrupt\n");
-		bus_release_resource(dev, SYS_RES_IRQ, sc->sc_irq_rid,
-		    sc->sc_irq);
+		bus_release_resource(dev, sc->sc_irq);
 		return (ENXIO);
 	}
 

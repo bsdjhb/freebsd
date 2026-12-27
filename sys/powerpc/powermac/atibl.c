@@ -37,6 +37,7 @@
 #include <machine/bus.h>
 
 #include <dev/ofw/openfirm.h>
+#include <dev/pci/pcireg.h>
 #include <dev/pci/pcivar.h>
 
 #ifndef PCI_VENDOR_ID_ATI
@@ -139,13 +140,12 @@ atibl_attach(device_t dev)
 	struct atibl_softc	*sc;
 	struct sysctl_ctx_list *ctx;
 	struct sysctl_oid *tree;
-	int			 rid;
 
 	sc = device_get_softc(dev);
 
-	rid = 0x18;	/* BAR[2], for the MMIO register */
-	sc->sc_memr = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
-			RF_ACTIVE | RF_SHAREABLE);
+	/* BAR[2], for the MMIO register */
+	sc->sc_memr = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
+	    PCIR_BAR(2), RF_ACTIVE | RF_SHAREABLE);
 	if (sc->sc_memr == NULL) {
 		device_printf(dev, "Could not alloc mem resource!\n");
 		return (ENXIO);

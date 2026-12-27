@@ -101,7 +101,6 @@ struct kiic_softc {
 	phandle_t		 sc_node;
 	struct mtx 		 sc_mutex;
 	struct resource		*sc_reg;
-	int			 sc_irqrid;
 	struct resource		*sc_irq;
 	void			*sc_ih;
 	u_int 			 sc_regstep;
@@ -165,7 +164,7 @@ static int
 kiic_attach(device_t self)
 {
 	struct kiic_softc *sc = device_get_softc(self);
-	int rid, rate;
+	int rate;
 	phandle_t node;
 	char name[64];
 
@@ -177,9 +176,8 @@ kiic_attach(device_t self)
 		return (EINVAL);
 	}
 
-	rid = 0;
-	sc->sc_reg = bus_alloc_resource_any(self, SYS_RES_MEMORY,
-			&rid, RF_ACTIVE);
+	sc->sc_reg = bus_alloc_resource_any(self, SYS_RES_MEMORY, 0,
+	    RF_ACTIVE);
 	if (sc->sc_reg == NULL) {
 		return (ENOMEM);
 	}
@@ -221,7 +219,7 @@ kiic_attach(device_t self)
 
 	mtx_init(&sc->sc_mutex, "kiic", NULL, MTX_DEF);
 
-	sc->sc_irq = bus_alloc_resource_any(self, SYS_RES_IRQ, &sc->sc_irqrid, 
+	sc->sc_irq = bus_alloc_resource_any(self, SYS_RES_IRQ, 0, 
 	    RF_ACTIVE);
 	bus_setup_intr(self, sc->sc_irq, INTR_TYPE_MISC | INTR_MPSAFE, NULL,
 	    kiic_intr, sc, &sc->sc_ih);

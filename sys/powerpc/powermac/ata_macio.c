@@ -183,15 +183,14 @@ ata_macio_attach(device_t dev)
 	struct ata_macio_softc *sc = device_get_softc(dev);
 	uint32_t timingreg;
 	struct ata_channel *ch;
-	int rid, i;
+	int i;
 
 	/*
 	 * Allocate resources
 	 */
 
-	rid = 0;
 	ch = &sc->sc_ch.sc_ch;
-	sc->sc_mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid, 
+	sc->sc_mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 	    RF_ACTIVE);
 	if (sc->sc_mem == NULL) {
 		device_printf(dev, "could not allocate memory\n");
@@ -214,16 +213,13 @@ ata_macio_attach(device_t dev)
 	ata_generic_hw(dev);
 
 #if USE_DBDMA_IRQ
-	int dbdma_irq_rid = 1;
 	struct resource *dbdma_irq;
 	void *cookie;
 #endif
 
 	/* Init DMA engine */
-
-	sc->sc_ch.dbdma_rid = 1;
 	sc->sc_ch.dbdma_regs = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 
-	    &sc->sc_ch.dbdma_rid, RF_ACTIVE); 
+	    1, RF_ACTIVE); 
 
 	ata_dbdma_dmainit(dev);
 
@@ -241,9 +237,8 @@ ata_macio_attach(device_t dev)
 
 #if USE_DBDMA_IRQ
 	/* Bind to DBDMA interrupt as well */
-
-	if ((dbdma_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-	    &dbdma_irq_rid, RF_SHAREABLE | RF_ACTIVE)) != NULL) {
+	if ((dbdma_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 1,
+	    RF_SHAREABLE | RF_ACTIVE)) != NULL) {
 		bus_setup_intr(dev, dbdma_irq, ATA_INTR_FLAGS, NULL,
 			(driver_intr_t *)ata_interrupt, sc,&cookie);
 	} 
