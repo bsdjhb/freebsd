@@ -1192,12 +1192,10 @@ nicvf_qs_err_intr_handler(void *arg)
 static int
 nicvf_enable_msix(struct nicvf *nic)
 {
-	struct pci_devinfo *dinfo;
 	int rid, count;
 	int ret;
 
-	dinfo = device_get_ivars(nic->dev);
-	rid = dinfo->cfg.msix.msix_table_bar;
+	rid = pci_msix_table_bar(nic->dev);
 	nic->msix_table_res =
 	    bus_alloc_resource_any(nic->dev, SYS_RES_MEMORY, &rid, RF_ACTIVE);
 	if (nic->msix_table_res == NULL) {
