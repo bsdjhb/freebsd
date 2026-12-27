@@ -166,17 +166,14 @@ isavga_attach(device_t dev)
 {
 	vga_softc_t *sc;
 	int unit;
-	int rid;
 	int error;
 
 	unit = device_get_unit(dev);
 	sc = device_get_softc(dev);
 
-	rid = 0;
-	bus_alloc_resource_any(dev, SYS_RES_IOPORT, &rid,
+	bus_alloc_resource_any(dev, SYS_RES_IOPORT, 0,
 				  RF_ACTIVE | RF_SHAREABLE);
-	rid = 0;
-	bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 				 RF_ACTIVE | RF_SHAREABLE);
 
 	error = vga_attach_unit(unit, sc, device_get_flags(dev));

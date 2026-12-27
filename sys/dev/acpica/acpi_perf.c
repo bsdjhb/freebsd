@@ -192,7 +192,7 @@ acpi_perf_probe(device_t dev)
 		error = acpi_PkgGas(dev, pkg, 0, &type, rid, &res, 0);
 		switch (error) {
 		case 0:
-			bus_release_resource(dev, type, rid, res);
+			bus_release_resource(dev, res);
 			bus_delete_resource(dev, type, rid);
 			device_set_desc(dev, "ACPI CPU Frequency Control");
 			break;
@@ -365,14 +365,12 @@ out:
 			sc->px_states = NULL;
 		}
 		if (sc->perf_ctrl) {
-			bus_release_resource(sc->dev, sc->perf_ctrl_type, 0,
-			    sc->perf_ctrl);
+			bus_release_resource(sc->dev, sc->perf_ctrl);
 			bus_delete_resource(sc->dev, sc->perf_ctrl_type, 0);
 			sc->perf_ctrl = NULL;
 		}
 		if (sc->perf_status) {
-			bus_release_resource(sc->dev, sc->perf_sts_type, 1,
-			    sc->perf_status);
+			bus_release_resource(sc->dev, sc->perf_status);
 			bus_delete_resource(sc->dev, sc->perf_sts_type, 1);
 			sc->perf_status = NULL;
 		}
