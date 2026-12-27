@@ -165,8 +165,7 @@ glc_attach(device_t dev)
 	/*
 	 * Set up interrupt handler
 	 */
-	sc->sc_irqid = 0;
-	sc->sc_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &sc->sc_irqid,
+	sc->sc_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_ACTIVE);
 	if (sc->sc_irq == NULL) {
 		device_printf(dev, "Could not allocate IRQ!\n");

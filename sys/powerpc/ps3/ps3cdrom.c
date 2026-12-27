@@ -92,7 +92,6 @@ struct ps3cdrom_softc {
 	uint64_t sc_blksize;
 	uint64_t sc_nblocks;
 
-	int sc_irqid;
 	struct resource	*sc_irq;
 	void *sc_irqctx;
 
@@ -169,9 +168,7 @@ ps3cdrom_attach(device_t dev)
 
 	/* Setup interrupt handler */
 
-	sc->sc_irqid = 0;
-	sc->sc_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &sc->sc_irqid,
-	    RF_ACTIVE);
+	sc->sc_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0, RF_ACTIVE);
 	if (!sc->sc_irq) {
 		device_printf(dev, "Could not allocate IRQ\n");
 		err = ENXIO;
@@ -299,7 +296,7 @@ fail_teardown_intr:
 
 fail_release_intr:
 
-	bus_release_resource(dev, SYS_RES_IRQ, sc->sc_irqid, sc->sc_irq);
+	bus_release_resource(dev, sc->sc_irq);
 
 fail_destroy_lock:
 
@@ -325,7 +322,7 @@ ps3cdrom_detach(device_t dev)
 	bus_dma_tag_destroy(sc->sc_dmatag);
 
 	bus_teardown_intr(dev, sc->sc_irq, sc->sc_irqctx);
-	bus_release_resource(dev, SYS_RES_IRQ, sc->sc_irqid, sc->sc_irq);
+	bus_release_resource(dev, sc->sc_irq);
 
 	PS3CDROM_LOCK_DESTROY(sc);
 

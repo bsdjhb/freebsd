@@ -73,7 +73,6 @@ struct glc_softc {
 	uint64_t	sc_dma_base[5];
 	bus_dma_tag_t	sc_dmadesc_tag;
 
-	int		sc_irqid;
 	struct resource	*sc_irq;
 	void		*sc_irqctx;
 	uint64_t	*sc_hwirq_status;

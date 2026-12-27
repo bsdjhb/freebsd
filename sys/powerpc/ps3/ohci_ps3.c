@@ -78,7 +78,7 @@ static int
 ohci_ps3_attach(device_t dev)
 {
 	ohci_softc_t *sc = device_get_softc(dev);
-	int rid, err;
+	int err;
 
 	sc->sc_bus.parent = dev;
 	sc->sc_bus.devices = sc->sc_devices;
@@ -90,9 +90,8 @@ ohci_ps3_attach(device_t dev)
 	    USB_GET_DMA_TAG(dev), &ohci_iterate_hw_softc))
 		return (ENOMEM);
 
-	rid = 0;
-	sc->sc_io_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-	    &rid, RF_ACTIVE);
+	sc->sc_io_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
+	    RF_ACTIVE);
 
 	if (!sc->sc_io_res) {
 		device_printf(dev, "Could not map memory\n");
@@ -103,8 +102,7 @@ ohci_ps3_attach(device_t dev)
 	sc->sc_io_hdl = rman_get_bushandle(sc->sc_io_res);
 	sc->sc_io_size = rman_get_size(sc->sc_io_res);
 
-	rid = 0;
-	sc->sc_irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->sc_irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_SHAREABLE | RF_ACTIVE);
 
 	if (sc->sc_irq_res == NULL) {
