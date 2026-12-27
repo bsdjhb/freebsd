@@ -90,7 +90,6 @@ rtc_attach(device_t dev)
 	int error;
 
 	sc = device_get_softc(dev);
-	bzero(sc, sizeof(struct ds1553_softc));
 
 	mtx_init(&sc->sc_mtx, "rtc_mtx", NULL, MTX_SPIN);
 
