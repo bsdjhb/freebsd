@@ -338,7 +338,7 @@ amdiommu_cmd_event_intr(void *arg)
 static int
 amdiommu_setup_intr(struct amdiommu_unit *sc)
 {
-	int error, msi_count, msix_count;
+	int cmdev_rid, error, msi_count, msix_count;
 
 	msi_count = pci_msi_count(sc->iommu.dev);
 	msix_count = pci_msix_count(sc->iommu.dev);
@@ -354,19 +354,21 @@ amdiommu_setup_intr(struct amdiommu_unit *sc)
 	 * one IOMMU unit per function, and uses MSI.
 	 */
 	if (msix_count > 0) {
+		int pba_rid, tab_rid;
+
+		tab_rid = pci_msix_table_bar(sc->iommu.dev);
 		sc->msix_table = bus_alloc_resource_any(sc->iommu.dev,
-		    SYS_RES_MEMORY, &sc->msix_tab_rid, RF_ACTIVE);
+		    SYS_RES_MEMORY, tab_rid, RF_ACTIVE);
 		if (sc->msix_table == NULL)
 			return (ENXIO);
 
-		if (sc->msix_pba_rid != sc->msix_tab_rid) {
+		pba_rid = pci_msix_pba_bar(sc->iommu.dev);
+		if (pba_rid != tab_rid) {
 			/* Separate BAR for PBA */
 			sc->msix_pba = bus_alloc_resource_any(sc->iommu.dev,
-			    SYS_RES_MEMORY,
-			    &sc->msix_pba_rid, RF_ACTIVE);
+			    SYS_RES_MEMORY, pba_rid, RF_ACTIVE);
 			if (sc->msix_pba == NULL) {
 				bus_release_resource(sc->iommu.dev,
-				    SYS_RES_MEMORY, &sc->msix_tab_rid,
 				    sc->msix_table);
 				return (ENXIO);
 			}
@@ -398,15 +400,15 @@ amdiommu_setup_intr(struct amdiommu_unit *sc)
 	 * command/event interrupt ignored as stray.  Try to fix it
 	 * with dirty force by assuming MsiNum is zero for MSI.
 	 */
-	sc->irq_cmdev_rid = 1;
+	cmdev_rid = 1;
 	if (msix_count > 0) {
-		sc->irq_cmdev_rid += pci_read_config(sc->iommu.dev,
+		cmdev_rid += pci_read_config(sc->iommu.dev,
 		    sc->seccap_reg + PCIR_AMDIOMMU_MISC0, 4) &
 		    PCIM_AMDIOMMU_MISC0_MSINUM_MASK;
 	}
 
 	sc->irq_cmdev = bus_alloc_resource_any(sc->iommu.dev, SYS_RES_IRQ,
-	    &sc->irq_cmdev_rid, RF_SHAREABLE | RF_ACTIVE);
+	    cmdev_rid, RF_SHAREABLE | RF_ACTIVE);
 	if (sc->irq_cmdev == NULL) {
 		device_printf(sc->iommu.dev,
 		    "unable to map CMD/EV interrupt\n");
@@ -510,7 +512,6 @@ amdiommu_attach(device_t dev)
 	sc->mmio_sz = ((sc->efr & AMDIOMMU_EFR_PC_SUP) != 0 ? 512 : 16) *
 	    1024;
 
-	sc->mmio_rid = AMDIOMMU_RID;
 	error = bus_set_resource(dev, SYS_RES_MEMORY, AMDIOMMU_RID,
 	    sc->mmio_base, sc->mmio_sz);
 	if (error != 0) {
@@ -521,7 +522,7 @@ amdiommu_attach(device_t dev)
 		error = ENXIO;
 		goto errout1;
 	}
-	sc->mmio_res = bus_alloc_resource(dev, SYS_RES_MEMORY, &sc->mmio_rid,
+	sc->mmio_res = bus_alloc_resource(dev, SYS_RES_MEMORY, AMDIOMMU_RID,
 	    sc->mmio_base, sc->mmio_base + sc->mmio_sz - 1, sc->mmio_sz,
 	    RF_ACTIVE | RF_SHAREABLE);
 	if (sc->mmio_res == NULL) {
@@ -599,9 +600,9 @@ errout5:
 errout4:
 	amdiommu_free_dev_tbl(sc);
 errout3:
-	bus_release_resource(dev, SYS_RES_MEMORY, sc->mmio_rid, sc->mmio_res);
+	bus_release_resource(dev, sc->mmio_res);
 errout2:
-	bus_delete_resource(dev, SYS_RES_MEMORY, sc->mmio_rid);
+	bus_delete_resource(dev, SYS_RES_MEMORY, AMDIOMMU_RID);
 errout1:
 	sysctl_ctx_free(&sc->iommu.sysctl_ctx);
 	delete_unrhdr(sc->domids);

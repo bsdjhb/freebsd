@@ -265,8 +265,7 @@ dmar_release_resources(device_t dev, struct dmar_unit *unit)
 	for (i = 0; i < DMAR_INTR_TOTAL; i++)
 		iommu_release_intr(DMAR2IOMMU(unit), i);
 	if (unit->regs != NULL) {
-		bus_release_resource(dev, SYS_RES_MEMORY, unit->reg_rid,
-		    unit->regs);
+		bus_release_resource(dev, unit->regs);
 		unit->regs = NULL;
 	}
 	if (unit->domids != NULL) {
@@ -363,9 +362,8 @@ dmar_attach(device_t dev)
 		return (EINVAL);
 	unit->segment = dmaru->Segment;
 	unit->base = dmaru->Address;
-	unit->reg_rid = DMAR_REG_RID;
-	unit->regs = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-	    &unit->reg_rid, RF_ACTIVE);
+	unit->regs = bus_alloc_resource_any(dev, SYS_RES_MEMORY, DMAR_REG_RID,
+	    RF_ACTIVE);
 	if (unit->regs == NULL) {
 		device_printf(dev, "cannot allocate register window\n");
 		dmar_devs[unit->iommu.unit] = NULL;

@@ -71,13 +71,10 @@ struct amdiommu_unit {
 	vm_paddr_t	mmio_base;
 	vm_size_t	mmio_sz;
 	struct resource	*mmio_res;
-	int		mmio_rid;
 	uint64_t	hw_ctrl;
 
 	u_int		numirqs;
 	struct resource *msix_table;
-	int		msix_table_rid;
-	int		irq_cmdev_rid;
 	struct resource *irq_cmdev;
 	void		*irq_cmdev_cookie;
 

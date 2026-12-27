@@ -583,7 +583,7 @@ iommu_alloc_irq(struct iommu_unit *unit, int idx)
 		goto err2;
 	}
 	dmd->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-	    &dmd->irq_rid, RF_ACTIVE);
+	    dmd->irq_rid, RF_ACTIVE);
 	if (dmd->irq_res == NULL) {
 		device_printf(dev,
 		    "cannot allocate resource for %s interrupt\n", dmd->name);
@@ -613,7 +613,7 @@ iommu_alloc_irq(struct iommu_unit *unit, int idx)
 err5:
 	bus_teardown_intr(dev, dmd->irq_res, dmd->intr_handle);
 err4:
-	bus_release_resource(dev, SYS_RES_IRQ, dmd->irq_rid, dmd->irq_res);
+	bus_release_resource(dev, dmd->irq_res);
 err3:
 	bus_delete_resource(dev, SYS_RES_IRQ, dmd->irq_rid);
 err2:
@@ -637,7 +637,7 @@ iommu_release_intr(struct iommu_unit *unit, int idx)
 	dev = unit->dev;
 
 	bus_teardown_intr(dev, dmd->irq_res, dmd->intr_handle);
-	bus_release_resource(dev, SYS_RES_IRQ, dmd->irq_rid, dmd->irq_res);
+	bus_release_resource(dev, dmd->irq_res);
 	bus_delete_resource(dev, SYS_RES_IRQ, dmd->irq_rid);
 	PCIB_RELEASE_MSIX(device_get_parent(device_get_parent(dev)),
 	    dev, dmd->irq);

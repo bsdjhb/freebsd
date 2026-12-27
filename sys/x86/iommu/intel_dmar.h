@@ -112,7 +112,6 @@ struct dmar_unit {
 	int memdomain;
 
 	/* Resources */
-	int reg_rid;
 	struct resource *regs;
 
 	/* Hardware registers cache */
