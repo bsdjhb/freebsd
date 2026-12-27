@@ -249,7 +249,6 @@ struct fsl_sata_device {
 /* structure describing an ATA channel */
 struct fsl_sata_channel {
 	device_t		dev;		/* Device handle */
-	int			 r_mid;		/* Physical channel RID */
 	struct resource		*r_mem;		/* Memory of this channel */
 	struct resource		*r_irq;		/* Interrupt of this channel */
 	void			*ih;		/* Interrupt handle */
@@ -325,7 +324,7 @@ fsl_sata_attach(device_t dev)
 {
 	struct fsl_sata_channel *ch = device_get_softc(dev);
 	struct cam_devq *devq;
-	int rid, error, i, sata_rev = 0;
+	int error, i, sata_rev = 0;
 
 	ch->dev = dev;
 	mtx_init(&ch->mtx, "FSL SATA channel lock", NULL, MTX_DEF);
@@ -350,16 +349,14 @@ fsl_sata_attach(device_t dev)
 		}
 		ch->user[i].caps |= CTS_SATA_CAPS_H_AN;
 	}
-	ch->r_mid = 0;
-	if (!(ch->r_mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-	    &ch->r_mid, RF_ACTIVE | RF_LITTLEENDIAN)))
+	if (!(ch->r_mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
+	    RF_ACTIVE | RF_LITTLEENDIAN)))
 		return (ENXIO);
 	fsl_sata_dmainit(dev);
 	fsl_sata_slotsalloc(dev);
 	fsl_sata_init(dev);
-	rid = ATA_IRQ_RID;
 	if (!(ch->r_irq = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-	    &rid, RF_SHAREABLE | RF_ACTIVE))) {
+	    ATA_IRQ_RID, RF_SHAREABLE | RF_ACTIVE))) {
 		device_printf(dev, "Unable to map interrupt\n");
 		error = ENXIO;
 		goto err0;
@@ -413,9 +410,9 @@ err2:
 	cam_sim_free(ch->sim, /*free_devq*/TRUE);
 err1:
 	mtx_unlock(&ch->mtx);
-	bus_release_resource(dev, SYS_RES_IRQ, ATA_IRQ_RID, ch->r_irq);
+	bus_release_resource(dev, ch->r_irq);
 err0:
-	bus_release_resource(dev, SYS_RES_MEMORY, ch->r_mid, ch->r_mem);
+	bus_release_resource(dev, ch->r_mem);
 	mtx_destroy(&ch->mtx);
 	return (error);
 }
@@ -436,13 +433,13 @@ fsl_sata_detach(device_t dev)
 	if (ch->pm_level > 3)
 		callout_drain(&ch->pm_timer);
 	bus_teardown_intr(dev, ch->r_irq, ch->ih);
-	bus_release_resource(dev, SYS_RES_IRQ, ATA_IRQ_RID, ch->r_irq);
+	bus_release_resource(dev, ch->r_irq);
 
 	fsl_sata_deinit(dev);
 	fsl_sata_slotsfree(dev);
 	fsl_sata_dmafini(dev);
 
-	bus_release_resource(dev, SYS_RES_MEMORY, ch->r_mid, ch->r_mem);
+	bus_release_resource(dev, ch->r_mem);
 	mtx_destroy(&ch->mtx);
 	return (0);
 }

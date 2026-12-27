@@ -93,7 +93,7 @@ rtc_attach(device_t dev)
 
 	mtx_init(&sc->sc_mtx, "rtc_mtx", NULL, MTX_SPIN);
 
-	sc->res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &sc->rid,
+	sc->res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 	    RF_ACTIVE);
 	if (sc->res == NULL) {
 		device_printf(dev, "cannot allocate resources\n");
@@ -106,7 +106,7 @@ rtc_attach(device_t dev)
 
 	if ((error = ds1553_attach(dev)) != 0) {
 		device_printf(dev, "cannot attach time of day clock\n");
-		bus_release_resource(dev, SYS_RES_MEMORY, sc->rid, sc->res);
+		bus_release_resource(dev, sc->res);
 		mtx_destroy(&sc->sc_mtx);
 		return (error);
 	}

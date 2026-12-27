@@ -86,7 +86,6 @@ struct ds1553_softc {
 	bus_space_tag_t		sc_bst;	/* bus space tag */
 	bus_space_handle_t	sc_bsh;	/* bus space handle */
 
-	int			rid;	/* resource id */
 	struct resource		*res;
 	struct mtx		sc_mtx;	/* hardware mutex */
 

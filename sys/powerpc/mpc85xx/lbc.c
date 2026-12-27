@@ -461,8 +461,7 @@ lbc_attach(device_t dev)
 	sc = device_get_softc(dev);
 	sc->sc_dev = dev;
 
-	sc->sc_mrid = 0;
-	sc->sc_mres = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &sc->sc_mrid,
+	sc->sc_mres = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 	    RF_ACTIVE);
 	if (sc->sc_mres == NULL)
 		return (ENXIO);
@@ -497,8 +496,7 @@ lbc_attach(device_t dev)
 	bus_space_write_4(sc->sc_bst, sc->sc_bsh, LBC85XX_LTESR, ~0);
 	bus_space_write_4(sc->sc_bst, sc->sc_bsh, LBC85XX_LTEIR, 0x64080001);
 
-	sc->sc_irid = 0;
-	sc->sc_ires = bus_alloc_resource_any(dev, SYS_RES_IRQ, &sc->sc_irid,
+	sc->sc_ires = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_ACTIVE | RF_SHAREABLE);
 	if (sc->sc_ires != NULL) {
 		error = bus_setup_intr(dev, sc->sc_ires,
@@ -506,8 +504,7 @@ lbc_attach(device_t dev)
 		    &sc->sc_icookie);
 		if (error) {
 			device_printf(dev, "could not activate interrupt\n");
-			bus_release_resource(dev, SYS_RES_IRQ, sc->sc_irid,
-			    sc->sc_ires);
+			bus_release_resource(dev, sc->sc_ires);
 			sc->sc_ires = NULL;
 		}
 	}
@@ -670,7 +667,7 @@ lbc_attach(device_t dev)
 
 fail:
 	OF_prop_free(rangesptr);
-	bus_release_resource(dev, SYS_RES_MEMORY, sc->sc_mrid, sc->sc_mres);
+	bus_release_resource(dev, sc->sc_mres);
 	return (error);
 }
 

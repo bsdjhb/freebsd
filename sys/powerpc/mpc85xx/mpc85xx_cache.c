@@ -108,13 +108,11 @@ static int
 mpc85xx_cache_attach(device_t dev)
 {
 	struct mpc85xx_cache_softc *sc = device_get_softc(dev);
-	int rid;
 	int cache_line_size, cache_size;
 
 	/* Map registers. */
-	rid = 0;
 	sc->sc_mem = bus_alloc_resource_any(dev,
-		     SYS_RES_MEMORY, &rid, RF_ACTIVE);
+		     SYS_RES_MEMORY, 0, RF_ACTIVE);
 	if (sc->sc_mem == NULL)
 		return (ENOMEM);
 

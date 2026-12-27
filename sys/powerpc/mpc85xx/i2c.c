@@ -82,7 +82,6 @@ struct i2c_softc {
 	device_t		iicbus;
 	struct resource		*res;
 	struct mtx		mutex;
-	int			rid;
 	bus_space_handle_t	bsh;
 	bus_space_tag_t		bst;
 };
@@ -190,9 +189,8 @@ i2c_probe(device_t dev)
 		return (ENXIO);
 
 	sc = device_get_softc(dev);
-	sc->rid = 0;
 
-	sc->res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &sc->rid,
+	sc->res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 	    RF_ACTIVE);
 	if (sc->res == NULL) {
 		device_printf(dev, "could not allocate resources\n");
@@ -204,7 +202,7 @@ i2c_probe(device_t dev)
 
 	/* Enable I2C */
 	i2c_write_reg(sc, I2C_CONTROL_REG, I2C_ENABLE);
-	bus_release_resource(dev, SYS_RES_MEMORY, sc->rid, sc->res);
+	bus_release_resource(dev, sc->res);
 	device_set_desc(dev, "I2C bus controller");
 
 	return (BUS_PROBE_DEFAULT);
@@ -217,11 +215,10 @@ i2c_attach(device_t dev)
 	sc = device_get_softc(dev);
 
 	sc->dev = dev;
-	sc->rid = 0;
 
 	mtx_init(&sc->mutex, device_get_nameunit(dev), "I2C", MTX_DEF);
 
-	sc->res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &sc->rid,
+	sc->res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 	    RF_ACTIVE);
 	if (sc->res == NULL) {
 		device_printf(dev, "could not allocate resources");

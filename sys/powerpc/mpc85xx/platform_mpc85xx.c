@@ -625,14 +625,12 @@ static int
 mpc85xx_rcpm_attach(device_t dev)
 {
 	struct mpc85xx_rcpm_softc *sc;
-	int rid;
 
 	sc = device_get_softc(dev);
 	freeze_timebase = mpc85xx_rcpm_freeze_timebase;
 	rcpm_dev = dev;
 
-	rid = 0;
-	sc->sc_mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	sc->sc_mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 	    RF_ACTIVE | RF_SHAREABLE);
 	sc->sc_ctbenr = ofw_bus_search_compatible(dev, compats)->ocd_data;
 
@@ -700,14 +698,12 @@ static int
 mpc85xx_guts_attach(device_t dev)
 {
 	struct mpc85xx_rcpm_softc *sc;
-	int rid;
 
 	sc = device_get_softc(dev);
 	freeze_timebase = mpc85xx_guts_freeze_timebase;
 	rcpm_dev = dev;
 
-	rid = 0;
-	sc->sc_mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	sc->sc_mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 	    RF_ACTIVE | RF_SHAREABLE);
 
 	return (0);

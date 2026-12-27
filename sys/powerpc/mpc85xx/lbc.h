@@ -109,9 +109,7 @@ struct lbc_softc {
 	struct resource		*sc_mres;
 	bus_space_handle_t	sc_bsh;
 	bus_space_tag_t		sc_bst;
-	int			sc_mrid;
 
-	int			sc_irid;
 	struct resource		*sc_ires;
 	void			*sc_icookie;
 

@@ -153,7 +153,6 @@ struct fsl_pcib_softc {
 	struct resource *sc_res;
 	bus_space_handle_t sc_bsh;
 	bus_space_tag_t	sc_bst;
-	int		sc_rid;
 
 	struct resource	*sc_irq_res;
 	void		*sc_ih;
@@ -312,14 +311,13 @@ fsl_pcib_attach(device_t dev)
 	struct fsl_pcib_softc *sc;
 	phandle_t node;
 	uint32_t cfgreg, brctl, ipreg;
-	int do_reset, error, rid;
+	int do_reset, error;
 	uint8_t ltssm, capptr;
 
 	sc = device_get_softc(dev);
 	sc->sc_dev = dev;
 
-	sc->sc_rid = 0;
-	sc->sc_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &sc->sc_rid,
+	sc->sc_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 	    RF_ACTIVE);
 	if (sc->sc_res == NULL) {
 		device_printf(dev, "could not map I/O memory\n");
@@ -401,8 +399,7 @@ fsl_pcib_attach(device_t dev)
 	}
 
 	/* Allocate irq */
-	rid = 0;
-	sc->sc_irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->sc_irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_ACTIVE | RF_SHAREABLE);
 	if (sc->sc_irq_res == NULL) {
 		error = fsl_pcib_detach(dev);
@@ -866,7 +863,6 @@ struct fsl_msi_softc {
 		/* This struct gets passed as the filter private data. */
 		struct fsl_msi_softc *sc_ptr;	/* Pointer back to softc. */
 		struct resource *res;
-		int irq;
 		void *cookie;
 		int vectors[FSL_NUM_MSI_PER_IRQ];
 		vm_offset_t reg;
@@ -925,10 +921,9 @@ fsl_msi_attach(device_t dev)
 
 	for (i = 0; i < FSL_NUM_IRQS; i++) {
 		irq = &sc->sc_msi_irq[i];
-		irq->irq = i;
 		irq->reg = sc->sc_base + 16 * i;
-		irq->res = bus_alloc_resource_any(dev, SYS_RES_IRQ,
-		    &irq->irq, RF_ACTIVE);
+		irq->res = bus_alloc_resource_any(dev, SYS_RES_IRQ, i,
+		    RF_ACTIVE);
 		bus_setup_intr(dev, irq->res, INTR_TYPE_MISC | INTR_MPSAFE,
 		    fsl_msi_intr_filter, NULL, irq, &irq->cookie);
 	}

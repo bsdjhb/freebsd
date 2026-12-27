@@ -54,12 +54,10 @@ struct atpic_softc {
 
 	/* I/O port resources for master & slave. */
 	struct resource	*sc_res[2];
-	int		sc_rid[2];
 
 	/* Our "routing" interrupt */
 	struct resource *sc_ires;
 	void		*sc_icookie;
-	int		sc_irid;
 
 	int		sc_vector[16];
 	uint8_t		sc_mask[2];
@@ -195,21 +193,17 @@ atpic_isa_attach(device_t dev)
 
 	error = ENXIO;
 
-	sc->sc_rid[ATPIC_MASTER] = 0;
 	sc->sc_res[ATPIC_MASTER] = bus_alloc_resource_any(dev, SYS_RES_IOPORT,
-	    &sc->sc_rid[ATPIC_MASTER], RF_ACTIVE);
+	    0, RF_ACTIVE);
 	if (sc->sc_res[ATPIC_MASTER] == NULL)
 		goto fail;
 
-	sc->sc_rid[ATPIC_SLAVE] = 1;
 	sc->sc_res[ATPIC_SLAVE] = bus_alloc_resource_any(dev, SYS_RES_IOPORT,
-	    &sc->sc_rid[ATPIC_SLAVE], RF_ACTIVE);
+	    1, RF_ACTIVE);
 	if (sc->sc_res[ATPIC_SLAVE] == NULL)
 		goto fail;
 
-	sc->sc_irid = 0;
-	sc->sc_ires = bus_alloc_resource_any(dev, SYS_RES_IRQ, &sc->sc_irid,
-	    RF_ACTIVE);
+	sc->sc_ires = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0, RF_ACTIVE);
 	if (sc->sc_ires == NULL)
 		goto fail;
 
@@ -226,14 +220,11 @@ atpic_isa_attach(device_t dev)
 
  fail:
 	if (sc->sc_ires != NULL)
-		bus_release_resource(dev, SYS_RES_IRQ, sc->sc_irid,
-		    sc->sc_ires);
+		bus_release_resource(dev, sc->sc_ires);
 	if (sc->sc_res[ATPIC_SLAVE] != NULL)
-		bus_release_resource(dev, SYS_RES_IOPORT,
-		    sc->sc_rid[ATPIC_SLAVE], sc->sc_res[ATPIC_SLAVE]);
+		bus_release_resource(dev, sc->sc_res[ATPIC_SLAVE]);
 	if (sc->sc_res[ATPIC_MASTER] != NULL)
-		bus_release_resource(dev, SYS_RES_IOPORT,
-		    sc->sc_rid[ATPIC_MASTER], sc->sc_res[ATPIC_MASTER]);
+		bus_release_resource(dev, sc->sc_res[ATPIC_MASTER]);
 	return (error);
 }
 

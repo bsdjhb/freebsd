@@ -201,25 +201,22 @@ static int
 mpc85xx_gpio_attach(device_t dev)
 {
 	struct mpc85xx_gpio_softc *sc = device_get_softc(dev);
-	int rid;
 
 	sc->dev = dev;
 
 	GPIO_LOCK_INIT(sc);
 
 	/* Allocate memory. */
-	rid = 0;
 	sc->out_res = bus_alloc_resource_any(dev,
-		     SYS_RES_MEMORY, &rid, RF_ACTIVE);
+		     SYS_RES_MEMORY, 0, RF_ACTIVE);
 	if (sc->out_res == NULL) {
 		device_printf(dev, "Can't allocate memory for device output port");
 		mpc85xx_gpio_detach(dev);
 		return (ENOMEM);
 	}
 
-	rid = 1;
 	sc->in_res = bus_alloc_resource_any(dev,
-		     SYS_RES_MEMORY, &rid, RF_ACTIVE);
+		     SYS_RES_MEMORY, 1, RF_ACTIVE);
 	if (sc->in_res == NULL) {
 		device_printf(dev, "Can't allocate memory for device input port");
 		mpc85xx_gpio_detach(dev);
@@ -247,14 +244,12 @@ mpc85xx_gpio_detach(device_t dev)
 
 	if (sc->out_res != NULL) {
 		/* Release output port resource. */
-		bus_release_resource(dev, SYS_RES_MEMORY,
-				     rman_get_rid(sc->out_res), sc->out_res);
+		bus_release_resource(dev, sc->out_res);
 	}
 
 	if (sc->in_res != NULL) {
 		/* Release input port resource. */
-		bus_release_resource(dev, SYS_RES_MEMORY,
-				     rman_get_rid(sc->in_res), sc->in_res);
+		bus_release_resource(dev, sc->in_res);
 	}
 
 	GPIO_LOCK_DESTROY(sc);
