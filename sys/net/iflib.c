@@ -1745,14 +1745,13 @@ _iflib_irq_alloc(if_ctx_t ctx, if_irq_t irq, int rid,
 	struct resource *res;
 	void *tag = NULL;
 	device_t dev = ctx->ifc_dev;
-	int flags, i, rc;
+	int flags, rc;
 
 	flags = RF_ACTIVE;
 	if (ctx->ifc_flags & IFC_LEGACY)
 		flags |= RF_SHAREABLE;
 	MPASS(rid < 512);
-	i = rid;
-	res = bus_alloc_resource_any(dev, SYS_RES_IRQ, &i, flags);
+	res = bus_alloc_resource_any(dev, SYS_RES_IRQ, rid, flags);
 	if (res == NULL) {
 		device_printf(dev,
 		    "failed to allocate IRQ for rid %d, name %s.\n", rid, name);
@@ -5689,8 +5688,7 @@ iflib_free_intr_mem(if_ctx_t ctx)
 		pci_release_msi(ctx->ifc_dev);
 	}
 	if (ctx->ifc_msix_mem != NULL) {
-		bus_release_resource(ctx->ifc_dev, SYS_RES_MEMORY,
-		    rman_get_rid(ctx->ifc_msix_mem), ctx->ifc_msix_mem);
+		bus_release_resource(ctx->ifc_dev, ctx->ifc_msix_mem);
 		ctx->ifc_msix_mem = NULL;
 	}
 }
@@ -6724,8 +6722,7 @@ iflib_irq_free(if_ctx_t ctx, if_irq_t irq)
 	}
 
 	if (irq->ii_res) {
-		bus_release_resource(ctx->ifc_dev, SYS_RES_IRQ,
-		    rman_get_rid(irq->ii_res), irq->ii_res);
+		bus_release_resource(ctx->ifc_dev, irq->ii_res);
 		irq->ii_res = NULL;
 	}
 }
@@ -6934,7 +6931,7 @@ iflib_msix_init(if_ctx_t ctx)
 	 */
 	if (bar != -1) {
 		ctx->ifc_msix_mem = bus_alloc_resource_any(dev,
-		    SYS_RES_MEMORY, &bar, RF_ACTIVE);
+		    SYS_RES_MEMORY, bar, RF_ACTIVE);
 		if (ctx->ifc_msix_mem == NULL) {
 			device_printf(dev, "Unable to map MSI-X table\n");
 			goto msi;
@@ -7011,8 +7008,7 @@ iflib_msix_init(if_ctx_t ctx)
 			    "(got %d, need %d)\n", vectors, msgs);
 			pci_release_msi(dev);
 			if (bar != -1) {
-				bus_release_resource(dev, SYS_RES_MEMORY, bar,
-				    ctx->ifc_msix_mem);
+				bus_release_resource(dev, ctx->ifc_msix_mem);
 				ctx->ifc_msix_mem = NULL;
 			}
 			goto msi;
@@ -7030,8 +7026,7 @@ iflib_msix_init(if_ctx_t ctx)
 		    "failed to allocate %d MSI-X vectors, err: %d\n", vectors,
 		    err);
 		if (bar != -1) {
-			bus_release_resource(dev, SYS_RES_MEMORY, bar,
-			    ctx->ifc_msix_mem);
+			bus_release_resource(dev, ctx->ifc_msix_mem);
 			ctx->ifc_msix_mem = NULL;
 		}
 	}
