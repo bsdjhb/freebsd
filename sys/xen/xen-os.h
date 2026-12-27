@@ -147,8 +147,8 @@ xen_clear_bit(int bit, volatile xen_ulong_t *addr)
  * Functions to allocate/free unused memory in order
  * to map memory from other domains.
  */
-struct resource *xenmem_alloc(device_t dev, int *res_id, size_t size);
-int xenmem_free(device_t dev, int res_id, struct resource *res);
+struct resource *xenmem_alloc(device_t dev, int res_id, size_t size);
+int xenmem_free(device_t dev, struct resource *res);
 
 /* Debug/emergency function, prints directly to hypervisor console */
 void xc_printf(const char *, ...) __printflike(1, 2);

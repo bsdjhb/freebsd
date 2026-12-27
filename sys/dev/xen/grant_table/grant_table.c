@@ -50,9 +50,6 @@ static struct mtx gnttab_list_lock;
  */
 static struct resource *gnttab_pseudo_phys_res;
 
-/* Resource id for allocated physical address space. */
-static int gnttab_pseudo_phys_res_id;
-
 static grant_entry_v1_t *shared;
 
 static struct gnttab_free_callback *gnttab_free_callback_list = NULL;
@@ -532,8 +529,8 @@ gnttab_resume(device_t dev)
 		KASSERT(dev != NULL,
 		    ("No resume frames and no device provided"));
 
-		gnttab_pseudo_phys_res = xenmem_alloc(dev,
-		    &gnttab_pseudo_phys_res_id, PAGE_SIZE * max_nr_gframes);
+		gnttab_pseudo_phys_res = xenmem_alloc(dev, 0,
+		    PAGE_SIZE * max_nr_gframes);
 		if (gnttab_pseudo_phys_res == NULL)
 			panic("Unable to reserve physical memory for gnttab");
 		resume_frames = rman_get_start(gnttab_pseudo_phys_res);

@@ -695,9 +695,6 @@ struct xbb_softc {
 	 */
 	struct resource		 *pseudo_phys_res;
 
-	/** Resource id for allocated physical address space. */
-	int			  pseudo_phys_res_id;
-
 	/**
 	 * I/O statistics from BlockBack dispatch down.  These are
 	 * coalesced requests, and we start them right before execution.
@@ -2597,8 +2594,7 @@ xbb_free_communication_mem(struct xbb_softc *xbb)
 {
 	if (xbb->kva != 0) {
 		if (xbb->pseudo_phys_res != NULL) {
-			xenmem_free(xbb->dev, xbb->pseudo_phys_res_id,
-			    xbb->pseudo_phys_res);
+			xenmem_free(xbb->dev, xbb->pseudo_phys_res);
 			xbb->pseudo_phys_res = NULL;
 		}
 	}
@@ -2842,9 +2838,7 @@ xbb_alloc_communication_mem(struct xbb_softc *xbb)
 	 * pages ("real memory") during the lifetime of front-end requests
 	 * via grant table operations.
 	 */
-	xbb->pseudo_phys_res_id = 0;
-	xbb->pseudo_phys_res = xenmem_alloc(xbb->dev, &xbb->pseudo_phys_res_id,
-	    xbb->kva_size);
+	xbb->pseudo_phys_res = xenmem_alloc(xbb->dev, 0, xbb->kva_size);
 	if (xbb->pseudo_phys_res == NULL) {
 		xbb->kva = 0;
 		return (ENOMEM);

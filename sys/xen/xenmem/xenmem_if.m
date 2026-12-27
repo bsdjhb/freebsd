@@ -34,7 +34,7 @@ INTERFACE xenmem;
 #
 CODE {
         static struct resource *
-        xenmem_generic_alloc(device_t dev, device_t child, int *res_id,
+        xenmem_generic_alloc(device_t dev, device_t child, int res_id,
             size_t size)
         {
                 device_t parent;
@@ -46,15 +46,14 @@ CODE {
         }
 
         static int
-        xenmem_generic_free(device_t dev, device_t child, int res_id,
-            struct resource *res)
+        xenmem_generic_free(device_t dev, device_t child, struct resource *res)
         {
                 device_t parent;
 
                 parent = device_get_parent(dev);
                 if (parent == NULL)
                         return (ENXIO);
-                return (XENMEM_FREE(parent, child, res_id, res));
+                return (XENMEM_FREE(parent, child, res));
         }
 };
 
@@ -63,7 +62,7 @@ CODE {
  *
  * @param _dev          the device whose child was being probed.
  * @param _child        the child device which failed to probe.
- * @param _res_id       a pointer to the resource identifier.
+ * @param _res_id       the resource identifier.
  * @param _size         size of the required memory region.
  *
  * @returns             the resource which was allocated or @c NULL if no
@@ -72,7 +71,7 @@ CODE {
 METHOD struct resource * alloc {
 	device_t                _dev;
 	device_t                _child;
-	int                    *_res_id;
+	int                     _res_id;
 	size_t                  _size;
 } DEFAULT xenmem_generic_alloc;
 
@@ -81,7 +80,6 @@ METHOD struct resource * alloc {
  *
  * @param _dev          the device whose child was being probed.
  * @param _child        the child device which failed to probe.
- * @param _res_id       the resource identifier.
  * @param _res          the resource.
  *
  * @returns             0 on success, otherwise an error code.
@@ -89,6 +87,5 @@ METHOD struct resource * alloc {
 METHOD int free {
 	device_t                _dev;
 	device_t                _child;
-	int                     _res_id;
 	struct resource        *_res;
 } DEFAULT xenmem_generic_free;

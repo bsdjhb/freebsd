@@ -136,7 +136,7 @@ release_unpopulated_mem(device_t dev, struct resource *res)
 }
 
 static struct resource *
-xenpv_alloc_physmem(device_t dev, device_t child, int *res_id, size_t size)
+xenpv_alloc_physmem(device_t dev, device_t child, int res_id, size_t size)
 {
 	struct resource *res;
 	vm_paddr_t phys_addr;
@@ -152,7 +152,7 @@ xenpv_alloc_physmem(device_t dev, device_t child, int *res_id, size_t size)
 	res = rman_reserve_resource(&unpopulated_mem, 0, ~0, size, flags,
 	    child);
 	if (res != NULL) {
-		rman_set_rid(res, *res_id);
+		rman_set_rid(res, res_id);
 		rman_set_type(res, SYS_RES_MEMORY);
 	} else {
 		static bool warned = false;
@@ -194,7 +194,7 @@ xenpv_alloc_physmem(device_t dev, device_t child, int *res_id, size_t size)
 }
 
 static int
-xenpv_free_physmem(device_t dev, device_t child, int res_id, struct resource *res)
+xenpv_free_physmem(device_t dev, device_t child, struct resource *res)
 {
 	vm_paddr_t phys_addr;
 	void *virt_addr;
@@ -241,7 +241,7 @@ static driver_t xenpv_driver = {
 DRIVER_MODULE(xenpv, nexus, xenpv_driver, 0, 0);
 
 struct resource *
-xenmem_alloc(device_t dev, int *res_id, size_t size)
+xenmem_alloc(device_t dev, int res_id, size_t size)
 {
 	device_t parent;
 
@@ -252,12 +252,12 @@ xenmem_alloc(device_t dev, int *res_id, size_t size)
 }
 
 int
-xenmem_free(device_t dev, int res_id, struct resource *res)
+xenmem_free(device_t dev, struct resource *res)
 {
 	device_t parent;
 
 	parent = device_get_parent(dev);
 	if (parent == NULL)
 		return (ENXIO);
-	return (XENMEM_FREE(parent, dev, res_id, res));
+	return (XENMEM_FREE(parent, dev, res));
 }

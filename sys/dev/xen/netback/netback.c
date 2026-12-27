@@ -471,9 +471,6 @@ struct xnb_softc {
 	 */
 	struct resource		*pseudo_phys_res;
 
-	/** Resource id for allocated physical address space. */
-	int			pseudo_phys_res_id;
-
 	/** Ring mapping and interrupt configuration data. */
 	struct xnb_ring_config	ring_configs[XNB_NUM_RING_TYPES];
 
@@ -619,8 +616,7 @@ xnb_free_communication_mem(struct xnb_softc *xnb)
 {
 	if (xnb->kva != 0) {
 		if (xnb->pseudo_phys_res != NULL) {
-			xenmem_free(xnb->dev, xnb->pseudo_phys_res_id,
-			    xnb->pseudo_phys_res);
+			xenmem_free(xnb->dev, xnb->pseudo_phys_res);
 			xnb->pseudo_phys_res = NULL;
 		}
 	}
@@ -814,9 +810,7 @@ xnb_alloc_communication_mem(struct xnb_softc *xnb)
 	 * via grant table operations.  We will map the netif tx and rx rings
 	 * into this space.
 	 */
-	xnb->pseudo_phys_res_id = 0;
-	xnb->pseudo_phys_res = xenmem_alloc(xnb->dev, &xnb->pseudo_phys_res_id,
-	    xnb->kva_size);
+	xnb->pseudo_phys_res = xenmem_alloc(xnb->dev, 0, xnb->kva_size);
 	if (xnb->pseudo_phys_res == NULL) {
 		xnb->kva = 0;
 		return (ENOMEM);

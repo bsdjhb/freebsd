@@ -466,7 +466,6 @@ gntdev_dealloc_gref(struct ioctl_gntdev_dealloc_gref *arg)
 struct gntdev_gmap_map {
 	vm_object_t	mem;
 	struct resource	*pseudo_phys_res;
-	int 		pseudo_phys_res_id;
 	vm_paddr_t	phys_base_addr;
 };
 
@@ -603,8 +602,7 @@ notify_unmap_cleanup(struct gntdev_gmap *gmap)
 	}
 
 	if (gmap->map) {
-		error = xenmem_free(gntdev_dev, gmap->map->pseudo_phys_res_id,
-		    gmap->map->pseudo_phys_res);
+		error = xenmem_free(gntdev_dev, gmap->map->pseudo_phys_res);
 		KASSERT(error == 0,
 		    ("Unable to release memory resource: %d", error));
 
@@ -1105,9 +1103,7 @@ mmap_gmap(struct per_user_data *priv_user, struct gntdev_gmap *gmap_start,
 	    M_WAITOK | M_ZERO);
 
 	/* Allocate the xen pseudo physical memory resource. */
-	gmap_start->map->pseudo_phys_res_id = 0;
-	gmap_start->map->pseudo_phys_res = xenmem_alloc(gntdev_dev,
-	    &gmap_start->map->pseudo_phys_res_id, size);
+	gmap_start->map->pseudo_phys_res = xenmem_alloc(gntdev_dev, 0, size);
 	if (gmap_start->map->pseudo_phys_res == NULL) {
 		free(gmap_start->map, M_GNTDEV);
 		gmap_start->map = NULL;
@@ -1120,8 +1116,7 @@ mmap_gmap(struct per_user_data *priv_user, struct gntdev_gmap *gmap_start,
 	gmap_start->map->mem = cdev_pager_allocate(gmap_start, OBJT_MGTDEVICE,
 	    &gntdev_gmap_pg_ops, size, nprot, *offset, NULL);
 	if (gmap_start->map->mem == NULL) {
-		xenmem_free(gntdev_dev, gmap_start->map->pseudo_phys_res_id,
-		    gmap_start->map->pseudo_phys_res);
+		xenmem_free(gntdev_dev, gmap_start->map->pseudo_phys_res);
 		free(gmap_start->map, M_GNTDEV);
 		gmap_start->map = NULL;
 		return (ENOMEM);
