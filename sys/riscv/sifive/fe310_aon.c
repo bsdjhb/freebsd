@@ -117,7 +117,6 @@ struct feaon_softc {
 	struct mtx		mtx;
 
 	/* Resources */
-	int			reg_rid;
 	struct resource		*reg_res;
 
 	/* WDT */
@@ -254,9 +253,8 @@ feaon_attach(device_t dev)
 	mtx_init(&sc->mtx, device_get_nameunit(sc->dev), NULL, MTX_DEF);
 
 	/* Resource setup */
-	sc->reg_rid = 0;
-	if ((sc->reg_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-	    &sc->reg_rid, RF_ACTIVE)) == NULL) {
+	if ((sc->reg_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
+	    RF_ACTIVE)) == NULL) {
 		device_printf(dev, "Error allocating memory resource.\n");
 		err = ENXIO;
 		goto error;
@@ -274,7 +272,7 @@ feaon_attach(device_t dev)
 	return (0);
 
 error:
-	bus_release_resource(dev, SYS_RES_MEMORY, sc->reg_rid, sc->reg_res);
+	bus_release_resource(dev, sc->reg_res);
 	mtx_destroy(&sc->mtx);
 	return (err);
 }

@@ -759,7 +759,7 @@ jh7110_pcie_attach(device_t dev)
 		goto out;
 	}
 
-	sc->reg_mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	sc->reg_mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, rid,
 	    RF_ACTIVE);
 	if (sc->reg_mem_res == NULL) {
 		device_printf(dev, "Cannot allocate apb memory\n");
@@ -774,7 +774,7 @@ jh7110_pcie_attach(device_t dev)
 		goto out;
 	}
 
-	sc->cfg_mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	sc->cfg_mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, rid,
 	    RF_ACTIVE);
 	if (sc->cfg_mem_res == NULL) {
 		device_printf(dev, "Cannot allocate cfg memory\n");
@@ -935,8 +935,7 @@ jh7110_pcie_attach(device_t dev)
 	}
 
 	/* Setup interrupts */
-	rid = 0;
-	sc->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid, RF_ACTIVE);
+	sc->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0, RF_ACTIVE);
 	if (sc->irq_res == NULL) {
 		device_printf(dev, "Cannot allocate IRQ resource\n");
 		err = ENXIO;

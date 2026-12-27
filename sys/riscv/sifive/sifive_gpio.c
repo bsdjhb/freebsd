@@ -67,9 +67,7 @@ struct sfgpio_softc {
 	device_t	busdev;
 	struct mtx	mtx;
 	struct resource	*mem_res;
-	int		mem_rid;
 	struct resource	*irq_res;
-	int		irq_rid;
 	int		npins;
 	struct gpio_pin	gpio_pins[SFGPIO_MAX_PINS];
 };
@@ -117,9 +115,8 @@ sfgpio_attach(device_t dev)
 
 	mtx_init(&sc->mtx, device_get_nameunit(sc->dev), NULL, MTX_DEF);
 
-	sc->mem_rid = 0;
-	sc->mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-	    &sc->mem_rid, RF_ACTIVE);
+	sc->mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
+	    RF_ACTIVE);
 	if (sc->mem_res == NULL) {
 		device_printf(dev, "Cannot allocate memory resource\n");
 		error = ENXIO;
@@ -136,8 +133,7 @@ sfgpio_attach(device_t dev)
 	}
 	sc->npins = npins;
 
-	sc->irq_rid = 0;
-	sc->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, &sc->irq_rid,
+	sc->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_ACTIVE);
 	if (sc->irq_res == NULL) {
 		device_printf(dev, "Cannot allocate IRQ resource\n");
@@ -171,11 +167,9 @@ fail:
 	if (sc->busdev != NULL)
 		gpiobus_detach_bus(dev);
 	if (sc->irq_res != NULL)
-		bus_release_resource(dev, SYS_RES_IRQ, sc->irq_rid,
-		    sc->irq_res);
+		bus_release_resource(dev, sc->irq_res);
 	if (sc->mem_res != NULL)
-		bus_release_resource(dev, SYS_RES_MEMORY, sc->mem_rid,
-		    sc->mem_res);
+		bus_release_resource(dev, sc->mem_res);
 	mtx_destroy(&sc->mtx);
 	return (error);
 }

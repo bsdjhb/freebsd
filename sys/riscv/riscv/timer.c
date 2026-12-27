@@ -193,7 +193,7 @@ static int
 riscv_timer_attach(device_t dev)
 {
 	struct riscv_timer_softc *sc;
-	int irq, rid, error;
+	int irq, error;
 	phandle_t iparent;
 	pcell_t cell;
 	device_t rootdev;
@@ -222,8 +222,7 @@ riscv_timer_attach(device_t dev)
 		return (ENXIO);
 	}
 
-	rid = 0;
-	sc->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_ACTIVE);
 	if (sc->irq_res == NULL) {
 		device_printf(dev, "Unable to alloc IRQ resource\n");

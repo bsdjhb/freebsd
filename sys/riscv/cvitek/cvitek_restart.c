@@ -60,7 +60,6 @@
 #define RTC_EN_WARM_RST_REQ	(RTC_BASE_OFFSET + 0xCC)
 
 struct cvitek_restart_softc {
-	int reg_rid;
 	struct resource *reg;
 	eventhandler_tag tag;
 };
@@ -108,7 +107,7 @@ cvitek_restart_attach(device_t dev)
 	struct cvitek_restart_softc *sc;
 
 	sc = device_get_softc(dev);
-	sc->reg = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &sc->reg_rid,
+	sc->reg = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 	    RF_ACTIVE);
 	if (sc->reg == NULL) {
 		device_printf(dev, "can't map RTC regs\n");
@@ -139,7 +138,7 @@ cvitek_restart_detach(device_t dev)
 	bus_write_4(sc->reg, RTC_EN_PWR_CYC_REQ, 0x0);
 	bus_write_4(sc->reg, RTC_EN_WARM_RST_REQ, 0x0);
 
-	bus_release_resource(dev, SYS_RES_MEMORY, sc->reg_rid, sc->reg);
+	bus_release_resource(dev, sc->reg);
 	EVENTHANDLER_DEREGISTER(shutdown_final, sc->tag);
 
 	return (0);

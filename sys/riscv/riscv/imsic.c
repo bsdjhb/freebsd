@@ -435,7 +435,7 @@ imsic_attach(device_t dev)
 	struct imsic_softc *sc;
 	phandle_t node;
 	phandle_t xref;
-	int i, irq, error, rid;
+	int i, irq, error;
 	phandle_t iparent;
 	pcell_t cell;
 	device_t root_dev;
@@ -497,8 +497,7 @@ imsic_attach(device_t dev)
 		return (ENXIO);
 	}
 
-	rid = 0;
-	sc->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_ACTIVE | RF_SHAREABLE);
 	if (sc->irq_res == NULL) {
 		device_printf(dev, "Unable to alloc IRQ resource\n");

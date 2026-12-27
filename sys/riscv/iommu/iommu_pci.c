@@ -90,7 +90,6 @@ iommu_pci_attach(device_t dev)
 	phandle_t node;
 	int count;
 	int error;
-	int rid;
 	int i;
 
 	sc = device_get_softc(dev);
@@ -100,9 +99,8 @@ iommu_pci_attach(device_t dev)
 
 	pci_enable_busmaster(dev);
 
-	rid = PCIR_BAR(0);
-	sc->res[0] = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
-	    RF_ACTIVE);
+	sc->res[0] = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
+	    PCIR_BAR(0), RF_ACTIVE);
 	if (sc->res[0] == NULL) {
 		device_printf(dev, "couldn't map memory\n");
 		goto error;
@@ -111,9 +109,8 @@ iommu_pci_attach(device_t dev)
 	count = 4;
 	if (pci_alloc_msix(dev, &count) == 0) {
 		for (i = 0; i < 4; i++) {
-			rid = i;
 			sc->res[1 + i] = bus_alloc_resource_any(dev,
-			    SYS_RES_IRQ, &rid, RF_ACTIVE);
+			    SYS_RES_IRQ, i, RF_ACTIVE);
 			if (sc->res[i + 1] == NULL) {
 				device_printf(dev, "Can't allocate IRQ "
 				    " resource.\n");
@@ -148,13 +145,11 @@ iommu_pci_attach(device_t dev)
 
 error:
 	if (sc->res[0])
-		bus_release_resource(dev, SYS_RES_MEMORY, PCIR_BAR(0),
-		    sc->res[0]);
+		bus_release_resource(dev, sc->res[0]);
 
 	for (i = 0; i < 4; i++)
 		if (sc->res[i + 1])
-			bus_release_resource(dev, SYS_RES_IRQ, i,
-			    sc->res[i + 1]);
+			bus_release_resource(dev, sc->res[i + 1]);
 
 	return (error);
 }

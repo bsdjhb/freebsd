@@ -323,8 +323,7 @@ plic_attach(device_t dev)
 	}
 
 	/* Request memory resources */
-	rid = 0;
-	sc->mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	sc->mem_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 	    RF_ACTIVE);
 	if (sc->mem_res == NULL) {
 		device_printf(dev,
@@ -423,7 +422,7 @@ plic_attach(device_t dev)
 		return (ENXIO);
 	}
 
-	sc->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid,
+	sc->irq_res = bus_alloc_resource_any(dev, SYS_RES_IRQ, rid,
 	    RF_ACTIVE);
 	if (sc->irq_res == NULL) {
 		device_printf(dev,

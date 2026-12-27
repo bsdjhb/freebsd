@@ -342,7 +342,7 @@ fupci_attach(device_t dev)
 		device_printf(dev, "Cannot get DBI memory: %d\n", error);
 		goto fail;
 	}
-	sc->dw_sc.dbi_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	sc->dw_sc.dbi_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, rid,
 	    RF_ACTIVE);
 	if (sc->dw_sc.dbi_res == NULL) {
 		device_printf(dev, "Cannot allocate DBI memory\n");
@@ -357,7 +357,7 @@ fupci_attach(device_t dev)
 		    error);
 		goto fail;
 	}
-	sc->mgmt_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	sc->mgmt_res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, rid,
 	    RF_ACTIVE);
 	if (sc->mgmt_res == NULL) {
 		device_printf(dev, "Cannot allocate management space memory\n");
