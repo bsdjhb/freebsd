@@ -609,7 +609,7 @@ ram_attach(device_t dev)
 			    "reserving memory region:   %jx-%jx\n",
 			    (uintmax_t)start, (uintmax_t)end);
 
-		if (bus_alloc_resource(dev, SYS_RES_MEMORY, &rid, start, end,
+		if (bus_alloc_resource(dev, SYS_RES_MEMORY, rid, start, end,
 		    end - start, 0) == NULL)
 			panic("ram_attach: resource %d failed to attach", rid);
 		rid++;

@@ -663,7 +663,7 @@ ram_attach(device_t dev)
 				panic(
 				    "ram_attach: resource %d failed set with %d",
 				    rid, error);
-			res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+			res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, rid,
 			    0);
 			if (res == NULL)
 				panic("ram_attach: resource %d failed to attach",
@@ -692,7 +692,7 @@ ram_attach(device_t dev)
 		if (error)
 			panic("ram_attach: resource %d failed set with %d", rid,
 			    error);
-		res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid, 0);
+		res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, rid, 0);
 		if (res == NULL)
 			panic("ram_attach: resource %d failed to attach", rid);
 	}
