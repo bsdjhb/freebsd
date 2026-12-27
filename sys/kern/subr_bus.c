@@ -4689,13 +4689,6 @@ bus_adjust_resource(device_t dev, struct resource *r, rman_res_t start,
 	return (BUS_ADJUST_RESOURCE(dev->parent, dev, r, start, end));
 }
 
-int
-bus_adjust_resource_old(device_t dev, int type __unused, struct resource *r,
-    rman_res_t start, rman_res_t end)
-{
-	return (bus_adjust_resource(dev, r, start, end));
-}
-
 /**
  * @brief Wrapper function for BUS_TRANSLATE_RESOURCE().
  *
@@ -4725,12 +4718,6 @@ bus_activate_resource(device_t dev, struct resource *r)
 	return (BUS_ACTIVATE_RESOURCE(dev->parent, dev, r));
 }
 
-int
-bus_activate_resource_old(device_t dev, int type, int rid, struct resource *r)
-{
-	return (bus_activate_resource(dev, r));
-}
-
 /**
  * @brief Wrapper function for BUS_DEACTIVATE_RESOURCE().
  *
@@ -4743,12 +4730,6 @@ bus_deactivate_resource(device_t dev, struct resource *r)
 	if (dev->parent == NULL)
 		return (EINVAL);
 	return (BUS_DEACTIVATE_RESOURCE(dev->parent, dev, r));
-}
-
-int
-bus_deactivate_resource_old(device_t dev, int type, int rid, struct resource *r)
-{
-	return (bus_deactivate_resource(dev, r));
 }
 
 /**
@@ -4766,13 +4747,6 @@ bus_map_resource(device_t dev, struct resource *r,
 	return (BUS_MAP_RESOURCE(dev->parent, dev, r, args, map));
 }
 
-int
-bus_map_resource_old(device_t dev, int type, struct resource *r,
-    struct resource_map_request *args, struct resource_map *map)
-{
-	return (bus_map_resource(dev, r, args, map));
-}
-
 /**
  * @brief Wrapper function for BUS_UNMAP_RESOURCE().
  *
@@ -4785,13 +4759,6 @@ bus_unmap_resource(device_t dev, struct resource *r, struct resource_map *map)
 	if (dev->parent == NULL)
 		return (EINVAL);
 	return (BUS_UNMAP_RESOURCE(dev->parent, dev, r, map));
-}
-
-int
-bus_unmap_resource_old(device_t dev, int type, struct resource *r,
-    struct resource_map *map)
-{
-	return (bus_unmap_resource(dev, r, map));
 }
 
 /**
@@ -4809,12 +4776,6 @@ bus_release_resource(device_t dev, struct resource *r)
 		return (EINVAL);
 	rv = BUS_RELEASE_RESOURCE(dev->parent, dev, r);
 	return (rv);
-}
-
-int
-bus_release_resource_old(device_t dev, int type, int rid, struct resource *r)
-{
-	return (bus_release_resource(dev, r));
 }
 
 /**
