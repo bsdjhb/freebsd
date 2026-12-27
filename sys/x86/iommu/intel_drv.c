@@ -265,8 +265,6 @@ dmar_release_resources(device_t dev, struct dmar_unit *unit)
 	for (i = 0; i < DMAR_INTR_TOTAL; i++)
 		iommu_release_intr(DMAR2IOMMU(unit), i);
 	if (unit->regs != NULL) {
-		bus_deactivate_resource(dev, SYS_RES_MEMORY, unit->reg_rid,
-		    unit->regs);
 		bus_release_resource(dev, SYS_RES_MEMORY, unit->reg_rid,
 		    unit->regs);
 		unit->regs = NULL;
