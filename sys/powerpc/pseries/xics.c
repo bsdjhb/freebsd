@@ -255,7 +255,7 @@ xicp_attach(device_t dev)
 		} else {
 			for (i = 0; i < sc->cpu_range[1] - sc->cpu_range[0]; i++) {
 				sc->mem[i] = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-				    &i, RF_ACTIVE);
+				    i, RF_ACTIVE);
 				if (sc->mem[i] == NULL) {
 					device_printf(dev, "Could not alloc mem "
 					    "resource %d\n", i);

@@ -88,7 +88,6 @@ struct llan_softc {
 
 	struct ifmedia	media;
 
-	int		irqid;
 	struct resource	*irq;
 	void		*irq_cookie;
 
@@ -177,9 +176,7 @@ llan_attach(device_t dev)
 	mtx_init(&sc->io_lock, "llan", NULL, MTX_DEF);
 
         /* Setup interrupt */
-	sc->irqid = 0;
-	sc->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &sc->irqid,
-	    RF_ACTIVE);
+	sc->irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0, RF_ACTIVE);
 
 	if (!sc->irq) {
 		device_printf(dev, "Could not allocate IRQ\n");

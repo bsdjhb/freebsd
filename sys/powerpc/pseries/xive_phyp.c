@@ -214,7 +214,7 @@ xive_phyp_attach(device_t dev)
 	struct xive_softc *sc = &psc->sc_base;
 	phandle_t phandle = ofw_bus_get_node(dev);
 	pcell_t lisn_range[2];
-	int rid, error;
+	int error;
 	int64_t rc;
 
 	rc = phyp_hcall(H_INT_RESET, 0ULL);
@@ -223,8 +223,8 @@ xive_phyp_attach(device_t dev)
 		return (ENXIO);
 	}
 
-	rid = 1;	/* TIMA per-thread page. */
-	sc->sc_mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	/* TIMA per-thread page. */
+	sc->sc_mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 1,
 	    RF_ACTIVE);
 	if (sc->sc_mem == NULL) {
 		device_printf(dev, "Unable to allocate TIMA MMIO resource\n");
@@ -234,13 +234,13 @@ xive_phyp_attach(device_t dev)
 
 	error = xive_phyp_pick_priority(dev, &sc->sc_prio);
 	if (error != 0) {
-		bus_release_resource(dev, SYS_RES_MEMORY, rid, sc->sc_mem);
+		bus_release_resource(dev, sc->sc_mem);
 		return (error);
 	}
 
 	error = xive_phyp_pick_eq_shift(dev, phandle, &sc->sc_eq_shift);
 	if (error != 0) {
-		bus_release_resource(dev, SYS_RES_MEMORY, rid, sc->sc_mem);
+		bus_release_resource(dev, sc->sc_mem);
 		return (error);
 	}
 
@@ -248,7 +248,7 @@ xive_phyp_attach(device_t dev)
 	    lisn_range, sizeof(lisn_range));
 	if (error < (int)sizeof(lisn_range)) {
 		device_printf(dev, "Missing ibm,xive-lisn-ranges property\n");
-		bus_release_resource(dev, SYS_RES_MEMORY, rid, sc->sc_mem);
+		bus_release_resource(dev, sc->sc_mem);
 		return (ENXIO);
 	}
 	psc->sc_ipi_base = lisn_range[0];
@@ -259,7 +259,7 @@ xive_phyp_attach(device_t dev)
 		device_printf(dev,
 		    "LISN pool (%u) smaller than mp_ncpus (%d)\n",
 		    psc->sc_ipi_count, mp_ncpus);
-		bus_release_resource(dev, SYS_RES_MEMORY, rid, sc->sc_mem);
+		bus_release_resource(dev, sc->sc_mem);
 		return (ENXIO);
 	}
 
