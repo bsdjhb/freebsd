@@ -184,7 +184,6 @@ cpld_attach(device_t dev)
 {
 	struct make_dev_args mda;
 	struct cpld_softc *sc;
-	int rid;
 	int date, time, tmp;
 	int err;
 	struct sysctl_ctx_list *ctx;
@@ -193,8 +192,7 @@ cpld_attach(device_t dev)
 	sc = device_get_softc(dev);
 	sc->sc_dev = dev;
 
-	rid = 0;
-	sc->sc_mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	sc->sc_mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
 	    RF_ACTIVE|RF_SHAREABLE);
 	if (sc->sc_mem == NULL) {
 		device_printf(dev, "Unable to allocate memory resource.\n");
