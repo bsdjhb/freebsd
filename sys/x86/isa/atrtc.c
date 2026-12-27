@@ -199,7 +199,6 @@ atrtc_restore(void)
  */
 
 struct atrtc_softc {
-	int port_rid, intr_rid;
 	struct resource *port_res;
 	struct resource *intr_res;
 	void *intr_handler;
@@ -473,10 +472,10 @@ atrtc_attach(device_t dev)
 {
 	struct atrtc_softc *sc;
 	rman_res_t s;
-	int i;
+	int i, intr_rid;
 
 	sc = device_get_softc(dev);
-	sc->port_res = bus_alloc_resource(dev, SYS_RES_IOPORT, &sc->port_rid,
+	sc->port_res = bus_alloc_resource(dev, SYS_RES_IOPORT, 0,
 	    IO_RTC, IO_RTC + 1, 2, RF_ACTIVE);
 	if (sc->port_res == NULL)
 		device_printf(dev, "Warning: Couldn't map I/O.\n");
@@ -486,12 +485,12 @@ atrtc_attach(device_t dev)
 	if (!atrtcclock_disable &&
 	    (resource_int_value(device_get_name(dev), device_get_unit(dev),
 	     "clock", &i) != 0 || i != 0)) {
-		sc->intr_rid = 0;
-		while (bus_get_resource(dev, SYS_RES_IRQ, sc->intr_rid,
+		intr_rid = 0;
+		while (bus_get_resource(dev, SYS_RES_IRQ, intr_rid,
 		    &s, NULL) == 0 && s != 8)
-			sc->intr_rid++;
+			intr_rid++;
 		sc->intr_res = bus_alloc_resource(dev, SYS_RES_IRQ,
-		    &sc->intr_rid, 8, 8, 1, RF_ACTIVE);
+		    intr_rid, 8, 8, 1, RF_ACTIVE);
 		if (sc->intr_res == NULL) {
 			device_printf(dev, "Can't map interrupt.\n");
 			return (0);

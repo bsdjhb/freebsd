@@ -62,7 +62,6 @@ static struct isa_pnp_id orm_ids[] = {
 
 struct orm_softc {
 	int		rnum;
-	int		rid[MAX_ROMS];
 	struct resource *res[MAX_ROMS];
 };
 
@@ -86,7 +85,6 @@ orm_identify(driver_t* driver, device_t parent)
 	device_t		child;
 	u_int32_t		chunk = IOMEM_START;
 	struct resource		*res;
-	int			rid;
 	u_int32_t		rom_size;
 	struct orm_softc	*sc;
 	u_int8_t		buf[3];
@@ -103,8 +101,7 @@ orm_identify(driver_t* driver, device_t parent)
 	while (sc->rnum < MAX_ROMS && chunk < IOMEM_END) {
 		bus_set_resource(child, SYS_RES_MEMORY, sc->rnum, chunk,
 		    IOMEM_STEP);
-		rid = sc->rnum;
-		res = bus_alloc_resource_any(child, SYS_RES_MEMORY, &rid,
+		res = bus_alloc_resource_any(child, SYS_RES_MEMORY, sc->rnum,
 		    RF_ACTIVE);
 		if (res == NULL) {
 			bus_delete_resource(child, SYS_RES_MEMORY, sc->rnum);
@@ -126,7 +123,7 @@ orm_identify(driver_t* driver, device_t parent)
 		 * tests to see if we have 0x55 followed by 0xaa are
 		 * generally sufficient.
 		 */
-		bus_release_resource(child, SYS_RES_MEMORY, rid, res);
+		bus_release_resource(child, res);
 		bus_delete_resource(child, SYS_RES_MEMORY, sc->rnum);
 		if (buf[0] != 0x55 || buf[1] != 0xAA || (buf[2] & 0x03) != 0) {
 			chunk += IOMEM_STEP;
@@ -135,14 +132,13 @@ orm_identify(driver_t* driver, device_t parent)
 		rom_size = buf[2] << 9;
 		bus_set_resource(child, SYS_RES_MEMORY, sc->rnum, chunk,
 		    rom_size);
-		rid = sc->rnum;
-		res = bus_alloc_resource_any(child, SYS_RES_MEMORY, &rid, 0);
+		res = bus_alloc_resource_any(child, SYS_RES_MEMORY, sc->rnum,
+		    0);
 		if (res == NULL) {
 			bus_delete_resource(child, SYS_RES_MEMORY, sc->rnum);
 			chunk += IOMEM_STEP;
 			continue;
 		}
-		sc->rid[sc->rnum] = rid;
 		sc->res[sc->rnum] = res;
 		sc->rnum++;
 		chunk += rom_size;
@@ -163,8 +159,7 @@ orm_detach(device_t dev)
 	struct orm_softc	*sc = device_get_softc(dev);
 
 	for (i = 0; i < sc->rnum; i++)
-		bus_release_resource(dev, SYS_RES_MEMORY, sc->rid[i],
-		    sc->res[i]);
+		bus_release_resource(dev, sc->res[i]);
 	return (0);
 }
 

@@ -987,7 +987,6 @@ ioapic_pci_attach(device_t dev)
 	struct resource *res;
 	volatile ioapic_t *apic;
 	struct ioapic *io;
-	int rid;
 	u_int apic_id;
 
 	/*
@@ -996,8 +995,7 @@ ioapic_pci_attach(device_t dev)
 	 * same as the MADT reported io window, but an alias, read the
 	 * APIC ID from the mapped BAR and match against it.
 	 */
-	rid = PCIR_BAR(0);
-	res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	res = bus_alloc_resource_any(dev, SYS_RES_MEMORY, PCIR_BAR(0),
 	    RF_ACTIVE | RF_SHAREABLE);
 	if (res == NULL) {
 		if (bootverbose)
@@ -1030,7 +1028,7 @@ ioapic_pci_attach(device_t dev)
 		    "cannot match pci bar apic id %d against MADT, BAR0 %#jx\n",
 		    apic_id, (uintmax_t)rman_get_start(res));
 fail:
-	bus_release_resource(dev, SYS_RES_MEMORY, rid, res);
+	bus_release_resource(dev, res);
 	return (ENXIO);
 found:
 	KASSERT(io->pci_dev == NULL,
@@ -1140,7 +1138,7 @@ apic_add_resource(device_t dev, int rid, vm_paddr_t base, size_t length)
 	if (error)
 		panic("apic_add_resource: resource %d failed set with %d", rid,
 		    error);
-	bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid, RF_SHAREABLE);
+	bus_alloc_resource_any(dev, SYS_RES_MEMORY, rid, RF_SHAREABLE);
 }
 
 static int

@@ -582,13 +582,11 @@ static int
 atpic_attach(device_t dev)
 {
 	struct resource *res;
-	int rid;
 
 	/* Try to allocate our IRQ and then free it. */
-	rid = 0;
-	res = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid, 0);
+	res = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0, 0);
 	if (res != NULL)
-		bus_release_resource(dev, SYS_RES_IRQ, rid, res);
+		bus_release_resource(dev, res);
 	return (0);
 }
 
