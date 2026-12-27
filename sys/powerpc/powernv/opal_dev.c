@@ -199,7 +199,7 @@ opaldev_attach(device_t dev)
 	OF_getencprop(ofw_bus_get_node(dev), "ibm,heartbeat-ms",
 	    &opal_heartbeat_ms, sizeof(opal_heartbeat_ms));
 	/* Bind to interrupts */
-	for (i = 0; (irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, &i,
+	for (i = 0; (irq = bus_alloc_resource_any(dev, SYS_RES_IRQ, i,
 	    RF_ACTIVE)) != NULL; i++)
 		bus_setup_intr(dev, irq, INTR_TYPE_TTY | INTR_MPSAFE |
 		    INTR_ENTROPY, NULL, opal_intr, (void *)rman_get_start(irq),

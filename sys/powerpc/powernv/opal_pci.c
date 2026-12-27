@@ -245,7 +245,6 @@ opalpci_attach(device_t dev)
 	uint64_t tce_size;
 	uint64_t tce_tbl_size;
 	int m64bar;
-	int rid;
 
 	sc = device_get_softc(dev);
 	node = ofw_bus_get_node(dev);
@@ -268,9 +267,8 @@ opalpci_attach(device_t dev)
 	if (bootverbose)
 		device_printf(dev, "OPAL ID %#lx\n", sc->phb_id);
 
-	rid = 0;
-	sc->r_reg = bus_alloc_resource_any(dev, SYS_RES_MEMORY,
-	    &rid, RF_ACTIVE | RF_SHAREABLE);
+	sc->r_reg = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 0,
+	    RF_ACTIVE | RF_SHAREABLE);
 	if (sc->r_reg == NULL) {
 		device_printf(dev, "Failed to allocate PHB[%jd] registers\n",
 		    (uintmax_t)sc->phb_id);

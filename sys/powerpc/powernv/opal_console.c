@@ -59,7 +59,6 @@ struct uart_opal_softc {
 
 	struct tty *tp;
 	struct resource *irqres;
-	int irqrid;
 	struct callout callout;
 	void *sc_icookie;
 	int polltime;
@@ -302,8 +301,7 @@ uart_opal_attach(device_t dev)
 		tty_init_console(sc->tp, 0);
 
 	sc->dev = dev;
-	sc->irqrid = 0;
-	sc->irqres = bus_alloc_resource_any(dev, SYS_RES_IRQ, &sc->irqrid,
+	sc->irqres = bus_alloc_resource_any(dev, SYS_RES_IRQ, 0,
 	    RF_ACTIVE | RF_SHAREABLE);
 	if (sc->irqres != NULL) {
 		bus_setup_intr(dev, sc->irqres, INTR_TYPE_TTY | INTR_MPSAFE,

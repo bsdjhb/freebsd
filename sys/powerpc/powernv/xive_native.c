@@ -131,7 +131,7 @@ xive_native_attach(device_t dev)
 	struct xive_cpu *xive_cpud;
 	phandle_t phandle = ofw_bus_get_node(dev);
 	int64_t vp_block;
-	int error, rid, i, order;
+	int error, i, order;
 	uint64_t vp_id;
 
 	opal_call(OPAL_XIVE_RESET, OPAL_XIVE_XICS_MODE_EXP);
@@ -141,8 +141,8 @@ xive_native_attach(device_t dev)
 	if (error < 0)
 		sc->sc_prov_page_size = 0;
 
-	rid = 1;	/* Get the Hypervisor-level register set. */
-	sc->sc_mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY, &rid,
+	/* Get the Hypervisor-level register set. */
+	sc->sc_mem = bus_alloc_resource_any(dev, SYS_RES_MEMORY, 1,
 	    RF_ACTIVE);
 	if (sc->sc_mem == NULL) {
 		device_printf(dev, "Unable to allocate HV MMIO resource\n");
@@ -174,7 +174,7 @@ xive_native_attach(device_t dev)
 		device_printf(dev,
 		    "Unable to allocate VP block.  Opal error %d\n",
 		    (int)vp_block);
-		bus_release_resource(dev, SYS_RES_MEMORY, rid, sc->sc_mem);
+		bus_release_resource(dev, sc->sc_mem);
 		return (ENXIO);
 	}
 
