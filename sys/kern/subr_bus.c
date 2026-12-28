@@ -3187,8 +3187,7 @@ resource_list_alloc(struct resource_list *rl, device_t bus, device_t child,
 			if (rle->flags & RLE_ALLOCATED)
 				return (NULL);
 			if ((flags & RF_ACTIVE) &&
-			    bus_activate_resource(child, type, rid,
-			    rle->res) != 0)
+			    bus_activate_resource(child, rle->res) != 0)
 				return (NULL);
 			rle->flags |= RLE_ALLOCATED;
 			return (rle->res);
@@ -4379,7 +4378,7 @@ bus_generic_rman_alloc_resource(device_t dev, device_t child, int type,
 	rman_set_type(r, type);
 
 	if (flags & RF_ACTIVE) {
-		if (bus_activate_resource(child, type, rid, r) != 0) {
+		if (bus_activate_resource(child, r) != 0) {
 			rman_release_resource(r);
 			return (NULL);
 		}
