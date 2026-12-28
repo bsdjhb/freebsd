@@ -206,7 +206,6 @@ mfi_pci_attach(device_t dev)
 	int count, error;
 
 	sc = device_get_softc(dev);
-	bzero(sc, sizeof(*sc));
 	sc->mfi_dev = dev;
 	m = mfi_find_ident(dev);
 	sc->mfi_flags = m->flags;
