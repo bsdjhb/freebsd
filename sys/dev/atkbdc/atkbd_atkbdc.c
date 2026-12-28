@@ -119,16 +119,19 @@ atkbdattach(device_t dev)
 	sc = device_get_softc(dev);
 
 	rid = KBDC_RID_KBD;
-	irq = bus_get_resource_start(dev, SYS_RES_IRQ, rid);
-	flags = device_get_flags(dev);
-	error = atkbd_attach_unit(dev, &kbd, irq, flags);
-	if (error)
-		return error;
-
-	/* declare our interrupt handler */
 	sc->intr = bus_alloc_resource_any(dev, SYS_RES_IRQ, &rid, RF_ACTIVE);
 	if (sc->intr == NULL)
 		return ENXIO;
+
+	irq = rman_get_start(sc->intr);
+	flags = device_get_flags(dev);
+	error = atkbd_attach_unit(dev, &kbd, irq, flags);
+	if (error) {
+		bus_release_resource(dev, SYS_RES_IRQ, rid, sc->intr);
+		return error;
+	}
+
+	/* declare our interrupt handler */
 	error = bus_setup_intr(dev, sc->intr, INTR_TYPE_TTY, NULL, atkbdintr,
 			       kbd, &sc->ih);
 	if (error)
