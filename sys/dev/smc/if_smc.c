@@ -412,7 +412,6 @@ done:
 int
 smc_detach(device_t dev)
 {
-	int			type;
 	struct smc_softc	*sc;
 
 	sc = device_get_softc(dev);
@@ -449,13 +448,8 @@ smc_detach(device_t dev)
 
 	bus_generic_detach(sc->smc_dev);
 
-	if (sc->smc_reg != NULL) {
-		type = SYS_RES_IOPORT;
-		if (sc->smc_usemem)
-			type = SYS_RES_MEMORY;
-
+	if (sc->smc_reg != NULL)
 		bus_release_resource(sc->smc_dev, sc->smc_reg);
-	}
 
 	if (sc->smc_irq != NULL)
 		bus_release_resource(sc->smc_dev, sc->smc_irq);
