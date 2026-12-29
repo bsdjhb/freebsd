@@ -367,8 +367,6 @@ struct aw_gpio_softc {
 	device_t		sc_busdev;
 	struct resource *	sc_res[AW_GPIO_RESSZ];
 	struct mtx		sc_mtx;
-	struct resource *	sc_mem_res;
-	struct resource *	sc_irq_res;
 	void *			sc_intrhand;
 	struct aw_gpio_conf	*conf;
 	TAILQ_HEAD(, clk_list)		clk_list;
@@ -1196,10 +1194,7 @@ aw_gpio_attach(device_t dev)
 	return (0);
 
 fail:
-	if (sc->sc_irq_res)
-		bus_release_resource(dev, SYS_RES_IRQ, 0, sc->sc_irq_res);
-	if (sc->sc_mem_res)
-		bus_release_resource(dev, SYS_RES_MEMORY, 0, sc->sc_mem_res);
+	bus_release_resources(dev, aw_gpio_res_spec, sc->sc_res);
 	mtx_destroy(&sc->sc_mtx);
 
 	/* Disable clock */
