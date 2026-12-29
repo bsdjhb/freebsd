@@ -2169,28 +2169,21 @@ static int
 vgic_v3_attach(device_t dev)
 {
 	struct vgic_v3_softc *sc;
-	rman_res_t irq_map, count;
 	int error, cleanup_error;
 
 	sc = device_get_softc(dev);
 	sc->gic_dev = device_get_parent(dev);
 	sc->maint_rid = 0;
 
-	error = bus_get_resource(sc->gic_dev, SYS_RES_IRQ, sc->maint_rid,
-	    &irq_map, &count);
-
-	if (error)
-		goto fail;
-
-	if (count != 1) {
-		error = EINVAL;
-		goto fail;
-	}
-
 	sc->maint_irq = bus_alloc_resource_any(sc->gic_dev, SYS_RES_IRQ,
 	    &sc->maint_rid, RF_ACTIVE);
 	if (sc->maint_irq == NULL) {
 		error = ENXIO;
+		goto fail;
+	}
+
+	if (rman_get_size(sc->maint_irq) != 1) {
+		error = EINVAL;
 		goto fail;
 	}
 
