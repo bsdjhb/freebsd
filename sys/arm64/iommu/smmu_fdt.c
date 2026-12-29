@@ -139,7 +139,7 @@ smmu_fdt_attach(device_t dev)
 	}
 
 	err = ofw_bus_find_string_index(node, "interrupt-names", "gerror",
-	    rid);
+	    &rid);
 	if (err != 0) {
 		device_printf(dev, "Can't get gerror IRQ.\n");
 		err = ENXIO;
