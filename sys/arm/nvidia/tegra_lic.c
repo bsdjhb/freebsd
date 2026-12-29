@@ -245,15 +245,9 @@ static int
 tegra_lic_detach(device_t dev)
 {
 	struct tegra_lic_sc *sc;
-	int i;
 
 	sc = device_get_softc(dev);
-	for (i = 0; i < nitems(lic_spec); i++) {
-		if (sc->mem_res[i] == NULL)
-			continue;
-		bus_release_resource(dev, SYS_RES_MEMORY, i,
-		    sc->mem_res[i]);
-	}
+	bus_release_resources(dev, lic_spec, sc->mem_res);
 	return (0);
 }
 
